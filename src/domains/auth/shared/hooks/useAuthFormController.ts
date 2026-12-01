@@ -4,7 +4,7 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
 import { toast } from "sonner";
 import { useAuth } from "@/domains/auth/shared/hooks/useAuth";
-import { ProfileService } from "@/domains/settings/shared/api/ProfileService";
+import { resolveDomainPort } from "@/global/utils/domainPorts";
 
 export const loginSchema = z.object({
   email: z.string().email("Format email tidak valid").max(255),
@@ -19,7 +19,12 @@ export const registerSchema = z.object({
     .regex(/^[a-z0-9_-]+$/, "Hanya huruf kecil, angka, underscore (_), atau hyphen (-)"),
   email: z.string().email("Format email tidak valid").max(255),
   password: z.string().min(8, "Kata sandi minimal 8 karakter").max(72),
-  displayName: z.string().min(2, "Nama minimal 2 karakter").max(100).optional(),
+  displayName: z
+    .string()
+    .trim()
+    .max(100, "Nama maksimal 100 karakter")
+    .refine((v) => v.length === 0 || v.length >= 2, "Nama minimal 2 karakter")
+    .optional(),
 });
 
 export const resetSchema = z.object({
@@ -54,6 +59,9 @@ export interface UseAuthFormControllerParams {
  */
 export function useAuthFormController({ initialMode, onSuccess }: UseAuthFormControllerParams) {
   const [mode, setMode] = useState<AuthMode>(initialMode);
+  useEffect(() => {
+    setMode(initialMode);
+  }, [initialMode]);
   const [showPassword, setShowPassword] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
   const { signIn, signUp, signInWithGoogle, resetPassword, updatePassword } = useAuth();
@@ -96,7 +104,10 @@ export function useAuthFormController({ initialMode, onSuccess }: UseAuthFormCon
 
     const timer = setTimeout(async () => {
       setIsCheckingUsername(true);
-      const res = await ProfileService.checkUsernameAvailability(watchedUsername);
+      const port = await resolveDomainPort("usernameAvailability");
+      const res = port
+        ? await port.checkUsernameAvailability(watchedUsername)
+        : { available: true, normalizedUsername: watchedUsername };
       setIsCheckingUsername(false);
       setUsernameAvailable(res.available);
       setUsernameMessage(res.available ? "Username tersedia!" : (res.reason || "Username tidak tersedia"));

@@ -41,11 +41,11 @@ export function SettingsAppearancePreviewCard({
         <div className="min-w-0">
           <div className="flex items-center gap-1.5">
             <Sparkles className="h-3.5 w-3.5 text-primary shrink-0" />
-            <span className="vk-text-xs font-semibold text-foreground truncate">
+            <span className="sidra-text-xs font-semibold text-foreground truncate">
               Live Preview · {presetLabel}
             </span>
           </div>
-          <p className="vk-text-2xs text-muted-foreground mt-0.5 uppercase tracking-wide">
+          <p className="sidra-text-2xs text-muted-foreground mt-0.5 uppercase tracking-wide">
             Layer: {sourceLayer} · {appearance.layout.density}
           </p>
         </div>
@@ -54,7 +54,7 @@ export function SettingsAppearancePreviewCard({
           {isLockedByAdmin && (
             <Badge
               variant="outline"
-              className="vk-text-2xs gap-1 border-warning/40 bg-warning/10 text-warning"
+              className="sidra-text-2xs gap-1 border-warning/40 bg-warning/10 text-warning"
             >
               <Lock className="h-2.5 w-2.5" />
               Org Lock
@@ -64,8 +64,8 @@ export function SettingsAppearancePreviewCard({
             variant="outline"
             className={
               contrastReport.passesAA
-                ? 'vk-text-2xs gap-1 border-success/40 bg-success/15 text-success'
-                : 'vk-text-2xs gap-1 border-danger/40 bg-danger/15 text-danger'
+                ? 'sidra-text-2xs gap-1 border-success/40 bg-success/15 text-success'
+                : 'sidra-text-2xs gap-1 border-danger/40 bg-danger/15 text-danger'
             }
           >
             {contrastReport.passesAA ? (
@@ -84,7 +84,7 @@ export function SettingsAppearancePreviewCard({
           size="sm"
           variant="outline"
           onClick={onAutoAdjustContrast}
-          className="w-full h-7 vk-text-xs"
+          className="w-full h-7 sidra-text-xs"
         >
           Auto-adjust contrast ({'>='} 4.5:1)
         </Button>
@@ -93,28 +93,28 @@ export function SettingsAppearancePreviewCard({
       {/* 1. Mini Workbench & Semantic States */}
       <div
         className="rounded-lg border border-border bg-background p-3 space-y-2"
-        style={{ borderRadius: 'var(--vk-radius-md)' }}
+        style={{ borderRadius: 'var(--sidra-radius-md)' }}
       >
         <div
           className="flex items-center justify-between px-2 rounded bg-muted/50"
-          style={{ height: 'var(--vk-row-h-sm)' }}
+          style={{ height: 'var(--sidra-row-h-sm)' }}
         >
-          <span className="vk-text-xs font-medium text-foreground">Workbench Item</span>
-          <span className="vk-text-2xs text-muted-foreground font-mono">
+          <span className="sidra-text-xs font-medium text-foreground">Workbench Item</span>
+          <span className="sidra-text-2xs text-muted-foreground font-mono">
             {Math.round(appearance.typography.uiScale * 100)}%
           </span>
         </div>
         <div className="flex flex-wrap gap-1.5">
-          <span className="vk-text-2xs px-2 py-0.5 rounded bg-success/15 text-success font-medium">
+          <span className="sidra-text-2xs px-2 py-0.5 rounded bg-success/15 text-success font-medium">
             Synced
           </span>
-          <span className="vk-text-2xs px-2 py-0.5 rounded bg-warning/15 text-warning font-medium">
+          <span className="sidra-text-2xs px-2 py-0.5 rounded bg-warning/15 text-warning font-medium">
             Review
           </span>
-          <span className="vk-text-2xs px-2 py-0.5 rounded bg-danger/15 text-danger font-medium">
+          <span className="sidra-text-2xs px-2 py-0.5 rounded bg-danger/15 text-danger font-medium">
             Conflict
           </span>
-          <span className="vk-text-2xs px-2 py-0.5 rounded bg-info/15 text-info font-medium">
+          <span className="sidra-text-2xs px-2 py-0.5 rounded bg-info/15 text-info font-medium">
             Draft
           </span>
         </div>
@@ -125,7 +125,7 @@ export function SettingsAppearancePreviewCard({
         <p
           className="text-foreground leading-snug"
           style={{
-            fontFamily: 'var(--vk-font-prose)',
+            fontFamily: 'var(--sidra-font-prose)',
             fontSize: `${Math.min(16, Math.max(12, appearance.typography.proseSize - 2))}px`,
           }}
         >
@@ -133,7 +133,7 @@ export function SettingsAppearancePreviewCard({
           <span className="text-primary underline decoration-dotted">[[Atomic Notes]]</span>{' '}
           across domains.
         </p>
-        <pre className="rounded bg-muted/60 px-2.5 py-1.5 vk-text-2xs font-mono text-muted-foreground overflow-x-auto">
+        <pre className="rounded bg-muted/60 px-2.5 py-1.5 sidra-text-2xs font-mono text-muted-foreground overflow-x-auto">
           <code>{`const ratio = ${contrastReport.ratio};`}</code>
         </pre>
       </div>

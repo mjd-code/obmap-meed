@@ -1,6 +1,64 @@
-import { useEffect } from "react";
+import { useEffect, useSyncExternalStore } from "react";
 
 const KEYBOARD_DELTA_PX = 120;
+const SHORT_MOBILE_HEIGHT_PX = 540;
+const MOBILE_MAX_WIDTH_PX = 639;
+
+let imeOrShortViewport = false;
+const activeEditingSources = new Set<string>();
+const listeners = new Set<() => void>();
+
+function computeCompactState(): boolean {
+  if (typeof window === "undefined") return false;
+  return (
+    window.innerWidth <= MOBILE_MAX_WIDTH_PX &&
+    imeOrShortViewport &&
+    activeEditingSources.size > 0
+  );
+}
+
+let cachedCompactSnapshot = false;
+
+function notifyViewportCompactChange() {
+  const next = computeCompactState();
+  if (typeof document !== "undefined") {
+    document.documentElement.setAttribute("data-mobile-ime-open", next ? "true" : "false");
+  }
+  if (next === cachedCompactSnapshot) return;
+  cachedCompactSnapshot = next;
+  for (const listener of listeners) {
+    listener();
+  }
+}
+
+export function setMobileEditorEditing(editing: boolean, sourceId = "__default__"): void {
+  const prevSize = activeEditingSources.size;
+  const hadSource = activeEditingSources.has(sourceId);
+  if (editing) {
+    if (hadSource) return;
+    activeEditingSources.add(sourceId);
+  } else {
+    if (sourceId === "__default__") {
+      if (prevSize === 0) return;
+      activeEditingSources.clear();
+    } else {
+      if (!hadSource) return;
+      activeEditingSources.delete(sourceId);
+    }
+  }
+  notifyViewportCompactChange();
+}
+
+export function useMobileKeyboardCompact(): boolean {
+  return useSyncExternalStore(
+    (listener) => {
+      listeners.add(listener);
+      return () => listeners.delete(listener);
+    },
+    () => cachedCompactSnapshot,
+    () => false,
+  );
+}
 
 function scrollFocusedElementIntoView() {
   const active = document.activeElement as HTMLElement | null;
@@ -28,7 +86,7 @@ function scrollFocusedElementIntoView() {
 
 /**
  * Tracks mobile/tablet virtual keyboard height via window.visualViewport,
- * updates `--vk-viewport-h` on :root, and scrolls the active cursor/input into view.
+ * updates `--sidra-viewport-h` on :root, and scrolls the active cursor/input into view.
  */
 export function useVisualViewport() {
   useEffect(() => {
@@ -49,9 +107,13 @@ export function useVisualViewport() {
       const vv = window.visualViewport;
       if (vv && vv.scale > 1.05) return;
       const height = vv ? vv.height : window.innerHeight;
-      root.style.setProperty("--vk-viewport-h", `${Math.round(height)}px`);
+      root.style.setProperty("--sidra-viewport-h", `${Math.round(height)}px`);
 
-      const isKeyboardOpen = window.innerHeight - height > KEYBOARD_DELTA_PX;
+      const isKeyboardOpen =
+        window.innerHeight - height > KEYBOARD_DELTA_PX ||
+        (window.innerWidth <= MOBILE_MAX_WIDTH_PX && height < SHORT_MOBILE_HEIGHT_PX);
+      imeOrShortViewport = isKeyboardOpen;
+      notifyViewportCompactChange();
       if (isKeyboardOpen && !prevKeyboardOpen) {
         scheduleScrollToActive();
       }
@@ -74,7 +136,10 @@ export function useVisualViewport() {
       window.removeEventListener("focusin", handleFocusIn);
       window.visualViewport?.removeEventListener("resize", syncViewport);
       window.visualViewport?.removeEventListener("scroll", syncViewport);
-      root.style.removeProperty("--vk-viewport-h");
+      root.style.removeProperty("--sidra-viewport-h");
+      root.removeAttribute("data-mobile-ime-open");
+      imeOrShortViewport = false;
+      notifyViewportCompactChange();
     };
   }, []);
 }

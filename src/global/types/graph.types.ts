@@ -49,7 +49,7 @@ export interface NodeAttachments {
 export type TopicRole = 'central' | 'main' | 'subtopic' | 'floating' | 'summary';
 
 export type SkeletonPresetId =
-  | 'obmap-midnight'
+  | 'sidra-midnight'
   | 'obsidian-oled'
   | 'daylight-paper'
   | 'warm-sepia'
@@ -139,6 +139,8 @@ export interface RenderNode {
 }
 
 
+export type MediaKind = 'image' | 'audio' | 'video' | 'pdf' | 'epub';
+
 export interface Node {
   id: string;
   name: string;
@@ -154,7 +156,7 @@ export interface Node {
   structureClass?: MindmapStructureClass;
   branchColor?: string;
   styleOverride?: NodeStyleOverride;
-  mediaType?: 'image' | 'audio' | 'video' | 'pdf'; // <-- Ditambahkan 'pdf'
+  mediaType?: MediaKind; // Includes image, audio, video, pdf, epub
   mimeType?: string;
   dataUrl?: string;
 }
@@ -179,3 +181,24 @@ export interface Backlink {
 }
 
 export type SaveStatus = 'idle' | 'saving' | 'saved' | 'error';
+
+export type GraphLayoutMode = 'free-force' | 'fr-standard' | 'fr-radial' | 'kamada-kawai' | 'grid';
+export type MindmapLayoutMode = 'mindmap' | 'org-chart' | 'brace-map' | 'timeline' | 'fishbone';
+export type LayoutMode = GraphLayoutMode | MindmapLayoutMode;
+/** Which family of layouts a graph tab shows: network topology or folder hierarchy. */
+export type CanvasMode = 'graph' | 'mindmap';
+
+export const GRAPH_LAYOUT_MODES: GraphLayoutMode[] = [
+  'free-force',
+  'fr-standard',
+  'fr-radial',
+  'kamada-kawai',
+  'grid',
+];
+export const MINDMAP_LAYOUT_MODES: MindmapLayoutMode[] = [
+  'mindmap',
+  'org-chart',
+  'brace-map',
+  'timeline',
+  'fishbone',
+];

@@ -109,33 +109,33 @@ export const BulkPublishModal: React.FC<BulkPublishModalProps> = ({
                       <FileText className="w-3.5 h-3.5 text-info shrink-0" />
                     )}
                     <span className="truncate font-medium">{item.title}</span>
-                    <Badge variant="outline" className="vk-text-2xs px-1 py-0 uppercase">
+                    <Badge variant="outline" className="sidra-text-2xs px-1 py-0 uppercase">
                       {item.type}
                     </Badge>
                   </div>
 
                   <div className="flex items-center gap-2 shrink-0">
                     {item.status === "bundling" && (
-                      <span className="flex items-center gap-1 text-muted-foreground vk-text-xs">
+                      <span className="flex items-center gap-1 text-muted-foreground sidra-text-xs">
                         <Loader2 className="w-3 h-3 animate-spin text-primary" />
                         Bundling aset...
                       </span>
                     )}
                     {item.status === "publishing" && (
-                      <span className="flex items-center gap-1 text-muted-foreground vk-text-xs">
+                      <span className="flex items-center gap-1 text-muted-foreground sidra-text-xs">
                         <Loader2 className="w-3 h-3 animate-spin text-primary" />
                         Menerbitkan...
                       </span>
                     )}
                     {item.status === "success" && (
-                      <Badge className="bg-success/15 text-success border-success/30 vk-text-2xs gap-1">
+                      <Badge className="bg-success/15 text-success border-success/30 sidra-text-2xs gap-1">
                         <CheckCircle2 className="w-3 h-3" />
                         Terbit
                       </Badge>
                     )}
                     {item.status === "failed" && (
                       <div className="flex items-center gap-1.5">
-                        <Badge variant="destructive" className="vk-text-2xs">
+                        <Badge variant="destructive" className="sidra-text-2xs">
                           Gagal
                         </Badge>
                         <Button

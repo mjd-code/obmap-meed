@@ -3,7 +3,7 @@
  */
 
 import { useState, useEffect } from 'react';
-import { Cloud, CloudOff, Check, Loader2 } from 'lucide-react';
+import { CloudOff, Check, Loader2 } from 'lucide-react';
 import { cn } from "@/global/utils";
 
 export type SaveStatus = 'idle' | 'saving' | 'saved' | 'error';
@@ -21,7 +21,7 @@ export function AutoSaveIndicator({
 }: AutoSaveIndicatorProps) {
   const [showSaved, setShowSaved] = useState(false);
 
-  // Show "saved" state briefly after save completes
+  // Tampilkan "Tersimpan" sebentar lalu bersihkan saat beralih ke saving/error
   useEffect(() => {
     if (status === 'saved') {
       setShowSaved(true);
@@ -30,13 +30,18 @@ export function AutoSaveIndicator({
       }, 2000);
       return () => clearTimeout(timer);
     }
+    if (status === 'saving' || status === 'error') {
+      setShowSaved(false);
+    }
   }, [status]);
 
   const formatTime = (date: Date) => {
-    return date.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+    return date.toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' });
   };
 
-  if (status === 'idle' && !showSaved) {
+  const isSavedVisible = (status === 'saved' || showSaved) && status !== 'saving' && status !== 'error';
+
+  if (status === 'idle' && !isSavedVisible) {
     return null;
   }
 
@@ -45,7 +50,7 @@ export function AutoSaveIndicator({
       className={cn(
         "flex items-center gap-1.5 px-2 py-1 rounded-full text-xs transition-all duration-300",
         status === 'saving' && "bg-primary/10 text-primary",
-        (status === 'saved' || showSaved) && "bg-success/10 text-success",
+        isSavedVisible && "bg-success/10 text-success",
         status === 'error' && "bg-destructive/10 text-destructive",
         className
       )}
@@ -53,14 +58,14 @@ export function AutoSaveIndicator({
       {status === 'saving' && (
         <>
           <Loader2 className="w-3 h-3 animate-spin" />
-          <span>Saving...</span>
+          <span>Menyimpan...</span>
         </>
       )}
       
-      {(status === 'saved' || showSaved) && status !== 'saving' && (
+      {isSavedVisible && (
         <>
           <Check className="w-3 h-3" />
-          <span>Saved</span>
+          <span>Tersimpan</span>
           {lastSaved && (
             <span className="text-muted-foreground ml-1">
               {formatTime(lastSaved)}
@@ -72,7 +77,7 @@ export function AutoSaveIndicator({
       {status === 'error' && (
         <>
           <CloudOff className="w-3 h-3" />
-          <span>Save failed</span>
+          <span>Gagal menyimpan</span>
         </>
       )}
     </div>

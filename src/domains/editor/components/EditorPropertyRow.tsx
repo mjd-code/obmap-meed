@@ -10,6 +10,7 @@ import {
 } from "@/global/ui/dropdown-menu";
 import { X, Type, Lock } from "lucide-react";
 import { cn } from "@/global/utils";
+import { useTranslation } from "@/global/i18n";
 import type { FrontmatterProperty } from "@/domains/editor/shared/utils/editor.types";
 import {
   isReservedKey,
@@ -32,11 +33,8 @@ export { ListValueInput };
 
 interface PropertyRowProps {
   property: FrontmatterProperty;
-  index: number;
   rule?: ResolvedProperty;
   strictMode?: boolean;
-  dragRow: number | null;
-  setDragRow: (i: number | null) => void;
   actions: PropertyActions;
   nodes: PropertyNode[];
   knownTags: string[];
@@ -52,6 +50,7 @@ export const PropertyRow = ({
   knownTags,
   keySuggestions = [],
 }: PropertyRowProps) => {
+  const { t } = useTranslation();
   const Icon = TYPE_ICON[property.type] ?? Type;
   const mandatory = Boolean(rule?.required);
   const reserved = isReservedKey(property.key) || mandatory;
@@ -68,15 +67,19 @@ export const PropertyRow = ({
   return (
     <div
       className={cn(
-        "group flex items-center min-h-[32px] rounded-md transition-colors hover:bg-accent/40",
+        "group relative flex flex-col sm:flex-row sm:items-center min-h-[32px] gap-0.5 sm:gap-0 rounded-md transition-colors hover:bg-accent/40",
         invalid && "bg-destructive/10",
       )}
     >
       {/* Left Column: Key & Actions */}
-      <div className="flex w-[140px] shrink-0 items-center gap-1 py-1 pr-2">
+      <div className="flex w-full sm:w-[140px] shrink-0 items-center gap-1 py-1 pr-2">
         <DropdownMenu>
           <DropdownMenuTrigger asChild disabled={reserved}>
-            <button className="flex shrink-0 items-center justify-center rounded p-1 text-muted-foreground hover:bg-accent hover:text-foreground disabled:opacity-50">
+            <button
+              type="button"
+              aria-label={t("editor.propChangeType", { key: property.key })}
+              className="flex shrink-0 items-center justify-center rounded p-1 text-muted-foreground hover:bg-accent hover:text-foreground disabled:opacity-50"
+            >
               <Icon className="h-3.5 w-3.5" />
             </button>
           </DropdownMenuTrigger>
@@ -135,7 +138,7 @@ export const PropertyRow = ({
             value={String(property.value ?? "")}
             suggestions={valueSuggestions}
             onChange={(next) => actions.updateValue(property.key, next)}
-            placeholder="Empty"
+            placeholder={t("editor.propEmpty")}
           />
         ) : (
           <Input
@@ -159,17 +162,19 @@ export const PropertyRow = ({
                   : e.target.value,
               )
             }
-            placeholder="Empty"
-            className="h-6 w-full border-none bg-transparent px-1.5 text-xs shadow-none placeholder:text-muted-foreground/40 hover:bg-muted/40 focus-visible:bg-muted/50 focus-visible:ring-0 focus-visible:ring-offset-0 focus:outline-none rounded transition-colors"
+            placeholder={t("editor.propEmpty")}
+            className="h-7 sm:h-6 w-full border-none bg-transparent px-1.5 sidra-text-xs shadow-none placeholder:text-muted-foreground/40 hover:bg-muted/40 focus-visible:bg-muted/50 focus-visible:ring-0 focus-visible:ring-offset-0 focus:outline-none rounded transition-colors"
           />
         )}
       </div>
 
       {!mandatory && (
         <Button
+          type="button"
           variant="ghost"
           size="icon"
-          className="mr-1 h-6 w-6 shrink-0 text-muted-foreground/50 opacity-0 transition-opacity hover:text-destructive group-hover:opacity-100"
+          aria-label={t("editor.propRemove", { key: property.key })}
+          className="self-end sm:self-center mr-1 h-8 w-8 sm:h-6 sm:w-6 shrink-0 text-muted-foreground/60 opacity-100 md:opacity-0 transition-opacity hover:text-destructive md:group-hover:opacity-100 focus-visible:opacity-100"
           onClick={() => actions.removeProperty(property.key)}
         >
           <X className="h-3.5 w-3.5" />

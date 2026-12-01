@@ -86,7 +86,7 @@ export function GraphNodeLabelSection({
                   key={mode.id}
                   type="button"
                   onClick={mode.apply}
-                  className={`py-1 px-1.5 vk-text-xs font-medium rounded transition-all truncate ${
+                  className={`py-1 px-1.5 sidra-text-xs font-medium rounded transition-all truncate ${
                     mode.active
                       ? "bg-background text-foreground shadow-xs font-semibold"
                       : "text-muted-foreground hover:text-foreground"

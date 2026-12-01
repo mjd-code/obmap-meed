@@ -1,13 +1,14 @@
-import { useState, useEffect, useRef, useCallback } from "react";
-import { IconRibbon, type RibbonTool } from "@/domains/workspace/components/WorkspaceIconRibbon";
-import { SidebarPanel } from "@/domains/workspace/components/WorkspaceSidebarPanel";
-import { useUIStore } from "@/global/stores";
-import { useWorkspaceStore } from "@/domains/workspace/shared/stores/useWorkspaceStore";
-import { openGraphCanvas } from "@/domains/workspace/shared/api/graphCanvasCommands";
-import { useNodeStore, useVaultStore } from "@/global/stores";
-import { useAuth } from "@/domains/auth/shared/hooks/useAuth";
-import { supabase } from "@/global/api/supabaseClient";
-import { getVaultManager } from "@/domains/vault/shared/api/VaultManagerSingleton";
+import { useState, useRef, useCallback } from 'react';
+import { IconRibbon, type RibbonTool } from '@/domains/workspace/components/WorkspaceIconRibbon';
+import { SidebarPanel } from '@/domains/workspace/components/WorkspaceSidebarPanel';
+import { useUIStore, useNodeStore, useVaultStore } from '@/global/stores';
+import { useWorkspaceStore } from '@/domains/workspace/shared/stores/useWorkspaceStore';
+import { openDeepExplorerTab, openGraphCanvas } from '@/domains/workspace/shared/api/graphCanvasCommands';
+import { useSidraConfigStore } from '@/domains/settings/shared/stores/useSidraConfigStore';
+import { sidebarDockRegistry } from '@/domains/workspace/shared/api/WorkspaceChromeRegistries';
+import { useAuth } from '@/domains/auth/shared/hooks/useAuth';
+import { useAuthorizedVaults } from '@/domains/workspace/shared/hooks/useAuthorizedVaults';
+import { getVaultManager } from '@/domains/vault/shared/api/VaultManagerSingleton';
 import {
   moveNodeAction,
   addNodeAction,
@@ -16,14 +17,21 @@ import {
   importCompleteAction,
   closeVaultAction,
   switchVaultAction,
-} from "@/domains/workspace/shared/api/workspaceActions";
+} from '@/domains/workspace/shared/api/workspaceActions';
 
-export function Ribbon() {
+export interface RibbonProps {
+  renderPart?: 'all' | 'ribbon-only' | 'left-dock-only';
+}
+
+export function Ribbon({ renderPart = 'all' }: RibbonProps) {
   const activeTool = useUIStore((s) => s.activeTool);
+  const activeRightTool = useUIStore((s) => s.activeRightTool);
   const rightSidebarOpen = useUIStore((s) => s.rightSidebarOpen);
   const setActiveTool = useUIStore((s) => s.setActiveTool);
-  const toggleRightSidebar = useUIStore((s) => s.toggleRightSidebar);
+  const setActiveRightTool = useUIStore((s) => s.setActiveRightTool);
+  const setRightSidebarOpen = useUIStore((s) => s.setRightSidebarOpen);
   const openView = useWorkspaceStore((s) => s.openView);
+  const config = useSidraConfigStore((s) => s.config);
 
   const { user, session } = useAuth();
   const isAuthenticated = !!user && !!session;
@@ -38,138 +46,110 @@ export function Ribbon() {
   const vaultName = vault?.name ?? null;
   const vaultLocation = vault?.location;
 
-    const lastActionTimestampRef = useRef<number>(0);
+  const lastActionTimestampRef = useRef<number>(0);
   const ACTION_COOLDOWN_MS = 250;
 
   const handleToolSelect = (tool: RibbonTool) => {
-    if (tool === "settings") {
-      toggleRightSidebar();
+    const rightPanelIds = sidebarDockRegistry.getPanelsForSide('right', config).map((p) => p.id);
+    if (rightPanelIds.includes(tool)) {
+      if (rightSidebarOpen && activeRightTool === tool) {
+        setRightSidebarOpen(false);
+      } else {
+        setActiveRightTool(tool);
+      }
       return;
     }
     setActiveTool(activeTool === tool ? null : tool);
   };
+
   const handleOpenGraph = useCallback(() => {
     const now = Date.now();
-    if (now - lastActionTimestampRef.current < ACTION_COOLDOWN_MS) {
-      return; // Abaikan klik beruntun dalam interval 250ms
-    }
+    if (now - lastActionTimestampRef.current < ACTION_COOLDOWN_MS) return;
     lastActionTimestampRef.current = now;
-    openGraphCanvas("graph");
+    openGraphCanvas('graph');
   }, []);
 
   const handleOpenMindmap = useCallback(() => {
     const now = Date.now();
-    if (now - lastActionTimestampRef.current < ACTION_COOLDOWN_MS) {
-      return; // Abaikan klik beruntun dalam interval 250ms
-    }
+    if (now - lastActionTimestampRef.current < ACTION_COOLDOWN_MS) return;
     lastActionTimestampRef.current = now;
-    openGraphCanvas("mindmap");
+    openGraphCanvas('mindmap');
   }, []);
 
-  const [authorizedVaultIds, setAuthorizedVaultIds] = useState<Set<string> | null>(null);
+  const handleOpenDeepExplorer = useCallback(() => {
+    const now = Date.now();
+    if (now - lastActionTimestampRef.current < ACTION_COOLDOWN_MS) return;
+    lastActionTimestampRef.current = now;
+    openDeepExplorerTab();
+  }, []);
 
-  useEffect(() => {
-    let active = true;
-    async function fetchAuthorizedVaults() {
-      if (!user) {
-        setAuthorizedVaultIds(new Set());
-        return;
-      }
+  const availableVaults = useAuthorizedVaults(user?.id, renderPart !== 'ribbon-only');
 
-      // Cek apakah superadmin
-      const { data: superadmin } = await supabase
-        .from("user_roles")
-        .select("role")
-        .eq("user_id", user.id)
-        .eq("role", "superadmin")
-        .maybeSingle();
+  const rightPanelIds = sidebarDockRegistry.getPanelsForSide('right', config).map((p) => p.id);
+  const leftTool = activeTool && !rightPanelIds.includes(activeTool) ? activeTool : null;
+  const ribbonPos = config.appearance.chrome.desktop.ribbon_position;
+  const isHorizontalRibbon = ribbonPos === 'top' || ribbonPos === 'bottom';
 
-      if (superadmin) {
-        // Superadmin berhak melihat semua vault
-        setAuthorizedVaultIds(null);
-        return;
-      }
-
-      // Ambil vault milik sendiri & vault di mana user terdaftar sebagai member
-      const [ownVaults, memberVaults] = await Promise.all([
-        supabase.from("user_vaults").select("id").eq("user_id", user.id),
-        supabase.from("vault_members").select("vault_id").eq("user_id", user.id),
-      ]);
-
-      const allowed = new Set<string>();
-      (ownVaults.data || []).forEach((v) => allowed.add(v.id));
-      (memberVaults.data || []).forEach((m) => allowed.add(m.vault_id));
-
-      if (active) {
-        setAuthorizedVaultIds(allowed);
-      }
-    }
-
-    fetchAuthorizedVaults();
-    return () => {
-      active = false;
-    };
-  }, [user]);
-
-  // Hanya daftar vault yang memiliki hak akses
-  const availableVaults = vaultManager
-    .getAllVaults()
-    .filter((item) => authorizedVaultIds === null || authorizedVaultIds.has(item.id))
-    .map((item) => ({
-      id: item.id,
-      name: item.name,
-      location: item.location,
-      nodeCount: item.graphService.getGraphData().nodes.length,
-    }));
-
-  const leftTool =
-    activeTool === "files" || activeTool === "vcs" ? activeTool : null;
-
-  return (
-    <>
-      <div className="hidden md:flex h-full shrink-0">
+  const ribbonNode =
+    renderPart !== 'left-dock-only' && ribbonPos !== 'hidden' ? (
+      <div className={isHorizontalRibbon ? 'hidden md:flex w-full shrink-0' : 'hidden md:flex h-full shrink-0'}>
         <IconRibbon
           activeTool={leftTool}
+          activeRightTool={activeRightTool}
           rightSidebarOpen={rightSidebarOpen}
+          position={ribbonPos}
           onToolSelect={handleToolSelect}
+          onOpenCanvas={handleOpenGraph}
+          onOpenExplorer={handleOpenDeepExplorer}
           onOpenGraph={handleOpenGraph}
           onOpenMindmap={handleOpenMindmap}
+          onOpenDeepExplorer={handleOpenDeepExplorer}
         />
       </div>
+    ) : null;
 
-      {leftTool && (
-        <SidebarPanel
-          side="left"
-          activeTool={leftTool}
-          onClose={() => setActiveTool(null)}
-          nodes={nodes}
-          selectedNode={selectedNode}
-          onNodeSelect={(node) => setSelectedNode(node)}
-          onNodeOpen={(node) => {
-            setSelectedNode(node);
-            openView({ type: "markdown", nodeId: node.id, title: node.name });
-            if (window.innerWidth < 768) {
-              setActiveTool(null);
-            }
-          }}
-          onNodeMove={(nodeId, newParentId) => moveNodeAction(nodeId, newParentId)}
-          onNodeDelete={(nodeId) => deleteNodeAction(nodeId, isAuthenticated)}
-          onNodeUpdate={(node) => updateNodeAction(node, isAuthenticated)}
-          onAddNode={(type) => addNodeAction(type)}
-          isVaultMode={!!currentVaultId}
-          vaultName={vaultName}
-          vaultLocation={vaultLocation}
-          currentVaultId={currentVaultId}
-          availableVaults={availableVaults}
-          onSwitchVault={(vaultId) => switchVaultAction(vaultId)}
-          onCloseVault={() => closeVaultAction()}
-          onImportComplete={(imported, updated) =>
-            importCompleteAction(imported, updated, isAuthenticated)
+  const leftDockNode =
+    renderPart !== 'ribbon-only' && leftTool ? (
+      <SidebarPanel
+        side="left"
+        activeTool={leftTool}
+        selectedNode={selectedNode}
+        onSelectDockPanel={(panelId) => setActiveTool(panelId)}
+        onClose={() => setActiveTool(null)}
+        nodes={nodes}
+        onNodeSelect={(node) => setSelectedNode(node)}
+        onNodeOpen={(node) => {
+          setSelectedNode(node);
+          openView({ type: 'markdown', nodeId: node.id, title: node.name });
+          if (window.innerWidth < 768 && !useUIStore.getState().leftSidebarPinned) {
+            setActiveTool(null);
           }
-        />
-      )}
+        }}
+        onNodeMove={(nodeId, newParentId) => moveNodeAction(nodeId, newParentId)}
+        onNodeDelete={(nodeId) => deleteNodeAction(nodeId, isAuthenticated)}
+        onNodeUpdate={(node) => updateNodeAction(node, isAuthenticated)}
+        onAddNode={(type) => addNodeAction(type)}
+        isVaultMode={!!currentVaultId}
+        vaultName={vaultName}
+        vaultLocation={vaultLocation}
+        currentVaultId={currentVaultId}
+        availableVaults={availableVaults}
+        onSwitchVault={(vaultId) => switchVaultAction(vaultId)}
+        onCloseVault={() => closeVaultAction()}
+        onImportComplete={(imported, updated) =>
+          importCompleteAction(imported, updated, isAuthenticated)
+        }
+      />
+    ) : null;
+
+  if (renderPart === 'ribbon-only') return ribbonNode;
+  if (renderPart === 'left-dock-only') return leftDockNode;
+  return (
+    <>
+      {ribbonNode}
+      {leftDockNode}
     </>
   );
 }
-// Wave 2 Dual Named Export Compatibility
+
 export { Ribbon as WorkspaceRibbon };

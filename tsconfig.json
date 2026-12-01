@@ -12,6 +12,12 @@
     "paths": {
       "@/*": [
         "./src/*"
+      ],
+      "@sidra/sdk": [
+        "./src/sdk/index.ts"
+      ],
+      "@sidra/sdk/*": [
+        "./src/sdk/*"
       ]
     },
     "noImplicitAny": false,

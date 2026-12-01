@@ -5,19 +5,21 @@
  */
 
 import { supabase } from "@/global/api/supabaseClient";
-import type { Json } from "@/global/api/supabaseTypes";
+import type { Json, TablesInsert } from "@/global/api/supabaseTypes";
+
+export type CloudGraphData = {
+  nodes: unknown[];
+  links: unknown[];
+};
 
 export interface CloudVault {
   id: string;
   user_id: string;
   name: string;
   description: string | null;
-  graph_data: {
-    nodes: any[];
-    links: any[];
-  };
-  graph_config: Record<string, any>;
-  backup_config: Record<string, any>;
+  graph_data: CloudGraphData;
+  graph_config: Record<string, unknown>;
+  backup_config: Record<string, unknown>;
   is_encrypted: boolean;
   created_at: string;
   updated_at: string;
@@ -27,8 +29,8 @@ export interface CloudVault {
 export interface VaultBackup {
   id: string;
   vault_id: string;
-  nodes: any[];
-  links: any[];
+  nodes: unknown[];
+  links: unknown[];
   reason: string | null;
   created_at: string;
 }
@@ -53,9 +55,9 @@ export class CloudVaultService {
       user_id: vault.user_id,
       name: vault.name,
       description: vault.description,
-      graph_data: (vault.graph_data as { nodes: any[]; links: any[] }) || { nodes: [], links: [] },
-      graph_config: (vault.graph_config as Record<string, any>) || {},
-      backup_config: (vault.backup_config as Record<string, any>) || {},
+      graph_data: (vault.graph_data as CloudGraphData) || { nodes: [], links: [] },
+      graph_config: (vault.graph_config as Record<string, unknown>) || {},
+      backup_config: (vault.backup_config as Record<string, unknown>) || {},
       is_encrypted: vault.is_encrypted,
       created_at: vault.created_at,
       updated_at: vault.updated_at,
@@ -88,9 +90,9 @@ export class CloudVaultService {
       user_id: data.user_id,
       name: data.name,
       description: data.description,
-      graph_data: (data.graph_data as { nodes: any[]; links: any[] }) || { nodes: [], links: [] },
-      graph_config: (data.graph_config as Record<string, any>) || {},
-      backup_config: (data.backup_config as Record<string, any>) || {},
+      graph_data: (data.graph_data as CloudGraphData) || { nodes: [], links: [] },
+      graph_config: (data.graph_config as Record<string, unknown>) || {},
+      backup_config: (data.backup_config as Record<string, unknown>) || {},
       is_encrypted: data.is_encrypted,
       created_at: data.created_at,
       updated_at: data.updated_at,
@@ -106,7 +108,7 @@ export class CloudVaultService {
   async createVault(
     name: string,
     description?: string,
-    graphData?: { nodes: any[]; links: any[] },
+    graphData?: CloudGraphData,
     id?: string
   ): Promise<{ data: CloudVault | null; error: Error | null }> {
     const { data: { user } } = await supabase.auth.getUser();
@@ -116,20 +118,37 @@ export class CloudVaultService {
 
     // The vault id doubles as the cloud primary key, so one vault keeps one
     // identity across devices. Upsert: re-pushing an existing id updates.
-    const { data, error } = await supabase
+    const baseInsert = {
+      ...(id ? { id } : {}),
+      user_id: user.id,
+      name,
+      description: description || null,
+      graph_data: (graphData || { nodes: [], links: [] }) as unknown as Json,
+    };
+
+    let { data, error } = await supabase
       .from('user_vaults')
-      .upsert(
-        {
-          ...(id ? { id } : {}),
-          user_id: user.id,
-          name,
-          description: description || null,
-          graph_data: (graphData || { nodes: [], links: [] }) as unknown as Json,
-        },
-        { onConflict: 'id' }
-      )
+      .upsert(baseInsert, { onConflict: 'id' })
       .select()
       .single();
+
+    if (error && error.message.includes('"slug"')) {
+      const slug =
+        name
+          .toLowerCase()
+          .trim()
+          .replace(/[^\w\s-]/g, '')
+          .replace(/[\s_-]+/g, '-')
+          .replace(/^-+|-+$/g, '') || (id ?? crypto.randomUUID()).slice(0, 8);
+      ({ data, error } = await supabase
+        .from('user_vaults')
+        .upsert(
+          { ...baseInsert, slug } as unknown as TablesInsert<'user_vaults'>,
+          { onConflict: 'id' },
+        )
+        .select()
+        .single());
+    }
 
     if (error) {
       return { data: null, error: new Error(error.message) };
@@ -140,9 +159,9 @@ export class CloudVaultService {
       user_id: data.user_id,
       name: data.name,
       description: data.description,
-      graph_data: (data.graph_data as { nodes: any[]; links: any[] }) || { nodes: [], links: [] },
-      graph_config: (data.graph_config as Record<string, any>) || {},
-      backup_config: (data.backup_config as Record<string, any>) || {},
+      graph_data: (data.graph_data as CloudGraphData) || { nodes: [], links: [] },
+      graph_config: (data.graph_config as Record<string, unknown>) || {},
+      backup_config: (data.backup_config as Record<string, unknown>) || {},
       is_encrypted: data.is_encrypted,
       created_at: data.created_at,
       updated_at: data.updated_at,
@@ -159,14 +178,16 @@ export class CloudVaultService {
     vaultId: string,
     updates: {
       name?: string;
+      slug?: string;
       description?: string;
-      graph_data?: { nodes: any[]; links: any[] };
-      graph_config?: Record<string, any>;
-      backup_config?: Record<string, any>;
+      graph_data?: CloudGraphData;
+      graph_config?: Record<string, unknown>;
+      backup_config?: Record<string, unknown>;
     }
   ): Promise<{ error: Error | null }> {
-    const updateData: Record<string, any> = {};
+    const updateData: Record<string, unknown> = {};
     if (updates.name !== undefined) updateData.name = updates.name;
+    if (updates.slug !== undefined) updateData.slug = updates.slug;
     if (updates.description !== undefined) updateData.description = updates.description;
     if (updates.graph_data !== undefined) updateData.graph_data = updates.graph_data as unknown as Json;
     if (updates.graph_config !== undefined) updateData.graph_config = updates.graph_config as unknown as Json;
@@ -206,8 +227,8 @@ export class CloudVaultService {
    */
   async createBackup(
     vaultId: string,
-    nodes: any[],
-    links: any[],
+    nodes: unknown[],
+    links: unknown[],
     reason?: string
   ): Promise<{ data: VaultBackup | null; error: Error | null }> {
     const { data: { user } } = await supabase.auth.getUser();
@@ -234,8 +255,8 @@ export class CloudVaultService {
     const backup: VaultBackup = {
       id: data.id,
       vault_id: data.vault_id,
-      nodes: (data.nodes as any[]) || [],
-      links: (data.links as any[]) || [],
+      nodes: (data.nodes as unknown[]) || [],
+      links: (data.links as unknown[]) || [],
       reason: data.reason,
       created_at: data.created_at,
     };
@@ -261,8 +282,8 @@ export class CloudVaultService {
     const backups: VaultBackup[] = (data || []).map(backup => ({
       id: backup.id,
       vault_id: backup.vault_id,
-      nodes: (backup.nodes as any[]) || [],
-      links: (backup.links as any[]) || [],
+      nodes: (backup.nodes as unknown[]) || [],
+      links: (backup.links as unknown[]) || [],
       reason: backup.reason,
       created_at: backup.created_at,
     }));

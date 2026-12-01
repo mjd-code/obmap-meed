@@ -1,9 +1,8 @@
 import React from 'react';
 import { BacklinksView } from '@/domains/metadata/components/MetadataBacklinksView';
 import { UnlinkedMentions } from '@/domains/metadata/components/MetadataUnlinkedMentions';
-import type { Node } from '@/domains/graph/shared/utils/graph.types';
+import type { Node } from '@/global/types/graph.types';
 export type { MetadataCache } from '@/domains/metadata/shared/api/MetadataCache';
-export { useMetadataVersion, useIndexedNodes } from '@/domains/metadata/shared/hooks/useMetadataCache';
 
 export interface MetadataOrchestratorProps {
   currentNoteId?: string;

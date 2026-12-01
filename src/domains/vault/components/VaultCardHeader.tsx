@@ -166,7 +166,7 @@ export const VaultCardHeader = ({
 
               {validationState.message && (
                 <div
-                  className={`vk-text-xs flex items-center gap-1 leading-tight ${
+                  className={`sidra-text-xs flex items-center gap-1 leading-tight ${
                     validationState.status === "valid"
                       ? "text-success font-medium"
                       : "text-destructive font-medium"
@@ -187,14 +187,14 @@ export const VaultCardHeader = ({
                 {name}
               </h3>
               {isActive && (
-                <Badge variant="default" className="vk-text-2xs h-4.5 px-1.5 font-medium shrink-0">
+                <Badge variant="default" className="sidra-text-2xs h-4.5 px-1.5 font-medium shrink-0">
                   Aktif
                 </Badge>
               )}
               {isCollaborator && (
                 <Badge
                   variant="secondary"
-                  className="vk-text-2xs h-4.5 px-1.5 font-medium shrink-0 capitalize"
+                  className="sidra-text-2xs h-4.5 px-1.5 font-medium shrink-0 capitalize"
                 >
                   {userRole}
                 </Badge>

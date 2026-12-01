@@ -3,6 +3,7 @@ import {
   Italic,
   Strikethrough,
   Code,
+  Highlighter,
   Undo2,
   Redo2,
   Heading1,
@@ -12,17 +13,23 @@ import {
   ListOrdered,
   CheckSquare,
   Quote,
+  Info,
   Code2,
   Link2,
   FileText,
+  FilePlus2,
   Minus,
   Table,
   type LucideIcon,
 } from "lucide-react";
 import { Button } from "@/global/ui/button";
 import { cn } from "@/global/utils";
+import { useTranslation, type TranslationKey } from "@/global/i18n";
+import { useNodeStore, useVaultStore } from "@/global/stores";
+import { buildTemplateBodySnippet } from "@/domains/editor/shared/utils/noteTemplateBuilder";
 import type { EditorApi } from "@/domains/editor/shared/utils/editor.types";
 import type { EditorToolbarConfig } from "@/domains/editor/shared/stores/useEditorSettingsStore";
+import { useSidraConfigStore } from "@/domains/settings/shared/stores/useSidraConfigStore";
 
 interface EditorFormatToolbarProps {
   api: EditorApi | null;
@@ -32,61 +39,81 @@ interface EditorFormatToolbarProps {
 
 interface ToolbarAction {
   id: string;
-  label: string;
+  labelKey: TranslationKey;
   icon: LucideIcon;
   run: (api: EditorApi) => void;
 }
 
 const TOOLBAR_GROUPS: Array<{
   key: keyof EditorToolbarConfig["groups"];
-  label: string;
+  labelKey: TranslationKey;
   actions: ToolbarAction[];
 }> = [
   {
     key: "format",
-    label: "Format Teks",
+    labelKey: "editor.toolbarGroupFormat",
     actions: [
-      { id: "bold", label: "Tebal (Bold)", icon: Bold, run: (api) => api.toggleWrap("**") },
-      { id: "italic", label: "Miring (Italic)", icon: Italic, run: (api) => api.toggleWrap("*") },
-      { id: "strike", label: "Coret (Strikethrough)", icon: Strikethrough, run: (api) => api.toggleWrap("~~") },
-      { id: "code", label: "Kode Inline", icon: Code, run: (api) => api.toggleWrap("`") },
-      { id: "undo", label: "Undo (Ctrl+Z)", icon: Undo2, run: (api) => api.undo?.() },
-      { id: "redo", label: "Redo (Ctrl+Y)", icon: Redo2, run: (api) => api.redo?.() },
+      { id: "bold", labelKey: "editor.toolbarBold", icon: Bold, run: (api) => api.toggleWrap("**") },
+      { id: "italic", labelKey: "editor.toolbarItalic", icon: Italic, run: (api) => api.toggleWrap("*") },
+      { id: "strike", labelKey: "editor.toolbarStrike", icon: Strikethrough, run: (api) => api.toggleWrap("~~") },
+      { id: "highlight", labelKey: "editor.toolbarHighlight", icon: Highlighter, run: (api) => api.toggleWrap("==") },
+      { id: "code", labelKey: "editor.toolbarCode", icon: Code, run: (api) => api.toggleWrap("`") },
+      { id: "undo", labelKey: "editor.toolbarUndo", icon: Undo2, run: (api) => api.undo?.() },
+      { id: "redo", labelKey: "editor.toolbarRedo", icon: Redo2, run: (api) => api.redo?.() },
     ],
   },
   {
     key: "headings",
-    label: "Judul (Headings)",
+    labelKey: "editor.toolbarGroupHeadings",
     actions: [
-      { id: "h1", label: "Heading 1", icon: Heading1, run: (api) => api.toggleLinePrefix("# ") },
-      { id: "h2", label: "Heading 2", icon: Heading2, run: (api) => api.toggleLinePrefix("## ") },
-      { id: "h3", label: "Heading 3", icon: Heading3, run: (api) => api.toggleLinePrefix("### ") },
+      { id: "h1", labelKey: "editor.toolbarH1", icon: Heading1, run: (api) => api.toggleLinePrefix("# ") },
+      { id: "h2", labelKey: "editor.toolbarH2", icon: Heading2, run: (api) => api.toggleLinePrefix("## ") },
+      { id: "h3", labelKey: "editor.toolbarH3", icon: Heading3, run: (api) => api.toggleLinePrefix("### ") },
     ],
   },
   {
     key: "blocks",
-    label: "Blok & Daftar",
+    labelKey: "editor.toolbarGroupBlocks",
     actions: [
-      { id: "ul", label: "Daftar Poin", icon: List, run: (api) => api.toggleLinePrefix("- ") },
-      { id: "ol", label: "Daftar Bernomor", icon: ListOrdered, run: (api) => api.toggleLinePrefix("1. ") },
-      { id: "task", label: "Daftar Tugas", icon: CheckSquare, run: (api) => api.toggleLinePrefix("- [ ] ") },
-      { id: "quote", label: "Kutipan (Blockquote)", icon: Quote, run: (api) => api.toggleLinePrefix("> ") },
-      { id: "codeblock", label: "Blok Kode", icon: Code2, run: (api) => api.insertBlock("```\n\n```") },
+      { id: "ul", labelKey: "editor.toolbarUl", icon: List, run: (api) => api.toggleLinePrefix("- ") },
+      { id: "ol", labelKey: "editor.toolbarOl", icon: ListOrdered, run: (api) => api.toggleLinePrefix("1. ") },
+      { id: "task", labelKey: "editor.toolbarTask", icon: CheckSquare, run: (api) => api.toggleLinePrefix("- [ ] ") },
+      { id: "quote", labelKey: "editor.toolbarQuote", icon: Quote, run: (api) => api.toggleLinePrefix("> ") },
+      { id: "callout", labelKey: "editor.toolbarCallout", icon: Info, run: (api) => api.insertBlock("> [!note]\n> ") },
+      { id: "codeblock", labelKey: "editor.toolbarCodeblock", icon: Code2, run: (api) => api.insertBlock("```\n\n```") },
     ],
   },
   {
     key: "insert",
-    label: "Sisipkan",
+    labelKey: "editor.toolbarGroupInsert",
     actions: [
-      { id: "wikilink", label: "Sisipkan Wikilink [[...]]", icon: FileText, run: (api) => api.toggleWrap("[[", "]]") },
-      { id: "link", label: "Sisipkan Tautan [teks](url)", icon: Link2, run: (api) => api.toggleWrap("[", "](url)") },
+      { id: "wikilink", labelKey: "editor.toolbarWikilink", icon: FileText, run: (api) => api.toggleWrap("[[", "]]") },
+      { id: "link", labelKey: "editor.toolbarLink", icon: Link2, run: (api) => api.toggleWrap("[", "](url)") },
       {
         id: "table",
-        label: "Sisipkan Tabel Markdown",
+        labelKey: "editor.toolbarTable",
         icon: Table,
-        run: (api) => api.insertBlock("| Kolom 1 | Kolom 2 |\n| --- | --- |\n| Data | Data |"),
+        run: (api) => api.insertBlock("| Column 1 | Column 2 |\n| --- | --- |\n| Data | Data |"),
       },
-      { id: "hr", label: "Garis Pemisah", icon: Minus, run: (api) => api.insertBlock("---") },
+      { id: "hr", labelKey: "editor.toolbarHr", icon: Minus, run: (api) => api.insertBlock("---") },
+      {
+        id: "template",
+        labelKey: "editor.toolbarTemplate",
+        icon: FilePlus2,
+        run: (api) => {
+          const cfg = useSidraConfigStore.getState().config;
+          const vaultId = useVaultStore.getState().currentVaultId;
+          const selected = useNodeStore.getState().selectedNode;
+          const snippet = buildTemplateBodySnippet({
+            templateId: cfg.schema.default_template,
+            vaultId,
+            title: selected?.name || "Untitled",
+            mode: cfg.mode.primary_mode,
+            author: cfg.access.owner_handle,
+          });
+          api.insertBlock(snippet);
+        },
+      },
     ],
   },
 ];
@@ -96,6 +123,7 @@ export function EditorFormatToolbar({
   groups,
   className,
 }: EditorFormatToolbarProps) {
+  const { t } = useTranslation();
   const visibleGroups = TOOLBAR_GROUPS.filter((group) => groups[group.key]);
 
   if (visibleGroups.length === 0) return null;
@@ -103,9 +131,10 @@ export function EditorFormatToolbar({
   return (
     <div
       role="toolbar"
-      aria-label="Toolbar Format Markdown"
+      aria-label={t("editor.toolbarAria")}
+      data-testid="editor-format-toolbar"
       className={cn(
-        "flex items-center gap-1 overflow-x-auto no-scrollbar rounded-lg border border-border/60 bg-card/70 px-1.5 py-1 backdrop-blur-sm",
+        "hidden md:flex items-center gap-1 overflow-x-auto no-scrollbar rounded-lg border border-border/60 bg-background/90 px-1.5 py-1 backdrop-blur-md shadow-xs",
         "motion-reduce:transition-none",
         className,
       )}
@@ -114,7 +143,7 @@ export function EditorFormatToolbar({
         <div
           key={group.key}
           role="group"
-          aria-label={group.label}
+          aria-label={t(group.labelKey)}
           className={cn(
             "flex items-center gap-0.5 shrink-0",
             groupIndex > 0 && "pl-1.5 ml-0.5 border-l border-border/50",
@@ -122,6 +151,7 @@ export function EditorFormatToolbar({
         >
           {group.actions.map((action) => {
             const Icon = action.icon;
+            const label = t(action.labelKey);
             return (
               <Button
                 key={action.id}
@@ -133,8 +163,8 @@ export function EditorFormatToolbar({
                 onClick={() => {
                   if (api) action.run(api);
                 }}
-                aria-label={action.label}
-                title={action.label}
+                aria-label={label}
+                title={label}
                 className="text-muted-foreground hover:text-foreground hover:bg-muted/60 rounded-md"
               >
                 <Icon className="w-3.5 h-3.5" />

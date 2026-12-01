@@ -25,6 +25,7 @@ import {
   resolveEffectiveTopicShape,
   traceRoundedRectPath,
 } from '@/domains/graph/shared/utils/drawAttachments';
+import { useAcademyTreeStore } from '@/domains/workspace/shared/stores/useAcademyTreeStore';
 
 export type FormatItemType = 'folder' | 'pdf' | 'image' | 'audio' | 'video' | 'file';
 
@@ -91,6 +92,7 @@ function drawFormatIcon(
   color: string,
   _boxed: boolean,
   isSelected: boolean,
+  isDark = true,
 ) {
   const iconPaths = getIconPaths();
   const path =
@@ -114,7 +116,7 @@ function drawFormatIcon(
   ctx.shadowOffsetY = 0;
   ctx.translate(x - iconSize / 2, y - iconSize / 2);
   ctx.scale(scale, scale);
-  ctx.strokeStyle = isSelected ? '#ffffff' : color;
+  ctx.strokeStyle = isSelected ? (isDark ? '#ffffff' : '#0f172a') : color;
   ctx.lineWidth = isSelected ? 2.2 : 1.8;
   ctx.lineCap = 'round';
   ctx.lineJoin = 'round';
@@ -243,12 +245,30 @@ export function drawNode(
     return;
   }
   const paint = state.resolvedPaint;
+  const academyState = useAcademyTreeStore.getState();
+  const nodeLmsStatus = academyState.statuses[node.id];
+  const folderRollup = academyState.folderRollups[node.id];
+  const effectiveLmsStatus = nodeLmsStatus ?? folderRollup?.status;
+  const lmsAccent =
+    effectiveLmsStatus === 'mastered'
+      ? '#10b981'
+      : effectiveLmsStatus === 'available'
+        ? '#3b82f6'
+        : effectiveLmsStatus === 'in_progress' || effectiveLmsStatus === 'submitted'
+          ? '#f59e0b'
+          : effectiveLmsStatus === 'locked'
+            ? '#64748b'
+            : null;
   const accent = state.selected
     ? theme.selected
-    : paint?.accentColor ?? accentFor(node, theme, state.selected);
+    : lmsAccent ?? paint?.accentColor ?? accentFor(node, theme, state.selected);
   const x = node.x ?? 0;
   const y = node.y ?? 0;
-  const alpha = state.dimmed ? 0.18 : theme.nodeOpacity;
+  const alpha = state.dimmed
+    ? 0.18
+    : effectiveLmsStatus === 'locked' && !state.selected
+      ? Math.min(theme.nodeOpacity, 0.72)
+      : theme.nodeOpacity;
   const resolvedShape = resolveNodeShape(node, state.config);
 
   const detailScale = state.preserveDetail ? 1 / Math.max(0.05, zoom) : 1;
@@ -258,7 +278,7 @@ export function drawNode(
   ctx.translate(-x, -y);
 
   if (state.isDragged) {
-    ctx.shadowColor = 'rgba(0, 0, 0, 0.45)';
+    ctx.shadowColor = theme.isDark ? 'rgba(0, 0, 0, 0.45)' : 'rgba(15, 23, 42, 0.16)';
     ctx.shadowBlur = 12;
     ctx.shadowOffsetX = 0;
     ctx.shadowOffsetY = 6;
@@ -308,8 +328,8 @@ export function drawNode(
 
   // Ambient elevation shadow on hover/selection (only for boxed cards)
   if (boxed && (state.selected || state.hovered)) {
-    ctx.shadowColor = 'rgba(0, 0, 0, 0.55)';
-    ctx.shadowBlur = 22;
+    ctx.shadowColor = theme.isDark ? 'rgba(0, 0, 0, 0.55)' : 'rgba(15, 23, 42, 0.18)';
+    ctx.shadowBlur = theme.isDark ? 22 : 14;
   }
 
   const useCascadePaint =
@@ -325,20 +345,24 @@ export function drawNode(
     const fillStyle = useCascadePaint && paint
       ? dim(paint.fillColor, state.selected ? 0.96 : Math.max(0.84, state.config.opacity))
       : state.config.labelBackground
-        ? dim(theme.labelBackground, state.selected ? 0.95 : Math.max(0.72, state.config.opacity))
+        ? dim(
+            theme.labelBackground,
+            state.selected ? 0.98 : Math.max(theme.isDark ? 0.72 : 0.92, state.config.opacity),
+          )
         : dim(accent, state.selected ? 0.35 : state.hovered ? 0.25 : 0.16);
     const strokeStyle = state.selected
       ? accent
       : state.hovered
         ? dim(paint?.borderColor ?? accent, 0.92)
-        : paint?.borderColor ?? dim(accent, 0.5);
+        : paint?.borderColor ??
+          (theme.isDark ? dim(accent, 0.5) : dim(theme.cardBorder || accent, 0.95));
     drawTopicShapeBox(ctx, topicShape, x, y, w, h, {
       fillStyle,
       strokeStyle,
       lineWidth: state.selected ? 2 : 1,
       selected: state.selected,
       hovered: state.hovered,
-      dashedBorder: paint?.dashedBorder,
+      dashedBorder: paint?.dashedBorder || effectiveLmsStatus === 'locked',
     });
   }
 
@@ -373,6 +397,7 @@ export function drawNode(
       iconColor,
       boxed,
       state.selected,
+      theme.isDark,
     );
   } else {
     ctx.fillStyle = accent;
@@ -554,9 +579,28 @@ export function drawNode(
     }
   }
 
-  // Row 1 Right Slot & Child Count Badge
+  // Row 1 Right Slot & Child Count / LMS Status Badge
   if (boxed && (state.preserveDetail || zoom >= state.labelThreshold)) {
-    if (node.childCount > 0) {
+    if (effectiveLmsStatus) {
+      const lmsBadgeText = folderRollup
+        ? `${folderRollup.masteredCount}/${folderRollup.totalCount} ${
+            effectiveLmsStatus === 'mastered' ? '✓' : effectiveLmsStatus === 'locked' ? '🔒' : '●'
+          }`
+        : effectiveLmsStatus === 'mastered'
+          ? '✓ Mastered'
+          : effectiveLmsStatus === 'locked'
+            ? '🔒 Locked'
+            : '● Study';
+      ctx.font = cardFont(8.5, '600');
+      ctx.fillStyle = accent;
+      ctx.textAlign = 'right';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(
+        lmsBadgeText,
+        innerRight - 8,
+        y - h / 2 + layout.shapePaddingY / 2 + 8,
+      );
+    } else if (node.childCount > 0) {
       ctx.font = cardFont(9, '600');
       ctx.fillStyle = dim(accent, 0.9);
       ctx.textAlign = 'right';

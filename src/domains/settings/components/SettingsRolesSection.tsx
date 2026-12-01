@@ -1,11 +1,5 @@
 import type { VaultMemberRole } from "@/types/collaboration";
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from "@/global/ui/card";
+import { SettingsSectionCard } from "@/domains/settings/components/SettingsSectionCard";
 import { Button } from "@/global/ui/button";
 import { Badge } from "@/global/ui/badge";
 import { Input } from "@/global/ui/input";
@@ -40,54 +34,37 @@ export function RolesSettings() {
     <div className="space-y-6">
       {/* 1. Superadmin Gateway Banner (Hanya muncul jika Superadmin) */}
       {ctrl.isSuperadmin && (
-        <Card className="border-primary/30 bg-primary/5">
-          <CardHeader className="pb-3">
-            <div className="flex items-center justify-between">
-              <div className="flex items-center gap-2">
-                <div className="p-1.5 rounded-md bg-primary/20 text-primary">
-                  <ShieldCheck className="w-4 h-4" />
-                </div>
-                <div>
-                  <CardTitle className="text-sm font-bold text-foreground">
-                    Akses Khusus Superadmin Platform
-                  </CardTitle>
-                  <CardDescription className="text-xs mt-0.5">
-                    Anda memiliki hak akses tertinggi untuk mengelola seluruh pengguna dan subsistem.
-                  </CardDescription>
-                </div>
-              </div>
-              <Button size="sm" onClick={ctrl.openAdminCockpit} className="gap-1.5 text-xs h-8">
-                Buka Cockpit Admin
-                <ExternalLink className="w-3 h-3" />
-              </Button>
-            </div>
-          </CardHeader>
-        </Card>
+        <SettingsSectionCard
+          className="border-primary/30 bg-primary/5"
+          icon={ShieldCheck}
+          title="Akses Khusus Superadmin Platform"
+          description="Anda memiliki hak akses tertinggi untuk mengelola seluruh pengguna dan subsistem."
+          actions={
+            <Button size="sm" onClick={ctrl.openAdminCockpit} className="gap-1.5 text-xs h-8">
+              Buka Cockpit Admin
+              <ExternalLink className="w-3 h-3" />
+            </Button>
+          }
+        >
+          <span className="sidra-text-2xs text-muted-foreground">
+            Kelola pengguna, persetujuan akademisi, dan audit platform di panel Admin Cockpit.
+          </span>
+        </SettingsSectionCard>
       )}
 
       {/* 2. Manajer Anggota Vault Aktif */}
-      <Card>
-        <CardHeader>
-          <div className="flex items-center justify-between">
-            <div className="flex items-center gap-2">
-              <FolderGit2 className="w-4 h-4 text-primary" />
-              <div>
-                <CardTitle className="text-sm font-semibold">Kolaborator Vault Aktif</CardTitle>
-                <CardDescription className="text-xs mt-0.5">
-                  Kelola siapa saja yang memiliki akses menulis, meninjau, dan menerbitkan catatan
-                  di ruang kerja ini.
-                </CardDescription>
-              </div>
-            </div>
-            {ctrl.currentVaultId && (
-              <Badge variant="outline" className="vk-text-xs font-mono">
-                Vault ID: {ctrl.currentVaultId.substring(0, 8)}...
-              </Badge>
-            )}
-          </div>
-        </CardHeader>
-
-        <CardContent className="space-y-4">
+      <SettingsSectionCard
+        icon={FolderGit2}
+        title="Kolaborator Vault Aktif"
+        description="Kelola siapa saja yang memiliki akses menulis, meninjau, dan menerbitkan catatan di ruang kerja ini."
+        badge={
+          ctrl.currentVaultId ? (
+            <Badge variant="outline" className="sidra-text-xs font-mono">
+              Vault ID: {ctrl.currentVaultId.substring(0, 8)}...
+            </Badge>
+          ) : undefined
+        }
+      >
           {ctrl.permissions.canManageMembers ? (
             <form onSubmit={ctrl.handleInviteMember} className="flex flex-col sm:flex-row gap-2">
               <div className="relative flex-1">
@@ -102,7 +79,7 @@ export function RolesSettings() {
                 />
               </div>
 
-              <div className="w-full sm:w-36">
+              <div className="w-full sm:w-44">
                 <Select
                   value={ctrl.selectedRole}
                   onValueChange={(val) => ctrl.setSelectedRole(val as VaultMemberRole)}
@@ -111,10 +88,12 @@ export function RolesSettings() {
                     <SelectValue />
                   </SelectTrigger>
                   <SelectContent>
-                    <SelectItem value="viewer">Viewer</SelectItem>
-                    <SelectItem value="contributor">Contributor</SelectItem>
-                    <SelectItem value="editor">Editor</SelectItem>
-                    <SelectItem value="admin">Admin</SelectItem>
+                    <SelectItem value="admin">Full access</SelectItem>
+                    <SelectItem value="editor">Can edit</SelectItem>
+                    <SelectItem value="contributor">Can contribute</SelectItem>
+                    <SelectItem value="commenter">Can comment</SelectItem>
+                    <SelectItem value="viewer">Can view</SelectItem>
+                    <SelectItem value="guest">Can view (Guest)</SelectItem>
                   </SelectContent>
                 </Select>
               </div>
@@ -137,16 +116,17 @@ export function RolesSettings() {
             </div>
           )}
 
-          <SettingsRolesMembersTable
-            members={ctrl.members}
-            loadingMembers={ctrl.loadingMembers}
-            canManageMembers={ctrl.permissions.canManageMembers}
-            currentUserId={ctrl.userId}
-            onRoleChange={ctrl.handleRoleChange}
-            onRemoveMember={ctrl.handleRemoveMember}
-          />
-        </CardContent>
-      </Card>
+          <div id="active-collaborators">
+            <SettingsRolesMembersTable
+              members={ctrl.members}
+              loadingMembers={ctrl.loadingMembers}
+              canManageMembers={ctrl.permissions.canManageMembers}
+              currentUserId={ctrl.userId}
+              onRoleChange={ctrl.handleRoleChange}
+              onRemoveMember={ctrl.handleRemoveMember}
+            />
+          </div>
+      </SettingsSectionCard>
 
       {/* 3. Matriks Edukasi Peran */}
       <div className="space-y-2">
@@ -159,7 +139,7 @@ export function RolesSettings() {
               <Shield className="w-4 h-4 text-primary shrink-0 mt-0.5" />
               <div>
                 <p className="text-xs font-semibold text-foreground">{r.name}</p>
-                <p className="vk-text-xs text-muted-foreground mt-0.5">{r.desc}</p>
+                <p className="sidra-text-xs text-muted-foreground mt-0.5">{r.desc}</p>
               </div>
             </div>
           ))}

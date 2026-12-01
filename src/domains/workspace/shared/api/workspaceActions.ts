@@ -29,9 +29,13 @@ import {
   renameNode,
 } from "@/domains/vault/shared/api/FileManager";
 import { isFeatureEnabled } from "@/domains/settings/shared/utils/featureToggles";
+import { useSidraConfigStore } from "@/domains/settings/shared/stores/useSidraConfigStore";
+import { buildInitialNoteContentFromSchema } from "@/global/utils/noteTemplateBuilder";
 import { syncEngine } from "@/domains/sync/shared/api/SyncEngine";
 import { useStatusNoticeStore } from "@/global/stores/useStatusNoticeStore";
 import { supabase } from "@/global/api/supabaseClient";
+import { VcsMicroRevisionService } from "@/domains/vcs/shared/api/VcsMicroRevisionService";
+import { summarizeNoteDiff } from "@/domains/vcs/shared/utils/notionDiffEngine";
 
 
 /** Sinkronisasi status tombol undo/redo ke useVaultStore */
@@ -97,7 +101,8 @@ export async function commitNodesAction(
 /** Buat file atau folder baru di direktori terpilih atau root */
 export async function addNodeAction(
   type: "folder" | "file",
-  isAuthenticated: boolean = false
+  isAuthenticated: boolean = false,
+  options?: { templateId?: string; noteName?: string },
 ): Promise<Node> {
   const { selectedNode, nodes, addNode, setSelectedNode } = useNodeStore.getState();
   const currentVaultId = useVaultStore.getState().currentVaultId;
@@ -112,13 +117,25 @@ export async function addNodeAction(
     }
   }
 
+  const cfg = useSidraConfigStore.getState().config;
+  const noteName =
+    options?.noteName?.trim() ||
+    (type === "folder"
+      ? `New Folder ${nodes.filter((n: Node) => n.type === "folder").length + 1}`
+      : `New File ${nodes.filter((n: Node) => n.type === "file").length + 1}`);
+
   const newNode: Node = {
     id: `node-${Date.now()}`,
-    name:
-      type === "folder"
-        ? `New Folder ${nodes.filter((n: Node) => n.type === "folder").length + 1}`
-        : `New File ${nodes.filter((n: Node) => n.type === "file").length + 1}`,
-    content: "",
+    name: noteName,
+    content:
+      type === "file"
+        ? buildInitialNoteContentFromSchema(noteName, cfg.schema, cfg.publishing.license, {
+            vaultId: currentVaultId,
+            templateId: options?.templateId ?? cfg.schema.default_template,
+            mode: cfg.mode.primary_mode,
+            author: cfg.access.owner_handle,
+          })
+        : "",
     type,
     parentId: parentNode?.id || null,
     depth: parentNode ? parentNode.depth + 1 : 0,
@@ -197,6 +214,43 @@ export async function updateNodeAction(
   }
 
   updateNode(updatedNode);
+
+  // Auto-capture grouped page history whenever file content changes meaningfully
+  if (
+    previous &&
+    previous.type === "file" &&
+    updatedNode.type === "file" &&
+    previous.content !== updatedNode.content
+  ) {
+    const ownerHandle =
+      useSidraConfigStore.getState().config.access.owner_handle || "You";
+    const { summary, diffStats } = summarizeNoteDiff(
+      previous.content ?? "",
+      updatedNode.content ?? "",
+    );
+    void VcsMicroRevisionService.saveGroupedRevision({
+      vaultId: currentVaultId || "local-default",
+      branchId: "main",
+      noteId: updatedNode.id,
+      path: updatedNode.name,
+      title: updatedNode.name,
+      content: updatedNode.content ?? "",
+      authorType: "user",
+      authorName: ownerHandle,
+      summary,
+      diffStats,
+    })
+      .then(() => {
+        if (typeof window !== "undefined") {
+          window.dispatchEvent(
+            new CustomEvent("sidra-note-history-updated", {
+              detail: { nodeId: updatedNode.id },
+            }),
+          );
+        }
+      })
+      .catch(() => undefined);
+  }
 
   if (currentVaultId) {
     syncEngine.markDirty(currentVaultId, updatedNode.id);

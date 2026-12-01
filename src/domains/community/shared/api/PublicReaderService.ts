@@ -8,8 +8,15 @@
  */
 
 import { supabase } from "@/global/api/supabaseClient";
+import { isMissingColumnOrSchemaError } from "@/global/api/supabaseSchemaFallback";
+import type { Json } from "@/global/api/supabaseTypes";
 import { ProfileService } from "@/domains/settings/shared/api/ProfileService";
-import { isReservedSlug, normalizePublicHandle } from "@/domains/community/shared/utils/reservedSlugs";
+import { isReservedSlug, normalizePublicHandle } from "@/global/utils/reservedSlugs";
+import {
+  buildProfileUrl as buildCanonicalProfileUrl,
+  buildPublicUrl as buildCanonicalPublicUrl,
+  slugifyPublicSegment,
+} from "@/global/utils/publicUrl";
 import {
   DEFAULT_PUBLIC_LICENSE,
   isNoteExcludedFromPublic,
@@ -48,35 +55,33 @@ export interface ResolvePublicRouteResult {
 const UUID_REGEX = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 export class PublicReaderService {
+  private static supportsVaultMetaColumns: boolean | null = null;
+
   /**
    * Mengubah teks menjadi slug standar yang konsisten.
    */
   static slugify(text: string): string {
-    return text
-      .toLowerCase()
-      .trim()
-      .replace(/[^\w\s-]/g, "")
-      .replace(/[\s_-]+/g, "-")
-      .replace(/^-+|-+$/g, "");
+    return slugifyPublicSegment(text);
   }
 
   /**
    * Helper pembuat URL profil kanonikal (/:username atau /@username).
    */
   static buildProfileUrl(username: string, withAtPrefix = false): string {
-    const cleanUser = normalizePublicHandle(username);
-    return `/${withAtPrefix ? "@" : ""}${cleanUser}`;
+    return buildCanonicalProfileUrl(username, withAtPrefix);
   }
 
   /**
    * Helper pembuat URL publik yang konsisten di seluruh aplikasi:
    * /:username/:vaultSlug/:noteSlug
    */
-  static buildPublicUrl(username: string, vaultSlugOrName: string, noteSlug?: string): string {
-    const cleanUser = normalizePublicHandle(username);
-    const cleanVault = this.slugify(vaultSlugOrName);
-    const cleanNote = noteSlug ? `/${this.slugify(noteSlug)}` : "";
-    return `/${cleanUser}/${cleanVault}${cleanNote}`;
+  static buildPublicUrl(
+    username: string,
+    vaultSlugOrName: string,
+    noteSlug?: string,
+    versionNumber?: number | null,
+  ): string {
+    return buildCanonicalPublicUrl(username, vaultSlugOrName, noteSlug, versionNumber);
   }
 
   /**
@@ -197,22 +202,51 @@ export class PublicReaderService {
     };
 
     let userVaults: VaultRow[] = [];
-    const { data: vaultsWithMeta, error: vaultErr } = await supabase
-      .from("user_vaults")
-      .select("id, user_id, name, description, visibility, default_license")
-      .eq("user_id", userResolution.userId);
+    let metaErr: { code?: string; message?: string } | null = null;
+    if (this.supportsVaultMetaColumns !== false) {
+      const { data: vaultsWithMeta, error: vaultErr } = await supabase
+        .from("user_vaults")
+        .select("id, user_id, name, description, visibility, default_license")
+        .eq("user_id", userResolution.userId);
 
-    if (vaultErr) {
+      if (!vaultErr && vaultsWithMeta) {
+        this.supportsVaultMetaColumns = true;
+        userVaults = vaultsWithMeta;
+      } else if (vaultErr && isMissingColumnOrSchemaError(vaultErr)) {
+        this.supportsVaultMetaColumns = false;
+        metaErr = vaultErr;
+      } else {
+        metaErr = vaultErr;
+      }
+    }
+
+    if (this.supportsVaultMetaColumns === false || metaErr) {
       const { data: fallbackVaults, error: fallbackErr } = await supabase
         .from("user_vaults")
-        .select("id, user_id, name, description")
+        .select("id, user_id, name, description, graph_config")
         .eq("user_id", userResolution.userId);
 
       if (!fallbackErr && fallbackVaults) {
-        userVaults = fallbackVaults;
+        userVaults = fallbackVaults.map((row) => {
+          const gc = (row as { graph_config?: Record<string, unknown> | null }).graph_config;
+          const embeddedPub = (
+            (gc?.sidra_manifest_v4 ?? gc?.sidra_config_v3) as
+              | { publishing?: { visibility?: string; license?: string }; meta?: { default_license?: string } }
+              | undefined
+          );
+          return {
+            id: row.id,
+            user_id: row.user_id,
+            name: row.name,
+            description: row.description,
+            visibility: (gc?.visibility as string | undefined) ?? embeddedPub?.publishing?.visibility,
+            default_license:
+              (gc?.default_license as string | undefined) ??
+              embeddedPub?.meta?.default_license ??
+              embeddedPub?.publishing?.license,
+          };
+        });
       }
-    } else if (vaultsWithMeta) {
-      userVaults = vaultsWithMeta;
     }
 
     if (userVaults.length === 0) {
@@ -379,15 +413,44 @@ export class PublicReaderService {
   static async getVaultVisibility(
     vaultId: string
   ): Promise<{ visibility: VaultVisibility; defaultLicense: string }> {
-    const { data } = await supabase
+    if (this.supportsVaultMetaColumns !== false) {
+      const { data, error } = await supabase
+        .from("user_vaults")
+        .select("visibility, default_license")
+        .eq("id", vaultId)
+        .maybeSingle();
+
+      if (!error) {
+        this.supportsVaultMetaColumns = true;
+        return {
+          visibility: (data?.visibility as VaultVisibility | undefined) ?? "private",
+          defaultLicense: data?.default_license || DEFAULT_PUBLIC_LICENSE,
+        };
+      }
+
+      if (!isMissingColumnOrSchemaError(error)) {
+        return { visibility: "private", defaultLicense: DEFAULT_PUBLIC_LICENSE };
+      }
+      this.supportsVaultMetaColumns = false;
+    }
+
+    const { data: fallbackRow } = await supabase
       .from("user_vaults")
-      .select("visibility, default_license")
+      .select("graph_config")
       .eq("id", vaultId)
       .maybeSingle();
+    const gc = (fallbackRow?.graph_config as Record<string, unknown> | null | undefined) ?? {};
+    const embedded = (gc.sidra_manifest_v4 ?? gc.sidra_config_v3) as
+      | { publishing?: { visibility?: unknown; license?: unknown }; meta?: { default_license?: unknown } }
+      | undefined;
+    const vis = (gc.visibility ?? embedded?.publishing?.visibility) as VaultVisibility | undefined;
+    const lic = (gc.default_license ?? embedded?.meta?.default_license ?? embedded?.publishing?.license) as
+      | string
+      | undefined;
 
     return {
-      visibility: (data?.visibility as VaultVisibility | undefined) ?? "private",
-      defaultLicense: data?.default_license || DEFAULT_PUBLIC_LICENSE,
+      visibility: vis ?? "private",
+      defaultLicense: lic || DEFAULT_PUBLIC_LICENSE,
     };
   }
 
@@ -397,24 +460,70 @@ export class PublicReaderService {
     visibility: VaultVisibility,
     defaultLicense?: string
   ): Promise<boolean> {
-    const patch: {
-      visibility: VaultVisibility;
-      default_license?: string;
-      updated_at: string;
-    } = {
-      visibility,
-      updated_at: new Date().toISOString(),
-    };
-    if (defaultLicense) {
-      patch.default_license = defaultLicense;
+    const nowIso = new Date().toISOString();
+    if (this.supportsVaultMetaColumns !== false) {
+      const patch: {
+        visibility: VaultVisibility;
+        default_license?: string;
+        updated_at: string;
+      } = {
+        visibility,
+        updated_at: nowIso,
+      };
+      if (defaultLicense) {
+        patch.default_license = defaultLicense;
+      }
+
+      const { error } = await supabase
+        .from("user_vaults")
+        .update(patch)
+        .eq("id", vaultId);
+
+      if (!error) {
+        this.supportsVaultMetaColumns = true;
+        return true;
+      }
+      if (!isMissingColumnOrSchemaError(error)) {
+        return false;
+      }
+      this.supportsVaultMetaColumns = false;
     }
 
-    const { error } = await supabase
+    const { data: currentRow } = await supabase
       .from("user_vaults")
-      .update(patch)
+      .select("graph_config")
+      .eq("id", vaultId)
+      .maybeSingle();
+
+    const prevGc = ((currentRow?.graph_config as Record<string, unknown> | null | undefined) ?? {});
+    const prevV3 = (prevGc.sidra_config_v3 as Record<string, unknown> | undefined);
+    const nextV3 = prevV3
+      ? {
+          ...prevV3,
+          publishing: {
+            ...((prevV3.publishing as Record<string, unknown> | undefined) ?? {}),
+            visibility,
+            ...(defaultLicense ? { license: defaultLicense } : {}),
+          },
+        }
+      : undefined;
+
+    const nextGc: Record<string, unknown> = {
+      ...prevGc,
+      visibility,
+      ...(defaultLicense ? { default_license: defaultLicense } : {}),
+      ...(nextV3 ? { sidra_config_v3: nextV3 } : {}),
+    };
+
+    const { error: fallbackErr } = await supabase
+      .from("user_vaults")
+      .update({
+        graph_config: nextGc as Json,
+        updated_at: nowIso,
+      })
       .eq("id", vaultId);
 
-    return !error;
+    return !fallbackErr;
   }
 
   /** Creates a revocable share link token for `shared` vaults/notes. */
@@ -442,6 +551,61 @@ export class PublicReaderService {
   }
 
   /**
+   * Lists active (non-revoked) share links for a cloud vault.
+   */
+  static async listShareLinks(vaultId: string): Promise<
+    Array<{
+      id: string;
+      vault_id: string;
+      note_id: string | null;
+      token_hash: string;
+      role: VaultMemberRole;
+      expires_at: string | null;
+      created_at: string;
+    }>
+  > {
+    if (!vaultId || !/^[0-9a-f-]{36}$/i.test(vaultId)) return [];
+    try {
+      const { data, error } = await supabase
+        .from("share_links")
+        .select("id, vault_id, note_id, token_hash, role, expires_at, created_at")
+        .eq("vault_id", vaultId)
+        .is("revoked_at", null)
+        .order("created_at", { ascending: false })
+        .limit(50);
+
+      if (error || !Array.isArray(data)) return [];
+      return data as Array<{
+        id: string;
+        vault_id: string;
+        note_id: string | null;
+        token_hash: string;
+        role: VaultMemberRole;
+        expires_at: string | null;
+        created_at: string;
+      }>;
+    } catch {
+      return [];
+    }
+  }
+
+  /**
+   * Soft-revokes an active share link by setting `revoked_at`.
+   */
+  static async revokeShareLink(linkId: string): Promise<boolean> {
+    if (!linkId) return false;
+    try {
+      const { error } = await supabase
+        .from("share_links")
+        .update({ revoked_at: new Date().toISOString() })
+        .eq("id", linkId);
+      return !error;
+    } catch {
+      return false;
+    }
+  }
+
+  /**
    * Menghasilkan data graf publik (node & relasi hierarkis + wikilink) yang lengkap.
    */
   static async getPublishedGraph(vaultId: string): Promise<GraphData> {
@@ -456,25 +620,43 @@ export class PublicReaderService {
     const localIdToDbIdMap = new Map<string, string>();
 
     const nodes: Node[] = notes.map((note) => {
-      const fm = (note.frontmatter as Record<string, any>) || {};
-      const isFolder = fm.type === "folder" || fm.is_folder === true;
+      const fm = (note.frontmatter as {
+        local_node_id?: string;
+        type?: string;
+        is_folder?: boolean;
+        parentId?: string | null;
+        depth?: number;
+        tags?: string[];
+      } | null) || {};
+      const resolvedType = note.node_type ?? fm.type;
+      const isFolder = resolvedType === "folder" || fm.is_folder === true;
       const cleanSlug = this.slugify(note.slug || note.title);
+      const resolvedLocalId = note.local_node_id ?? fm.local_node_id;
+      const resolvedParent = note.parent_note_id ?? note.parent_local_id ?? fm.parentId ?? null;
+      const resolvedDepth =
+        typeof note.depth === "number"
+          ? note.depth
+          : typeof fm.depth === "number"
+            ? fm.depth
+            : isFolder
+              ? 0
+              : 1;
 
       const nodeObj: Node = {
         id: note.id,
         name: note.title,
         content: note.content || "",
         type: isFolder ? ("folder" as const) : ("file" as const),
-        parentId: fm.parentId || null,
-        depth: typeof fm.depth === "number" ? fm.depth : isFolder ? 0 : 1,
+        parentId: resolvedParent,
+        depth: resolvedDepth,
         tags: Array.isArray(fm.tags) ? fm.tags : [],
       };
 
       idToNodeMap.set(note.id, nodeObj);
       titleToIdMap.set(note.title.trim().toLowerCase(), note.id);
       slugToIdMap.set(cleanSlug, note.id);
-      if (fm.local_node_id) {
-        localIdToDbIdMap.set(fm.local_node_id, note.id);
+      if (resolvedLocalId) {
+        localIdToDbIdMap.set(resolvedLocalId, note.id);
       }
 
       return nodeObj;

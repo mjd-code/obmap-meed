@@ -1,4 +1,4 @@
-/** Mini-map panel content. Overlay state and controls live in GraphBottomOverlays. */
+/** Mini-map panel content for viewport overview and canvas navigation. */
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type { ForceGraphMethods } from 'react-force-graph-2d';
 import { colorWithOpacity, resolveColor } from '@/global/utils/color-utils';
@@ -128,11 +128,12 @@ export function GraphMiniMap({
           ref={canvasRef}
           width={204}
           height={120}
+          onClick={navigate}
           className="w-full h-[120px] rounded bg-muted/20 border border-border/30 cursor-crosshair"
         />
         {nodes.length === 0 && <span className="pointer-events-none absolute inset-0 flex items-center justify-center text-xs text-muted-foreground">No nodes</span>}
       </div>
-      <div className="flex min-w-0 justify-between gap-2 pt-2 vk-text-2xs text-muted-foreground">
+      <div className="flex min-w-0 justify-between gap-2 pt-2 sidra-text-2xs text-muted-foreground">
         <span className="truncate">{nodes.length} nodes</span>
         <span className="truncate">{links.length} links</span>
       </div>

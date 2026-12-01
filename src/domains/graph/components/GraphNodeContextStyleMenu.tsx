@@ -54,7 +54,7 @@ export function GraphNodeContextStyleMenu({
   return (
     <div className="space-y-3 max-h-[65vh] overflow-y-auto pr-0.5 scrollbar-thin scrollbar-thumb-muted-foreground/20 scrollbar-track-transparent">
       <div className="flex items-center justify-between gap-2 border-b border-border/50 pb-2">
-        <span className="vk-text-xs font-semibold text-foreground truncate" title={node.name}>
+        <span className="sidra-text-xs font-semibold text-foreground truncate" title={node.name}>
           Style: {node.name}
         </span>
         <Button
@@ -62,7 +62,7 @@ export function GraphNodeContextStyleMenu({
           variant="ghost"
           size="sm"
           onClick={ctrl.resetStyle}
-          className="h-6 px-1.5 vk-text-2xs gap-1 text-muted-foreground hover:text-foreground shrink-0"
+          className="h-6 px-1.5 sidra-text-2xs gap-1 text-muted-foreground hover:text-foreground shrink-0"
         >
           <RotateCcw className="h-3 w-3" />
           Reset
@@ -71,7 +71,7 @@ export function GraphNodeContextStyleMenu({
 
       {isMindmap && (
         <div className="space-y-1">
-          <Label className="vk-text-2xs uppercase tracking-wider text-muted-foreground">
+          <Label className="sidra-text-2xs uppercase tracking-wider text-muted-foreground">
             Struktur Cabang
           </Label>
           <select
@@ -80,7 +80,7 @@ export function GraphNodeContextStyleMenu({
             onChange={(e) =>
               params.onSetStructure((e.target.value || null) as MindmapLayoutMode | null)
             }
-            className="w-full h-7 rounded-md border border-border bg-background px-2 vk-text-xs text-foreground"
+            className="w-full h-7 rounded-md border border-border bg-background px-2 sidra-text-xs text-foreground [color-scheme:dark] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
           >
             {SUBTREE_STRUCTURES.map((opt) => (
               <option key={opt.label} value={opt.value}>
@@ -92,7 +92,7 @@ export function GraphNodeContextStyleMenu({
       )}
 
       <div className="space-y-1.5">
-        <Label className="vk-text-2xs uppercase tracking-wider text-muted-foreground">
+        <Label className="sidra-text-2xs uppercase tracking-wider text-muted-foreground">
           Bentuk Topik (TopicShape)
         </Label>
         <div className="grid grid-cols-4 gap-1">
@@ -102,7 +102,7 @@ export function GraphNodeContextStyleMenu({
               type="button"
               onClick={() => ctrl.setTopicShape(ctrl.activeShape === s.value ? null : s.value)}
               className={cn(
-                'rounded border px-1 py-1 vk-text-2xs truncate transition-colors',
+                'rounded border px-1 py-1 sidra-text-2xs truncate transition-colors',
                 ctrl.activeShape === s.value
                   ? 'border-primary bg-primary/15 text-foreground font-semibold'
                   : 'border-border/60 bg-background/50 text-muted-foreground hover:text-foreground',
@@ -117,7 +117,7 @@ export function GraphNodeContextStyleMenu({
 
       <div className="space-y-1.5">
         <div className="flex items-center justify-between gap-2">
-          <Label className="vk-text-2xs uppercase tracking-wider text-muted-foreground flex items-center gap-1">
+          <Label className="sidra-text-2xs uppercase tracking-wider text-muted-foreground flex items-center gap-1">
             <Palette className="h-3 w-3" /> Warna
           </Label>
           <div className="inline-flex rounded border border-border/60 bg-muted/40 p-0.5">
@@ -127,7 +127,7 @@ export function GraphNodeContextStyleMenu({
                 type="button"
                 onClick={() => ctrl.setColorScope(scope)}
                 className={cn(
-                  'px-1.5 py-0.5 vk-text-2xs rounded transition-colors',
+                  'px-1.5 py-0.5 sidra-text-2xs rounded transition-colors',
                   ctrl.colorScope === scope
                     ? 'bg-background text-foreground font-medium shadow-xs'
                     : 'text-muted-foreground hover:text-foreground',
@@ -161,7 +161,7 @@ export function GraphNodeContextStyleMenu({
       {isFile && (
         <div className="space-y-2 pt-2 border-t border-border/50">
           <div className="space-y-1">
-            <Label className="vk-text-2xs uppercase tracking-wider text-muted-foreground">
+            <Label className="sidra-text-2xs uppercase tracking-wider text-muted-foreground">
               Prioritas YAML (P1–P7)
             </Label>
             <div className="flex items-center gap-1">
@@ -175,7 +175,7 @@ export function GraphNodeContextStyleMenu({
                     })
                   }
                   className={cn(
-                    'flex-1 h-6 rounded border vk-text-2xs font-mono transition-colors',
+                    'flex-1 h-6 rounded border sidra-text-2xs font-mono transition-colors',
                     ctrl.frontmatterProps.priority === level
                       ? 'border-primary bg-primary/20 text-foreground font-bold'
                       : 'border-border/60 text-muted-foreground hover:text-foreground',
@@ -188,7 +188,7 @@ export function GraphNodeContextStyleMenu({
           </div>
 
           <div className="space-y-1">
-            <div className="flex items-center justify-between vk-text-2xs text-muted-foreground">
+            <div className="flex items-center justify-between sidra-text-2xs text-muted-foreground">
               <span className="uppercase tracking-wider">Progres</span>
               <span className="font-mono text-foreground">{ctrl.frontmatterProps.progress ?? 0}%</span>
             </div>
@@ -210,7 +210,7 @@ export function GraphNodeContextStyleMenu({
                 checkbox: ctrl.frontmatterProps.checkbox === 'done' ? 'todo' : 'done',
               })
             }
-            className="w-full h-7 justify-start gap-2 vk-text-xs"
+            className="w-full h-7 justify-start gap-2 sidra-text-xs"
           >
             <CheckSquare className="h-3.5 w-3.5 text-primary" />
             <span>
@@ -224,12 +224,12 @@ export function GraphNodeContextStyleMenu({
         <div className="space-y-1.5 pt-2 border-t border-border/50">
           {ctrl.nodeBoundary ? (
             <div className="flex items-center justify-between gap-1.5 rounded-md border border-border/60 bg-background/60 px-2 py-1">
-              <span className="vk-text-xs truncate flex-1">Boundary</span>
+              <span className="sidra-text-xs truncate flex-1">Boundary</span>
               <select
                 aria-label="Bentuk boundary node"
                 value={ctrl.nodeBoundary.shape}
                 onChange={(e) => ctrl.updateBoundaryShape(e.target.value as BoundaryShape)}
-                className="h-6 rounded border border-border bg-background px-1 vk-text-2xs"
+                className="h-6 rounded border border-border bg-background px-1 sidra-text-2xs text-foreground [color-scheme:dark] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
               >
                 <option value="rounded">Rounded</option>
                 <option value="cloud">Cloud</option>
@@ -243,12 +243,12 @@ export function GraphNodeContextStyleMenu({
 
           {ctrl.nodeSummary ? (
             <div className="flex items-center justify-between gap-1.5 rounded-md border border-border/60 bg-background/60 px-2 py-1">
-              <span className="vk-text-xs truncate flex-1">Summary</span>
+              <span className="sidra-text-xs truncate flex-1">Summary</span>
               <select
                 aria-label="Kurung summary node"
                 value={ctrl.nodeSummary.braceStyle}
                 onChange={(e) => ctrl.updateSummaryStyle(e.target.value as SummaryBraceStyle)}
-                className="h-6 rounded border border-border bg-background px-1 vk-text-2xs"
+                className="h-6 rounded border border-border bg-background px-1 sidra-text-2xs text-foreground [color-scheme:dark] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
               >
                 <option value="curly">{'{} Curly'}</option>
                 <option value="square">[] Square</option>
@@ -263,13 +263,13 @@ export function GraphNodeContextStyleMenu({
           {(!ctrl.nodeBoundary || (!ctrl.nodeSummary && node.parentId)) && (
             <div className="grid grid-cols-2 gap-1.5">
               {!ctrl.nodeBoundary && (
-                <Button type="button" variant="outline" size="sm" onClick={ctrl.wrapBoundary} className="h-7 gap-1 vk-text-xs">
+                <Button type="button" variant="outline" size="sm" onClick={ctrl.wrapBoundary} className="h-7 gap-1 sidra-text-xs">
                   <BoxSelect className="h-3.5 w-3.5" />
                   + Boundary
                 </Button>
               )}
               {!ctrl.nodeSummary && node.parentId && (
-                <Button type="button" variant="outline" size="sm" onClick={ctrl.createSummary} className="h-7 gap-1 vk-text-xs">
+                <Button type="button" variant="outline" size="sm" onClick={ctrl.createSummary} className="h-7 gap-1 sidra-text-xs">
                   <Sigma className="h-3.5 w-3.5" />
                   + Summary
                 </Button>

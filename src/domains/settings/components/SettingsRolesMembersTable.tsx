@@ -77,13 +77,13 @@ export function SettingsRolesMembersTable({
                     <div className="flex items-center gap-2.5">
                       <Avatar className="h-7 w-7 border">
                         <AvatarImage src={m.avatar_url || ""} />
-                        <AvatarFallback className="vk-text-2xs">{initials}</AvatarFallback>
+                        <AvatarFallback className="sidra-text-2xs">{initials}</AvatarFallback>
                       </Avatar>
                       <div>
                         <p className="text-xs font-semibold text-foreground flex items-center gap-1">
                           {m.display_name || "Tanpa Nama"}
                           {isSelf && (
-                            <Badge variant="outline" className="vk-text-2xs px-1 py-0">
+                            <Badge variant="outline" className="sidra-text-2xs px-1 py-0">
                               Anda
                             </Badge>
                           )}
@@ -96,24 +96,26 @@ export function SettingsRolesMembersTable({
 
                   <TableCell>
                     {canManageMembers && !isSelf ? (
-                      <div className="w-28">
+                      <div className="w-36">
                         <Select
                           value={m.role}
                           onValueChange={(val) => onRoleChange(m.user_id, val as VaultMemberRole)}
                         >
-                          <SelectTrigger className="h-7 vk-text-xs">
+                          <SelectTrigger className="h-7 sidra-text-xs">
                             <SelectValue />
                           </SelectTrigger>
                           <SelectContent>
-                            <SelectItem value="viewer">Viewer</SelectItem>
-                            <SelectItem value="contributor">Contributor</SelectItem>
-                            <SelectItem value="editor">Editor</SelectItem>
-                            <SelectItem value="admin">Admin</SelectItem>
+                            <SelectItem value="admin">Full access</SelectItem>
+                            <SelectItem value="editor">Can edit</SelectItem>
+                            <SelectItem value="contributor">Can contribute</SelectItem>
+                            <SelectItem value="commenter">Can comment</SelectItem>
+                            <SelectItem value="viewer">Can view</SelectItem>
+                            <SelectItem value="guest">Can view (Guest)</SelectItem>
                           </SelectContent>
                         </Select>
                       </div>
                     ) : (
-                      <Badge variant="secondary" className="capitalize vk-text-2xs">
+                      <Badge variant="secondary" className="capitalize sidra-text-2xs">
                         {m.role}
                       </Badge>
                     )}

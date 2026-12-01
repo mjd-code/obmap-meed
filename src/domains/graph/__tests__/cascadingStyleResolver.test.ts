@@ -199,7 +199,7 @@ describe('XMIND-STEP-03 — 4-Level Cascading Style Inheritance, Smart HSL & Dua
 
     const sigLayoutA = buildLayoutSignature(baseLayout);
     const sigPaintA = buildPaintSignature({
-      skeletonPreset: 'obmap-midnight',
+      skeletonPreset: 'sidra-midnight',
       canvasBackground: '#0B1120',
       labelBackground: '#0F172A',
       autoColorBy: 'branch',

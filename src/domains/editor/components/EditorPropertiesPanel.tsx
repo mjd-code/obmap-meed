@@ -1,5 +1,6 @@
 import { Button } from "@/global/ui/button";
 import { Textarea } from "@/global/ui/textarea";
+import { useTranslation } from "@/global/i18n";
 import { Plus, ChevronRight, Code2 } from "lucide-react";
 import { cn } from "@/global/utils";
 import { SuggestInput } from "@/domains/editor/components/EditorSuggestInput";
@@ -13,17 +14,15 @@ interface PropertiesPanelProps {
 
 export const PropertiesPanel = ({ value, onChange }: PropertiesPanelProps) => {
   const ctrl = useEditorPropertiesController(value, onChange);
+  const { t } = useTranslation();
 
   const renderRows = (list: typeof ctrl.primaryRows) =>
-    list.map(({ property, index }) => (
+    list.map(({ property }) => (
       <PropertyRow
         key={property.key}
         property={property}
-        index={index}
         rule={ctrl.ruleFor(property.key)}
         strictMode={ctrl.strictMode}
-        dragRow={ctrl.dragRow}
-        setDragRow={ctrl.setDragRow}
         actions={ctrl.actions}
         nodes={ctrl.nodes}
         knownTags={ctrl.propertySuggestionsEnabled ? ctrl.knownTags : []}
@@ -35,42 +34,69 @@ export const PropertiesPanel = ({ value, onChange }: PropertiesPanelProps) => {
 
   return (
     <section
+      data-testid="editor-properties-panel"
+      data-properties-expanded={ctrl.isExpanded ? "true" : "false"}
       className={cn(
         "space-y-1.5 border-b border-border/30 transition-all mb-2 pb-2",
       )}
     >
-      {/* Notion-like Collapsible Header */}
-      <header className="group flex items-center justify-between py-0.5">
+      {/* Compact 1-Line Collapsible Summary Header */}
+      <header className="group flex items-center justify-between gap-2 py-0.5 min-w-0">
         <button
           type="button"
+          data-testid="properties-collapse-toggle"
+          aria-expanded={ctrl.isExpanded}
           onClick={() => ctrl.setIsExpanded(!ctrl.isExpanded)}
-          className="flex items-center gap-1.5 text-xs font-medium text-muted-foreground transition-colors hover:text-foreground"
+          className="flex items-center gap-1.5 min-w-0 flex-1 text-xs font-medium text-muted-foreground transition-colors hover:text-foreground"
         >
           <ChevronRight
             className={cn(
-              "h-3.5 w-3.5 transition-transform duration-200",
+              "h-3.5 w-3.5 shrink-0 transition-transform duration-200",
               ctrl.isExpanded && "rotate-90",
             )}
           />
-          <span>Properties</span>
-          {!ctrl.isExpanded && ctrl.properties.length > 0 && (
-            <span className="ml-1 px-1.5 py-0.2 rounded-full bg-muted/50 vk-text-2xs font-normal text-muted-foreground/70">
-              {ctrl.properties.length}
-            </span>
+          <span className="shrink-0">{t("editor.propertiesTitle")}</span>
+          {!ctrl.isExpanded && (
+            <div
+              data-testid="properties-compact-summary"
+              className="flex items-center gap-1 min-w-0 overflow-hidden"
+            >
+              {ctrl.properties.length > 0 && (
+                <span className="px-1.5 py-0.5 rounded-full bg-muted/50 sidra-text-2xs font-normal text-muted-foreground/80 shrink-0">
+                  {ctrl.properties.length}
+                </span>
+              )}
+              {ctrl.compactSummaryChips.map((chip) => (
+                <span
+                  key={chip.key}
+                  className="hidden sm:inline-flex items-center gap-1 rounded border border-border/60 bg-muted/30 px-1.5 py-0.5 sidra-text-2xs font-mono text-foreground/80 truncate max-w-[160px]"
+                >
+                  <span className="text-muted-foreground">{chip.key}:</span>
+                  <span className="truncate">{chip.displayValue}</span>
+                </span>
+              ))}
+              {ctrl.missingRequired.length > 0 && (
+                <span className="px-1.5 py-0.5 rounded bg-destructive/15 text-destructive sidra-text-2xs shrink-0">
+                  +{ctrl.missingRequired.length} req
+                </span>
+              )}
+            </div>
           )}
         </button>
 
         {ctrl.isExpanded && (
-          <div className="flex items-center gap-1 opacity-0 transition-opacity focus-within:opacity-100 group-hover:opacity-100">
+          <div className="flex items-center gap-1 opacity-100 md:opacity-0 transition-opacity focus-within:opacity-100 md:group-hover:opacity-100">
             <Button
+              type="button"
               variant="ghost"
               size="icon"
+              aria-label={t("editor.rawYaml")}
               className={cn(
-                "h-6 w-6",
+                "h-7 w-7 sm:h-6 sm:w-6",
                 ctrl.rawMode && "bg-accent text-accent-foreground",
               )}
               onClick={ctrl.toggleRawMode}
-              title="Toggle Raw YAML"
+              title={t("editor.rawYaml")}
             >
               <Code2 className="h-3.5 w-3.5" />
             </Button>
@@ -95,14 +121,14 @@ export const PropertiesPanel = ({ value, onChange }: PropertiesPanelProps) => {
               />
               <div className="flex gap-2">
                 <Button size="sm" onClick={ctrl.applyRawYaml}>
-                  Apply YAML
+                  {t("editor.applyYaml")}
                 </Button>
                 <Button
                   size="sm"
                   variant="ghost"
                   onClick={() => ctrl.setRawMode(false)}
                 >
-                  Cancel
+                  {t("editor.cancel")}
                 </Button>
               </div>
             </div>
@@ -120,10 +146,10 @@ export const PropertiesPanel = ({ value, onChange }: PropertiesPanelProps) => {
                     <Button
                       size="sm"
                       variant="outline"
-                      className="h-6 px-2 vk-text-2xs"
+                      className="h-6 px-2 sidra-text-2xs"
                       onClick={ctrl.addMissingRequired}
                     >
-                      Add Required
+                      {t("editor.propAddRequired")}
                     </Button>
                   )}
                 </div>
@@ -133,9 +159,9 @@ export const PropertiesPanel = ({ value, onChange }: PropertiesPanelProps) => {
 
               {ctrl.secondaryRows.length > 0 && (
                 <details className="group/details mt-2">
-                  <summary className="cursor-pointer select-none py-1.5 text-xs text-muted-foreground/70 hover:text-foreground marker:content-[''] flex items-center gap-1">
+                  <summary className="cursor-pointer select-none py-1.5 sidra-text-xs text-muted-foreground/75 hover:text-foreground marker:content-[''] flex items-center gap-1">
                     <ChevronRight className="h-3.5 w-3.5 transition-transform group-open/details:rotate-90" />
-                    System configuration ({ctrl.secondaryRows.length})
+                    {t("editor.propSystemConfig", { count: ctrl.secondaryRows.length })}
                   </summary>
                   <div className="ml-1 mt-1 flex flex-col gap-0.5 border-l border-border/40 pl-3">
                     {renderRows(ctrl.secondaryRows)}
@@ -156,12 +182,12 @@ export const PropertiesPanel = ({ value, onChange }: PropertiesPanelProps) => {
                     suggestions={
                       ctrl.propertySuggestionsEnabled ? ctrl.keySuggestions : []
                     }
-                    placeholder="Add property"
+                    placeholder={t("editor.addProperty")}
                   />
                 </div>
                 {ctrl.duplicateKey && (
-                  <span className="vk-text-2xs text-destructive">
-                    Key exists
+                  <span className="sidra-text-2xs text-destructive">
+                    {t("editor.propKeyExists")}
                   </span>
                 )}
               </div>

@@ -25,6 +25,8 @@ import type {
   DuplicateStrategy,
   ImportResult,
 } from "@/domains/vault/shared/api/ImportExportService";
+import type { ImportExportNode } from "@/domains/workspace/shared/hooks/useWorkspaceImportExportController";
+import { WorkspaceWebClipperCard } from "@/domains/workspace/components/WorkspaceWebClipperCard";
 
 interface WorkspaceImportTabContentProps {
   isImporting: boolean;
@@ -39,6 +41,7 @@ interface WorkspaceImportTabContentProps {
   zipInputRef: RefObject<HTMLInputElement>;
   mediaInputRef: RefObject<HTMLInputElement>;
   onFileImport: (files: FileList | null, type: string) => void;
+  onClippedNode?: (node: ImportExportNode) => void;
 }
 
 /** Declarative view for the Import tab inside WorkspaceImportExportPanel. */
@@ -55,6 +58,7 @@ export function WorkspaceImportTabContent({
   zipInputRef,
   mediaInputRef,
   onFileImport,
+  onClippedNode,
 }: WorkspaceImportTabContentProps) {
   return (
     <TabsContent value="import" className="space-y-4 mt-4">
@@ -225,7 +229,7 @@ export function WorkspaceImportTabContent({
           ref={mediaInputRef}
           type="file"
           multiple
-          accept="image/*,audio/*,video/*"
+          accept="image/*,audio/*,video/*,.pdf,.epub,application/pdf,application/epub+zip"
           className="hidden"
           onChange={(e) => onFileImport(e.target.files, "media")}
         />
@@ -255,7 +259,10 @@ export function WorkspaceImportTabContent({
         <p>• Images: .png, .jpg, .gif, .webp, .svg</p>
         <p>• Audio: .mp3, .wav, .ogg, .m4a</p>
         <p>• Video: .mp4, .webm, .mov</p>
+        <p>• Documents &amp; Books: .pdf, .epub</p>
       </div>
+
+      {onClippedNode && <WorkspaceWebClipperCard onClippedNode={onClippedNode} />}
     </TabsContent>
   );
 }

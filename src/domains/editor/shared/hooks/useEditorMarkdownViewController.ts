@@ -1,13 +1,14 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { EditorView } from "@codemirror/view";
 import { EditorState } from "@codemirror/state";
+import { openSearchPanel } from "@codemirror/search";
 import {
   createEditorExtensions,
   appearanceTheme,
   appearanceCompartment,
 } from "@/domains/editor/shared/utils/cmSetup";
 import { createEditorApi } from "@/domains/editor/shared/utils/editorApi";
-import { setActiveEditor } from "@/domains/editor/shared/api/activeEditor";
+import { setActiveEditor } from "@/global/utils/activeEditor";
 import {
   countWords,
   splitDocument,
@@ -15,8 +16,16 @@ import {
 } from "@/domains/editor/shared/utils/frontmatterField";
 import type { SuggestSource } from "@/domains/editor/shared/utils/suggestions";
 import type { EditorApi, EditorMode } from "@/domains/editor/shared/utils/editor.types";
+import type { ResolvedMediaEmbed } from "@/global/components/MarkdownMediaEmbed";
 import { useNodeStore } from "@/global/stores";
 import { useEditorSettingsStore } from "@/domains/editor/shared/stores/useEditorSettingsStore";
+import { fontEngine } from "@/domains/settings/shared/api/FontEngine";
+import {
+  resolveFootnotePreview,
+  resolveWikilinkPreview,
+  type EditorHoverPreviewData,
+  type HoverPreviewNodeLike,
+} from "@/domains/editor/shared/utils/hoverPreviewResolver";
 import {
   splitDocumentFootnotes,
   assembleDocumentWithFootnotes,
@@ -31,6 +40,7 @@ interface UseEditorMarkdownViewControllerProps {
   onWikilinkClick?: (target: string) => void;
   onTagClick?: (tag: string) => void;
   onSave?: () => void;
+  onApiReady?: (api: EditorApi | null) => void;
 }
 
 export function useEditorMarkdownViewController({
@@ -41,18 +51,22 @@ export function useEditorMarkdownViewController({
   onWikilinkClick,
   onTagClick,
   onSave,
+  onApiReady,
 }: UseEditorMarkdownViewControllerProps) {
   const hostRef = useRef<HTMLDivElement>(null);
   const viewRef = useRef<EditorView | null>(null);
+  const [view, setView] = useState<EditorView | null>(null);
   const valueRef = useRef(value);
   const changeRef = useRef(onChange);
   const saveRef = useRef(onSave);
+  const apiReadyRef = useRef(onApiReady);
   const handlersRef = useRef({ onWikilinkClick, onTagClick });
   const [api, setApi] = useState<EditorApi | null>(null);
 
   valueRef.current = value;
   changeRef.current = onChange;
   saveRef.current = onSave;
+  apiReadyRef.current = onApiReady;
   handlersRef.current = { onWikilinkClick, onTagClick };
 
   const { cleanBody, definitionsMap } = useMemo(() => {
@@ -67,6 +81,8 @@ export function useEditorMarkdownViewController({
   definitionsMapRef.current = definitionsMap;
 
   const nodes = useNodeStore((state) => state.nodes);
+  const nodesRef = useRef<HoverPreviewNodeLike[]>([]);
+  nodesRef.current = nodes as HoverPreviewNodeLike[];
   const suggestRef = useRef<SuggestSource>({ files: [], tags: [] });
   suggestRef.current = useMemo<SuggestSource>(() => {
     const tags = new Set<string>();
@@ -79,6 +95,25 @@ export function useEditorMarkdownViewController({
       properties: ["title", "tags", "aliases", "created", "updated", "status"],
     };
   }, [nodes]);
+
+  const resolveMediaEmbed = useCallback(
+    (target: string): ResolvedMediaEmbed | null => {
+      const clean = target.split("|")[0]?.split("#")[0]?.trim().toLowerCase();
+      if (!clean) return null;
+      const match = nodes.find(
+        (n) =>
+          (n.type === "media" || n.type === "pdf") &&
+          n.name.trim().toLowerCase() === clean,
+      );
+      if (!match || !match.dataUrl) return null;
+      return {
+        name: match.name,
+        dataUrl: match.dataUrl,
+        mediaType: match.mediaType ?? (match.type === "pdf" ? "pdf" : undefined),
+      };
+    },
+    [nodes],
+  );
 
   const isReading = mode === "reading";
 
@@ -127,7 +162,11 @@ export function useEditorMarkdownViewController({
   });
 
   useEffect(() => {
-    if (isReading || !hostRef.current) return;
+    if (isReading || !hostRef.current) {
+      setView(null);
+      apiReadyRef.current?.(null);
+      return;
+    }
 
     const editorApi = createEditorApi(() => viewRef.current);
     const state = EditorState.create({
@@ -137,6 +176,11 @@ export function useEditorMarkdownViewController({
         placeholder,
         settings: settingsRef.current,
         getSuggestSource: () => suggestRef.current,
+        getTableContext: () => ({
+          definitionsMap: definitionsMapRef.current,
+          onWikilinkClick: handlersRef.current.onWikilinkClick,
+          onTagClick: handlersRef.current.onTagClick,
+        }),
         handlers: {
           onWikilinkClick: (t) => handlersRef.current.onWikilinkClick?.(t),
           onTagClick: (t) => handlersRef.current.onTagClick?.(t),
@@ -156,33 +200,84 @@ export function useEditorMarkdownViewController({
       }),
     });
 
-    const view = new EditorView({ state, parent: hostRef.current });
-    viewRef.current = view;
+    const cmView = new EditorView({ state, parent: hostRef.current });
+    viewRef.current = cmView;
+    setView(cmView);
     setApi(editorApi);
     setActiveEditor(editorApi);
+    apiReadyRef.current?.(editorApi);
 
     return () => {
-      view.destroy();
+      cmView.destroy();
       viewRef.current = null;
+      setView(null);
       setApi(null);
       setActiveEditor(null);
+      apiReadyRef.current?.(null);
     };
   }, [mode, isReading, placeholder, structuralKey]);
 
   useEffect(() => {
-    const view = viewRef.current;
-    if (!view) return;
-    view.dispatch({
+    const cmView = viewRef.current;
+    if (!cmView) return;
+    cmView.dispatch({
       effects: appearanceCompartment.reconfigure(appearanceTheme(appearance)),
     });
   }, [appearance]);
 
+  useEffect(() => {
+    return fontEngine.onTypographyInvalidated(() => {
+      viewRef.current?.requestMeasure();
+    });
+  }, []);
+
+  useEffect(() => {
+    if (isReading) return;
+    const handleJumpHeading = (e: Event) => {
+      const cmView = viewRef.current;
+      if (!cmView) return;
+      const detail = (e as CustomEvent<{ line?: number; id?: string }>).detail;
+      if (typeof detail?.line !== "number" || detail.line < 0) return;
+      const { body } = splitDocument(valueRef.current);
+      const prefix = valueRef.current.slice(0, valueRef.current.length - body.length);
+      const prefixLines = prefix ? prefix.split("\n").length - 1 : 0;
+      const targetLine = Math.min(Math.max(1, detail.line - prefixLines + 1), cmView.state.doc.lines);
+      const lineInfo = cmView.state.doc.line(targetLine);
+      cmView.dispatch({
+        selection: { anchor: lineInfo.from },
+        effects: EditorView.scrollIntoView(lineInfo.from, { y: "start" }),
+      });
+      cmView.focus();
+    };
+
+    const handleOpenSearch = () => {
+      const cmView = viewRef.current;
+      if (!cmView) return;
+      openSearchPanel(cmView);
+    };
+
+    const handleFocusBody = () => {
+      const cmView = viewRef.current;
+      if (!cmView) return;
+      cmView.focus();
+    };
+
+    window.addEventListener("sidra-jump-heading", handleJumpHeading);
+    window.addEventListener("sidra-editor-open-search", handleOpenSearch);
+    window.addEventListener("sidra-editor-focus-body", handleFocusBody);
+    return () => {
+      window.removeEventListener("sidra-jump-heading", handleJumpHeading);
+      window.removeEventListener("sidra-editor-open-search", handleOpenSearch);
+      window.removeEventListener("sidra-editor-focus-body", handleFocusBody);
+    };
+  }, [isReading]);
+
   const isInternalChangeRef = useRef(false);
 
   useEffect(() => {
-    const view = viewRef.current;
-    if (!view) return;
-    const current = view.state.doc.toString();
+    const cmView = viewRef.current;
+    if (!cmView) return;
+    const current = cmView.state.doc.toString();
 
     if (current === cleanBody) {
       isInternalChangeRef.current = false;
@@ -194,7 +289,7 @@ export function useEditorMarkdownViewController({
       return;
     }
 
-    view.dispatch({
+    cmView.dispatch({
       changes: { from: 0, to: current.length, insert: cleanBody },
     });
   }, [cleanBody]);
@@ -222,8 +317,67 @@ export function useEditorMarkdownViewController({
     if (api) setActiveEditor(api);
   };
 
+  const [hoverPreview, setHoverPreview] = useState<{
+    data: EditorHoverPreviewData;
+    rect: { left: number; top: number; bottom: number; width: number };
+  } | null>(null);
+  const hoverTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  const cancelHoverClose = () => {
+    if (hoverTimerRef.current) {
+      clearTimeout(hoverTimerRef.current);
+      hoverTimerRef.current = null;
+    }
+  };
+
+  const handleSurfaceMouseOver = (e: React.MouseEvent<HTMLElement>) => {
+    if (typeof window !== "undefined" && window.matchMedia) {
+      const canHover = window.matchMedia("(hover: hover)").matches;
+      if (!canHover) return;
+    }
+    const rawTarget = e.target as HTMLElement | null;
+    if (!rawTarget) return;
+    const el = rawTarget.closest("[data-wikilink], .wikilink[data-target], [data-footnote-label]") as HTMLElement | null;
+    if (!el) return;
+    cancelHoverClose();
+    const r = el.getBoundingClientRect();
+    const rect = { left: r.left, top: r.top, bottom: r.bottom, width: r.width };
+    const footnoteLabel = el.getAttribute("data-footnote-label");
+    if (footnoteLabel) {
+      setHoverPreview({ data: resolveFootnotePreview(footnoteLabel, definitionsMapRef.current), rect });
+      return;
+    }
+    const wikilinkTarget = el.getAttribute("data-wikilink") || el.getAttribute("data-target") || "";
+    if (wikilinkTarget) {
+      setHoverPreview({ data: resolveWikilinkPreview(wikilinkTarget, nodesRef.current), rect });
+    }
+  };
+
+  const handleSurfaceMouseOut = (e: React.MouseEvent<HTMLElement>) => {
+    const rawTarget = e.target as HTMLElement | null;
+    const related = e.relatedTarget as HTMLElement | null;
+    if (!rawTarget) return;
+    const el = rawTarget.closest("[data-wikilink], .wikilink[data-target], [data-footnote-label]");
+    if (!el || (related && el.contains(related))) return;
+    cancelHoverClose();
+    hoverTimerRef.current = setTimeout(() => setHoverPreview(null), 90);
+  };
+
+  const handleCardMouseEnter = () => cancelHoverClose();
+  const handleCardMouseLeave = () => {
+    cancelHoverClose();
+    hoverTimerRef.current = setTimeout(() => setHoverPreview(null), 90);
+  };
+  const dismissHoverPreview = () => {
+    cancelHoverClose();
+    setHoverPreview(null);
+  };
+
+  useEffect(() => () => cancelHoverClose(), []);
+
   return {
     hostRef,
+    view,
     api,
     cleanBody,
     definitionsMap,
@@ -232,6 +386,13 @@ export function useEditorMarkdownViewController({
     editingPopover,
     setEditingPopover,
     words,
+    hoverPreview,
+    resolveMediaEmbed,
+    handleSurfaceMouseOver,
+    handleSurfaceMouseOut,
+    handleCardMouseEnter,
+    handleCardMouseLeave,
+    dismissHoverPreview,
     handleSaveFootnote,
     handleJumpToCitation,
     handleFocusEditor,

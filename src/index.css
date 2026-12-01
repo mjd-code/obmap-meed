@@ -2,132 +2,233 @@
 @tailwind components;
 @tailwind utilities;
 
-/* Definition of the design system. All colors, gradients, fonts, etc should be defined here. 
+/* Bundled Offline Core Fonts (`public/fonts/*.woff2`, ADR-0020) */
+@font-face {
+  font-family: "Inter";
+  src: local("Inter"), url("/fonts/inter-var.woff2") format("woff2");
+  font-weight: 100 900;
+  font-style: normal;
+  font-display: swap;
+}
+@font-face {
+  font-family: "Plus Jakarta Sans";
+  src: local("Plus Jakarta Sans"), url("/fonts/plus-jakarta-sans-var.woff2") format("woff2");
+  font-weight: 100 900;
+  font-style: normal;
+  font-display: swap;
+}
+@font-face {
+  font-family: "Newsreader";
+  src: local("Newsreader"), url("/fonts/newsreader-var.woff2") format("woff2");
+  font-weight: 100 900;
+  font-style: normal;
+  font-display: swap;
+}
+@font-face {
+  font-family: "Source Serif 4";
+  src: local("Source Serif 4"), url("/fonts/source-serif-4-var.woff2") format("woff2");
+  font-weight: 100 900;
+  font-style: normal;
+  font-display: swap;
+}
+@font-face {
+  font-family: "JetBrains Mono";
+  src: local("JetBrains Mono"), url("/fonts/jetbrains-mono-var.woff2") format("woff2");
+  font-weight: 100 900;
+  font-style: normal;
+  font-display: swap;
+}
+@font-face {
+  font-family: "Fira Code";
+  src: local("Fira Code"), url("/fonts/fira-code-var.woff2") format("woff2");
+  font-weight: 100 900;
+  font-style: normal;
+  font-display: swap;
+}
+@font-face {
+  font-family: "OpenDyslexic";
+  src: local("OpenDyslexic"), url("/fonts/opendyslexic-regular.woff2") format("woff2");
+  font-weight: 400 700;
+  font-style: normal;
+  font-display: swap;
+}
+
+/* Definition of the design system. All colors, gradients, fonts, etc should be defined here.
 All colors MUST be HSL.
 */
 
 @layer base {
   :root {
-    --background: 240 15% 5%;
-    --foreground: 240 10% 95%;
+    --background: 154 21% 7%;
+    --foreground: 140 20% 94%;
 
-    --card: 240 12% 8%;
-    --card-foreground: 240 10% 95%;
+    --card: 150 18% 9%;
+    --card-foreground: 140 20% 94%;
 
-    --popover: 240 12% 8%;
-    --popover-foreground: 240 10% 95%;
+    --popover: 147 20% 11%;
+    --popover-foreground: 140 20% 94%;
 
-    --primary: 270 70% 65%;
-    --primary-foreground: 240 10% 95%;
+    --primary: 141 44% 62%;
+    --primary-foreground: 154 21% 6%;
 
-    --secondary: 240 10% 12%;
-    --secondary-foreground: 240 10% 95%;
+    --secondary: 150 19% 14%;
+    --secondary-foreground: 140 20% 94%;
 
-    --muted: 240 10% 15%;
-    --muted-foreground: 240 5% 60%;
+    --muted: 150 16% 16%;
+    --muted-foreground: 143 13% 65%;
 
-    --accent: 270 80% 70%;
-    --accent-foreground: 240 10% 95%;
+    --accent: 150 36% 41%;
+    --accent-foreground: 140 20% 96%;
 
-    --destructive: 0 72% 51%;
-    --destructive-foreground: 240 10% 95%;
+    --destructive: 0 72% 55%;
+    --destructive-foreground: 0 0% 98%;
 
-    --border: 240 10% 18%;
-    --input: 240 10% 18%;
-    --ring: 270 70% 65%;
+    --border: 153 19% 18%;
+    --input: 153 19% 18%;
+    --ring: 141 44% 62%;
 
-    --radius: 0.5rem;
+    --radius: 0.625rem;
 
-    --sidebar-background: 240 12% 7%;
-    --sidebar-foreground: 240 10% 90%;
-    --sidebar-primary: 270 70% 65%;
-    --sidebar-primary-foreground: 240 10% 95%;
-    --sidebar-accent: 240 10% 12%;
-    --sidebar-accent-foreground: 240 10% 90%;
-    --sidebar-border: 240 10% 15%;
-    --sidebar-ring: 270 70% 65%;
+    --sidebar-background: 152 20% 8%;
+    --sidebar-foreground: 140 18% 91%;
+    --sidebar-primary: 141 44% 62%;
+    --sidebar-primary-foreground: 154 21% 6%;
+    --sidebar-accent: 150 19% 14%;
+    --sidebar-accent-foreground: 140 18% 91%;
+    --sidebar-border: 152 18% 14%;
+    --sidebar-ring: 141 44% 62%;
 
-    --node-glow: 270 80% 70%;
-    --graph-bg: 240 15% 4%;
+    --node-glow: 141 44% 62%;
+    --graph-bg: 152 20% 6%;
 
-    /* Universal Brand-Agnostic Design Tokens (`--vk-*`, UI-STEP-01) */
-    --vk-bg-canvas: hsl(240 15% 7%);
-    --vk-bg-base: hsl(240 15% 5%);
-    --vk-bg-surface: hsl(240 12% 8%);
-    --vk-surface: hsl(240 15% 5%);
-    --vk-bg-elevated: hsl(240 12% 11%);
-    --vk-bg-muted: hsl(240 10% 15%);
-    --vk-bg-sidebar: hsl(240 12% 7%);
-    --vk-bg-overlay: hsl(240 14% 12%);
-    --vk-glass-blur: 12px;
+    /* Tier 1 — Universal Sidra Core Design Tokens (`--sidra-*`, ADR-0020) */
+    --sidra-bg-canvas: hsl(152 20% 6%);
+    --sidra-bg-base: hsl(154 21% 7%);
+    --sidra-bg-surface: hsl(150 18% 9%);
+    --sidra-surface: hsl(154 21% 7%);
+    --sidra-bg-elevated: hsl(147 20% 11%);
+    --sidra-bg-muted: hsl(150 16% 16%);
+    --sidra-bg-sidebar: hsl(152 20% 8%);
+    --sidra-bg-overlay: hsl(148 20% 12%);
+    --sidra-glass-blur: 12px;
 
-    --vk-text-primary: hsl(240 10% 95%);
-    --vk-text-secondary: hsl(240 10% 82%);
-    --vk-text-muted: hsl(240 8% 66%);
-    --vk-text-subtle: hsl(240 6% 52%);
-    --vk-text-on-primary: hsl(240 15% 6%);
+    --sidra-text-primary: hsl(140 20% 94%);
+    --sidra-text-secondary: hsl(142 14% 82%);
+    --sidra-text-muted: hsl(143 13% 65%);
+    --sidra-text-subtle: hsl(145 10% 52%);
+    --sidra-text-on-primary: hsl(154 21% 6%);
 
-    --vk-border-subtle: hsl(240 10% 14%);
-    --vk-border-default: hsl(240 10% 19%);
-    --vk-border-strong: hsl(240 12% 30%);
-    --vk-ring-focus: hsl(270 70% 65%);
-    --vk-border-width: 1px;
+    --sidra-border-subtle: hsl(152 18% 13%);
+    --sidra-border-default: hsl(153 19% 18%);
+    --sidra-border-strong: hsl(150 18% 28%);
+    --sidra-ring-focus: hsl(141 44% 62%);
+    --sidra-border-width: 1px;
 
-    --vk-primary: hsl(270 70% 65%);
-    --vk-accent: hsl(270 80% 70%);
-    --vk-success: hsl(152 69% 46%);
-    --vk-success-subtle: hsl(152 45% 14%);
-    --vk-warning: hsl(38 92% 58%);
-    --vk-warning-subtle: hsl(38 55% 15%);
-    --vk-danger: hsl(0 78% 62%);
-    --vk-danger-subtle: hsl(0 55% 16%);
-    --vk-info: hsl(205 90% 62%);
-    --vk-info-subtle: hsl(205 55% 15%);
+    --sidra-primary: hsl(141 44% 62%);
+    --sidra-accent: hsl(150 36% 41%);
+    --sidra-success: hsl(142 52% 52%);
+    --sidra-success-subtle: hsl(150 40% 14%);
+    --sidra-warning: hsl(41 71% 58%);
+    --sidra-warning-subtle: hsl(41 45% 15%);
+    --sidra-danger: hsl(0 78% 62%);
+    --sidra-danger-subtle: hsl(0 55% 16%);
+    --sidra-info: hsl(196 76% 60%);
+    --sidra-info-subtle: hsl(196 45% 15%);
 
-    --vk-font-ui: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
-    --vk-font-sans: var(--vk-font-ui);
-    --vk-font-prose: "Inter", Georgia, Cambria, "Times New Roman", serif;
-    --vk-font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
-    --vk-font-display: "Plus Jakarta Sans", var(--vk-font-ui);
-    --vk-ui-scale: 1;
-    --vk-prose-size: 16px;
-    --vk-prose-line-height: 1.65;
-    --vk-prose-letter-spacing: 0em;
-    --vk-prose-max-width: 68ch;
+    /* 5 Typography Slots */
+    --sidra-font-ui: "Plus Jakarta Sans", "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    --sidra-font-sans: var(--sidra-font-ui);
+    --sidra-font-prose: "Inter", Georgia, Cambria, "Times New Roman", serif;
+    --sidra-font-heading: "Plus Jakarta Sans", var(--sidra-font-ui);
+    --sidra-font-display: var(--sidra-font-heading);
+    --sidra-font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+    --sidra-font-graph: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
 
-    --vk-row-h-sm: 1.75rem;
-    --vk-row-h-md: 2.25rem;
-    --vk-tab-h: 2.25rem;
-    --vk-statusbar-h: 1.5rem;
-    --vk-panel-pad: 0.75rem;
-    --vk-card-pad: 1rem;
-    --vk-gap-unit: 0.5rem;
+    --sidra-ui-scale: 1;
+    --sidra-prose-size: 16px;
+    --sidra-prose-line-height: 1.65;
+    --sidra-prose-letter-spacing: 0em;
+    --sidra-prose-max-width: 68ch;
 
-    --vk-radius-sm: 0.25rem;
-    --vk-radius-md: 0.5rem;
-    --vk-radius-lg: 0.75rem;
-    --vk-radius-panel: 0.75rem;
-    --vk-motion-scale: 1;
+    --sidra-row-h-sm: 1.75rem;
+    --sidra-row-h-md: 2.25rem;
+    --sidra-tab-h: 2.25rem;
+    --sidra-statusbar-h: 1.5rem;
+    --sidra-panel-pad: 0.75rem;
+    --sidra-card-pad: 1rem;
+    --sidra-gap-unit: 0.5rem;
+
+    --sidra-radius-sm: 0.25rem;
+    --sidra-radius-md: 0.5rem;
+    --sidra-radius-lg: 0.75rem;
+    --sidra-radius-panel: 0.75rem;
+    --sidra-motion-scale: 1;
+
+    /* Tier 2 — Granular Chrome & Surface Overrides (auto-derived from Tier 1 unless overridden) */
+    --sidra-chrome-topbar-bg: var(--sidra-bg-sidebar);
+    --sidra-chrome-topbar-fg: var(--sidra-text-primary);
+    --sidra-chrome-topbar-border: var(--sidra-border-subtle);
+    --sidra-chrome-ribbon-bg: var(--sidra-bg-sidebar);
+    --sidra-chrome-ribbon-fg: var(--sidra-text-muted);
+    --sidra-chrome-ribbon-active: var(--sidra-primary);
+    --sidra-chrome-sidebar-bg: var(--sidra-bg-sidebar);
+    --sidra-chrome-sidebar-fg: var(--sidra-text-secondary);
+    --sidra-chrome-sidebar-border: var(--sidra-border-subtle);
+    --sidra-chrome-tabstrip-bg: var(--sidra-bg-base);
+    --sidra-chrome-tab-active-bg: var(--sidra-bg-surface);
+    --sidra-chrome-tab-active-fg: var(--sidra-text-primary);
+    --sidra-chrome-tab-inactive-fg: var(--sidra-text-muted);
+    --sidra-chrome-editor-bg: var(--sidra-bg-base);
+    --sidra-chrome-editor-fg: var(--sidra-text-primary);
+    --sidra-chrome-editor-gutter-fg: var(--sidra-text-subtle);
+    --sidra-chrome-editor-selection: hsl(141 44% 62% / 0.22);
+    --sidra-chrome-statusbar-bg: var(--sidra-bg-sidebar);
+    --sidra-chrome-statusbar-fg: var(--sidra-text-muted);
+    --sidra-chrome-statusbar-border: var(--sidra-border-subtle);
+
+    --sidra-graph-node-file: var(--sidra-primary);
+    --sidra-node-file: var(--sidra-graph-node-file);
+    --sidra-graph-node-folder: hsl(41 71% 62%);
+    --sidra-node-folder: var(--sidra-graph-node-folder);
+    --sidra-graph-node-evergreen: hsl(142 52% 52%);
+    --sidra-graph-node-locked: hsl(41 71% 58%);
+    --sidra-graph-edge-default: var(--sidra-primary);
+    --sidra-edge-default: var(--sidra-graph-edge-default);
+    --sidra-graph-edge-citation: var(--sidra-info);
+    --sidra-graph-glow: var(--sidra-accent);
+    --sidra-graph-label-bg: var(--sidra-bg-surface);
+  }
+
+  [data-colorblind-preview="protanopia"] {
+    filter: sepia(0.22) saturate(0.58) hue-rotate(-14deg);
+  }
+
+  [data-colorblind-preview="deuteranopia"] {
+    filter: sepia(0.26) saturate(0.54) hue-rotate(16deg);
+  }
+
+  [data-colorblind-preview="tritanopia"] {
+    filter: sepia(0.16) saturate(0.68) hue-rotate(-45deg);
   }
 
   [data-density="compact"] {
-    --vk-row-h-sm: 1.5rem;
-    --vk-row-h-md: 1.875rem;
-    --vk-tab-h: 1.875rem;
-    --vk-statusbar-h: 1.375rem;
-    --vk-panel-pad: 0.5rem;
-    --vk-card-pad: 0.75rem;
-    --vk-gap-unit: 0.375rem;
+    --sidra-row-h-sm: 1.5rem;
+    --sidra-row-h-md: 1.875rem;
+    --sidra-tab-h: 1.875rem;
+    --sidra-statusbar-h: 1.375rem;
+    --sidra-panel-pad: 0.5rem;
+    --sidra-card-pad: 0.75rem;
+    --sidra-gap-unit: 0.375rem;
   }
 
   [data-density="spacious"] {
-    --vk-row-h-sm: 2rem;
-    --vk-row-h-md: 2.625rem;
-    --vk-tab-h: 2.5rem;
-    --vk-statusbar-h: 1.75rem;
-    --vk-panel-pad: 1rem;
-    --vk-card-pad: 1.25rem;
-    --vk-gap-unit: 0.75rem;
+    --sidra-row-h-sm: 2rem;
+    --sidra-row-h-md: 2.625rem;
+    --sidra-tab-h: 2.5rem;
+    --sidra-statusbar-h: 1.75rem;
+    --sidra-panel-pad: 1rem;
+    --sidra-card-pad: 1.25rem;
+    --sidra-gap-unit: 0.75rem;
   }
 
   [data-motion="reduced"] *,
@@ -202,12 +303,12 @@ All colors MUST be HSL.
   }
 
   html {
-    font-size: calc(16px * var(--vk-ui-scale, 1));
+    font-size: calc(16px * var(--sidra-ui-scale, 1));
   }
 
   body {
     @apply bg-background text-foreground;
-    font-family: var(--vk-font-ui, "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif);
+    font-family: var(--sidra-font-ui, "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif);
   }
 
   .graph-node {
@@ -242,42 +343,56 @@ All colors MUST be HSL.
   /* Prose styles for markdown */
   .prose {
     @apply text-foreground;
-    font-family: var(--vk-font-prose, var(--vk-font-ui));
-    font-size: var(--vk-prose-size, 16px);
-    line-height: var(--vk-prose-line-height, 1.65);
-    letter-spacing: var(--vk-prose-letter-spacing, 0em);
+    font-family: var(--sidra-font-prose, var(--sidra-font-ui));
+    font-size: var(--sidra-prose-size, 16px);
+    line-height: var(--sidra-prose-line-height, 1.65);
+    letter-spacing: var(--sidra-prose-letter-spacing, 0em);
   }
 
   .prose code {
-    font-family: var(--vk-font-mono);
+    font-family: var(--sidra-font-mono);
+  }
+
+  .prose h1,
+  .prose h2,
+  .prose h3,
+  .prose h4 {
+    font-family: var(--sidra-font-heading, var(--sidra-font-ui));
   }
 
   .prose h1 {
-    @apply text-xl sm:text-2xl md:text-[1.75rem] font-bold text-foreground mb-2.5 mt-6 first:mt-0 tracking-tight leading-tight;
+    @apply font-bold text-foreground mb-2.5 mt-6 first:mt-0 tracking-tight leading-[1.25];
+    font-size: 1.75em;
   }
 
   .prose h2 {
-    @apply text-lg sm:text-xl md:text-[1.375rem] font-bold text-foreground mb-2 mt-5 tracking-tight leading-snug;
+    @apply font-bold text-foreground mb-2 mt-5 tracking-tight leading-[1.3];
+    font-size: 1.38em;
   }
 
   .prose h3 {
-    @apply text-base sm:text-lg md:text-[1.15rem] font-semibold text-foreground mb-1.5 mt-4 tracking-tight;
+    @apply font-semibold text-foreground mb-1.5 mt-4 tracking-tight leading-[1.35];
+    font-size: 1.18em;
   }
 
   .prose h4 {
-    @apply text-sm sm:text-base font-semibold text-foreground mb-1 mt-3;
+    @apply font-semibold text-foreground mb-1 mt-3 leading-[1.4];
+    font-size: 1.05em;
   }
 
   .prose h5 {
-    @apply text-xs sm:text-sm font-semibold text-foreground/90 mb-1 mt-2.5;
+    @apply font-semibold text-foreground/90 mb-1 mt-2.5 leading-[1.4];
+    font-size: 0.95em;
   }
 
   .prose h6 {
-    @apply text-xs font-medium uppercase tracking-wider text-muted-foreground mb-0.5 mt-2;
+    @apply font-semibold uppercase tracking-wider text-muted-foreground mb-0.5 mt-2 leading-[1.4];
+    font-size: 0.85em;
   }
 
   .prose p {
-    @apply text-[15px] sm:text-base mb-3 leading-relaxed;
+    @apply mb-3;
+    line-height: inherit;
   }
 
   .prose ul,
@@ -286,7 +401,8 @@ All colors MUST be HSL.
   }
 
   .prose li {
-    @apply text-[15px] sm:text-base mb-1.5 leading-relaxed;
+    @apply mb-1.5;
+    line-height: inherit;
   }
 
   .prose blockquote {
@@ -294,11 +410,24 @@ All colors MUST be HSL.
   }
 
   .prose code {
-    @apply bg-muted/50 px-1.5 py-0.5 rounded text-sm font-mono;
+    @apply bg-muted/60 px-1.5 py-0.5 rounded font-mono;
+    font-size: 0.88em;
   }
 
   .prose pre {
-    @apply bg-muted/50 p-4 rounded-lg overflow-x-auto my-4;
+    @apply bg-transparent p-0 rounded-none overflow-x-auto my-0;
+  }
+
+  .prose pre code {
+    @apply bg-transparent p-0 rounded-none;
+    font-size: inherit;
+  }
+
+  .sidra-mark {
+    background-color: hsl(48 96% 53% / 0.28);
+    color: inherit;
+    padding: 0.05em 0.28em;
+    border-radius: 0.25rem;
   }
 
   .prose a {
@@ -323,13 +452,14 @@ All colors MUST be HSL.
   }
 
   .prose-container {
-    @apply text-foreground leading-7;
+    @apply text-foreground;
+    line-height: var(--sidra-prose-line-height, 1.65);
   }
 }
 
 /* Editor focus styles */
 .prose-container :focus-visible {
-  @apply outline-none;
+  @apply outline-none ring-2 ring-primary/60 rounded-sm;
 }
 
 /* CodeMirror fold placeholder — replace the default light chip with a
@@ -408,40 +538,33 @@ All colors MUST be HSL.
     background-color: hsl(var(--muted-foreground) / 0.38);
   }
 
-  /* Universal Typography Scale (`DOC-PLAN-008` §3.5, UI-STEP-01) */
-  .vk-text-2xs,
-  .ob-text-2xs {
+  /* Universal Typography Scale (`--sidra-*`, `sidra-text-*`, ADR-0020) */
+  .sidra-text-2xs {
     font-size: 0.6875rem;
     line-height: 1rem;
   }
-  .vk-text-xs,
-  .ob-text-xs {
+  .sidra-text-xs {
     font-size: 0.75rem;
     line-height: 1rem;
   }
-  .vk-text-sm,
-  .ob-text-sm {
+  .sidra-text-sm {
     font-size: 0.875rem;
     line-height: 1.25rem;
   }
-  .vk-text-base,
-  .ob-text-base {
-    font-size: var(--vk-prose-size, 1rem);
-    line-height: var(--vk-prose-line-height, 1.65);
+  .sidra-text-base {
+    font-size: var(--sidra-prose-size, 1rem);
+    line-height: var(--sidra-prose-line-height, 1.65);
   }
-  .vk-text-lg,
-  .ob-text-lg {
+  .sidra-text-lg {
     font-size: 1.125rem;
     line-height: 1.75rem;
   }
-  .vk-text-xl,
-  .ob-text-xl {
+  .sidra-text-xl {
     font-size: 1.25rem;
     line-height: 1.75rem;
   }
-  .vk-text-display,
-  .ob-text-display {
-    font-family: var(--vk-font-display, var(--vk-font-ui));
+  .sidra-text-display {
+    font-family: var(--sidra-font-heading, var(--sidra-font-ui));
     font-size: 1.75rem;
     line-height: 2.25rem;
   }

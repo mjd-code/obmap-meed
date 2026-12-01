@@ -2,6 +2,7 @@ import React from "react";
 import { TabsContent } from "@/global/ui/tabs";
 import { Button } from "@/global/ui/button";
 import { Badge } from "@/global/ui/badge";
+import { HelpHint } from "@/global/components/HelpHint";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/global/ui/select";
 import {
   Tooltip,
@@ -72,45 +73,48 @@ export const CollabSharePublishTab: React.FC<CollabSharePublishTabProps> = ({
     <TabsContent value="publish" className="mt-2.5 space-y-2.5">
       {/* 4-State Vault Visibility & Citation License Row */}
       <div className="flex items-center justify-between gap-2 text-xs">
-        <Select
-          disabled={processing || !canManageVisibility}
-          value={vaultVisibility}
-          onValueChange={(v) => onVaultVisibilityChange?.(v as VaultVisibility)}
-        >
-          <SelectTrigger className="h-7 vk-text-xs w-40">
-            <SelectValue />
-          </SelectTrigger>
-          <SelectContent>
-            <SelectItem value="private">Private (Owner/Team)</SelectItem>
-            <SelectItem value="shared">Shared (Invite/Link)</SelectItem>
-            <SelectItem value="public_unlisted">Public Unlisted</SelectItem>
-            <SelectItem value="public_listed">Public Listed</SelectItem>
-          </SelectContent>
-        </Select>
-        <Badge variant="outline" className="vk-text-2xs font-mono px-1.5 py-0 h-5">
+        <div className="flex items-center gap-1.5">
+          <Select
+            disabled={processing || !canManageVisibility}
+            value={vaultVisibility}
+            onValueChange={(v) => onVaultVisibilityChange?.(v as VaultVisibility)}
+          >
+            <SelectTrigger className="h-7 sidra-text-xs w-40">
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="private">Private (Owner/Team)</SelectItem>
+              <SelectItem value="shared">Shared (Invite/Link)</SelectItem>
+              <SelectItem value="public_unlisted">Public Unlisted</SelectItem>
+              <SelectItem value="public_listed">Public Listed</SelectItem>
+            </SelectContent>
+          </Select>
+          <HelpHint topic="visibility-reach" />
+        </div>
+        <Badge variant="outline" className="sidra-text-2xs font-mono px-1.5 py-0 h-5">
           {noteLicense}
         </Badge>
       </div>
 
       {/* Status Header */}
       <div className="flex items-center justify-between text-xs">
-        <span className="vk-text-xs text-muted-foreground font-medium">
+        <span className="sidra-text-xs text-muted-foreground font-medium">
           Status Catatan:
         </span>
         {isPublished ? (
-          <Badge className="bg-success/15 text-success border border-success/30 vk-text-2xs px-1.5 py-0 font-medium gap-1">
+          <Badge className="bg-success/15 text-success border border-success/30 sidra-text-2xs px-1.5 py-0 font-medium gap-1">
             <CheckCircle className="w-2.5 h-2.5" />
             Terbit v{noteRecord?.version}
           </Badge>
         ) : isInReview ? (
-          <Badge className="bg-warning/15 text-warning border border-warning/30 vk-text-2xs px-1.5 py-0 font-medium gap-1">
+          <Badge className="bg-warning/15 text-warning border border-warning/30 sidra-text-2xs px-1.5 py-0 font-medium gap-1">
             <Clock className="w-2.5 h-2.5" />
             In Review
           </Badge>
         ) : (
           <Badge
             variant="secondary"
-            className="vk-text-2xs px-1.5 py-0 text-muted-foreground"
+            className="sidra-text-2xs px-1.5 py-0 text-muted-foreground"
           >
             Draf Privat
           </Badge>
@@ -122,7 +126,7 @@ export const CollabSharePublishTab: React.FC<CollabSharePublishTabProps> = ({
         <div className="space-y-2">
           {/* Link Sharing Box */}
           <div className="flex items-center gap-1 bg-muted/40 border border-border/50 rounded-md p-1 pl-2">
-            <span className="vk-text-2xs text-muted-foreground truncate flex-1 font-mono">
+            <span className="sidra-text-2xs text-muted-foreground truncate flex-1 font-mono">
               {publicUrl || "Memuat tautan..."}
             </span>
             <Tooltip>
@@ -194,7 +198,7 @@ export const CollabSharePublishTab: React.FC<CollabSharePublishTabProps> = ({
               size="sm"
               variant="ghost"
               onClick={onInspectPublishedDiff}
-              className="w-full h-6 vk-text-2xs text-muted-foreground hover:text-foreground gap-1 justify-center border border-dashed border-border/50"
+              className="w-full h-6 sidra-text-2xs text-muted-foreground hover:text-foreground gap-1 justify-center border border-dashed border-border/50"
             >
               <Eye className="w-2.5 h-2.5 text-primary" />
               <span>Ada editan belum terbit • Cek Diff</span>
@@ -204,7 +208,7 @@ export const CollabSharePublishTab: React.FC<CollabSharePublishTabProps> = ({
       ) : (
         /* Jika Catatan Masih Draf */
         <div className="space-y-2 bg-muted/20 border border-border/40 rounded-lg p-2.5">
-          <p className="vk-text-xs text-muted-foreground leading-relaxed">
+          <p className="sidra-text-xs text-muted-foreground leading-relaxed">
             Catatan privat. Terbitkan agar dapat dibaca publik via URL resmi.
           </p>
 
@@ -230,7 +234,7 @@ export const CollabSharePublishTab: React.FC<CollabSharePublishTabProps> = ({
               Ajukan Review ke Editor
             </Button>
           ) : (
-            <div className="flex items-center justify-center gap-1 vk-text-xs text-muted-foreground py-1">
+            <div className="flex items-center justify-center gap-1 sidra-text-xs text-muted-foreground py-1">
               <Lock className="w-3 h-3" />
               Hanya Editor/Admin yang dapat mempublikasikan
             </div>

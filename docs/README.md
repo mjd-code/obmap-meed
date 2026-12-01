@@ -1,71 +1,45 @@
 ---
-id: DOC-PORTAL-000
-title: Portal Dokumentasi Teknis & Produk
-type: index
-status: [IMPLEMENTED]
-owner: Principal Software Architect
-version: 2.2.0
-last_reviewed: 2026-11-20
-audience: both
-related:
-  - DOC-META-000
-  - DOC-META-002
-  - DOC-META-005
-  - DOC-CHLOG-000
-  - DOC-PORTAL-001
-source_of_truth: docs/
+title: Sidra — Peta Dokumentasi 4 Lapis (Docs v2.1)
+status: done
+updated: 2026-11-23
+summary: Peta navigasi dan protokol baca 4 lapis (L0-L3) serta graf ketergantungan Docs v2.1 untuk agen AI dan pengembang Sidra.
 ---
 
-# Portal Dokumentasi Sistem & Produk
+# Portal Dokumentasi Sidra (Docs v2.1)
 
-## Ringkasan 3 Baris
-- Pintu masuk utama navigasi arsitektur, konstitusi produk, perencanaan bertahap, spesifikasi teknis, dan riwayat perubahan bagi engineer maupun AI coding agent.
-- Berdiri di atas **6 Sistem Referensi Inti** (**Obsidian**, **Nodus Research**, **XMind**, **Notion**, **Wikipedia**, dan **LinkedIn × ResearchGate × GitHub**), filosofi *"Unopinionated Data, Opinionated Lenses, Visual by Default, Connected by Design"*, sentralisasi tunggal **`.app/config.json`**, dan ekosistem **`@app/sdk`**.
-- Setiap perubahan kode atau dokumentasi wajib dicatat pada [Modular Changelog Hub](changelogs/README.md) dan `docs/_machine/changelog.jsonl`.
+Dokumentasi Sidra dibagi menjadi **4 Lapis Memori (L0–L3)** agar agen AI dan pengembang selalu bekerja dengan konteks ringkas, jujur, akurat, dan hemat token.
 
----
+```mermaid
+flowchart LR
+    L0["L0 · HOT MEMORY (<= 22 KB total)<br/>AGENTS.md + docs/README.md + docs/context.md"] --> L1["L1 · CANONICAL SPECS (<= 12 KB/spec)<br/>1-product/* + 2-specs/*.md + 3-architecture/*"]
+    L1 --> L2["L2 · WORKFLOW & GUIDES<br/>4-engineering/* + 5-developers/*"]
+    L2 --> L3["L3 · ARCHIVE & GENERATED<br/>../_archive/* + changelog/* + _generated/*"]
+```
 
-## 1. Dokumen Fondasi Utama (Mulai Dari Sini)
+### Protokol Baca Agen (Token-Efficient)
+1. **L0 (Wajib di awal sesi):** Baca `AGENTS.md`, `docs/README.md`, dan `docs/context.md`.
+2. **L1 (Sesuai tugas):** Baca konstitusi/glosarium (`1-product/*`), spec `2-specs/<fitur>.md`, dan arsitektur (`3-architecture/*`) yang relevan.
+3. **L2 (Saat butuh proses/SDK):** Baca `docs/4-engineering/*` atau `docs/5-developers/*`.
+4. **L3 (Jangan dibaca rutin):** `../_archive/`, `docs/changelog/`, dan `docs/_generated/` (termasuk `graph.json` backlinks & impact radius) — baca hanya sesuai kebutuhan.
 
-| Prioritas | Dokumen | Peran & Kegunaan |
+### Peta Direktori Aktif
+
+| Lapis | Lokasi | Isi & Fungsi Utama |
 | :---: | :--- | :--- |
-| **1** | [**Master Blueprint v2.0**](00-meta/00-0-master-blueprint.md) (`DOC-META-000`) | Konstitusi **6 Referensi**, Non-Goal, **`Deep Explorer`**, **Workspace Modes** (`Freeform`/`Atlas`/`Studio`/`Academy`), **`.app/config.json`**, **Unified `<SettingsHub />` (*Dual Navigator*)**, **3 Development Tracks** (+ `/prototype`), **Essential VCS + `AS & WITH`**, & **`@app/sdk`** |
-| **2** | [**Glosarium Kanonik**](00-meta/glossary.md) (`DOC-META-002`) | Kamus istilah baku tunggal (*Vault, Node, Workspace Mode, `Deep Explorer`, Restructure, Presentation Lens, `<SettingsHub />`, 3 Development Tracks, Zero-Backend Snapshots, Academy 3-Lapis*) |
-| **3** | [**Quo Vadis v2.0**](00-meta/00-2-quovadis.md) (`DOC-META-005`) | Audit kesiapan 20 dimensi sistem, register *Doc Drift*, strategi rilis bertahap, & roadmap `EPIC-01`–`15` |
-| **4** | [**Modular Changelog Hub**](changelogs/README.md) (`DOC-CHLOG-000`) & [**Machine Stream**](_machine/changelog.jsonl) | Ringkasan *Rolling Top-10*, log bulanan (`2026-11.md`), JSONL `< 500` token, dan SOP update wajib 3-langkah |
-
----
-
-## 2. Jalur Baca Berdasarkan Peran (Role-Based Reading Map)
-
-| Peran Pembaca | Urutan Bacaan yang Disarankan |
-| :--- | :--- |
-| **AI Coding Agents / LLMs** | `AGENTS.md` → `llms.txt` → `docs/_machine/changelog.jsonl` (15 baris akhir) → `02-planning/README.md` → `00-meta/00-0-master-blueprint.md` |
-| **Software Architects & Engineers** | `00-meta/00-0-master-blueprint.md` → `03-architecture/data-and-storage.md` (`.app/config.json`) → `03-architecture/system-overview.md` → `03-architecture/collaboration-and-publishing.md` → `03-architecture/adr/README.md` |
-| **Product, UX & Growth Leads** | `00-meta/00-0-master-blueprint.md` → `01-visions/positioning.md` → `02-planning/prd.md` → `02-planning/ui-ux-and-universal-design-system-plan.md` → `02-planning/personas.md` |
-| **Academy & Curriculum Architects** | `06-lms/lms-vision.md` → `03-architecture/data-and-storage.md` (`academy` block) → `03-architecture/collaboration-and-publishing.md` |
-| **Plugin & Theme Developers (`@app/sdk`)** | `07-developers/README.md` → `07-developers/plugin-sdk-quickstart.md` → `07-developers/extension-points-reference.md` → `07-developers/security-and-sandbox.md` |
-
----
-
-## 3. Peta Direktori `docs/`
-
-| Direktori | Fungsi | Berkas Kunci |
-| :--- | :--- | :--- |
-| `docs/00-meta/` | Blueprint induk, glosarium kanonik, Quo Vadis, konvensi | [00-0-master-blueprint.md](00-meta/00-0-master-blueprint.md), [glossary.md](00-meta/glossary.md), [00-2-quovadis.md](00-meta/00-2-quovadis.md), [00-1-quovadis.md](00-meta/00-1-quovadis.md) *(Arsip Wave 3)* |
-| `docs/changelogs/` | Sistem changelog sharded hemat-token | [README.md](changelogs/README.md), [2026-11.md](changelogs/2026-11.md), [archive-wave-1-to-3.md](changelogs/archive-wave-1-to-3.md) |
-| `docs/01-visions/` | Visi, motto, filosofi, positioning (6 Referensi) & pilar | [vision-mission.md](01-visions/vision-mission.md), [product-philosophy.md](01-visions/product-philosophy.md), [positioning.md](01-visions/positioning.md), [use-case-pillars.md](01-visions/use-case-pillars.md) |
-| `docs/02-planning/` | Playbook eksekusi gradual & spesifikasi perencanaan | [**README.md**](02-planning/README.md), [ui-ux-and-universal-design-system-plan.md](02-planning/ui-ux-and-universal-design-system-plan.md), [xmind-obsidian-visual-engine-plan.md](02-planning/xmind-obsidian-visual-engine-plan.md), [prd.md](02-planning/prd.md), [brd.md](02-planning/brd.md), [srs.md](02-planning/srs.md), [personas.md](02-planning/personas.md), [roadmap.md](02-planning/roadmap.md) |
-| `docs/03-architecture/` | Desain sistem, 13 domain DDD, **`.app/config.json`**, **`Deep Explorer`**, *Dual Navigator `<SettingsHub />`*, `src/prototype/`, & *Share·Access·Versions* | [system-overview.md](03-architecture/system-overview.md), [domain-map.md](03-architecture/domain-map.md), [data-and-storage.md](03-architecture/data-and-storage.md), [layout-engine.md](03-architecture/layout-engine.md), [collaboration-and-publishing.md](03-architecture/collaboration-and-publishing.md), [adr/README.md](03-architecture/adr/README.md) |
-| `docs/04-features/` | Katalog fitur master & status verifikasi | [feature-catalog.md](04-features/feature-catalog.md), [README.md](04-features/README.md) |
-| `docs/05-engineering/` | Standar kode, pengujian, aturan repo, hutang teknis & drift | [coding-standards.md](05-engineering/coding-standards.md), [testing-strategy.md](05-engineering/testing-strategy.md), [repository-rules.md](05-engineering/repository-rules.md), [tech-debt-register.md](05-engineering/tech-debt-register.md), [doc-drift-log.md](05-engineering/doc-drift-log.md) |
-| `docs/06-lms/` | **Academy** *Living Pedagogical & Competence Tree* (3 Lapisan Evolusi) | [lms-vision.md](06-lms/lms-vision.md) |
-| `docs/07-developers/` | Portal SDK Ekstensi (**`@app/sdk`**) & Tema | [README.md](07-developers/README.md), [plugin-sdk-quickstart.md](07-developers/plugin-sdk-quickstart.md), [extension-points-reference.md](07-developers/extension-points-reference.md), [theme-authoring-guide.md](07-developers/theme-authoring-guide.md), [security-and-sandbox.md](07-developers/security-and-sandbox.md) |
-| `docs/_machine/` | Indeks JSON & JSONL untuk konsumsi mesin | `changelog.jsonl`, `docs-index.json`, `domains.json`, `features.json`, `requirements.json`, `repo-map.json` |
-
----
-
-## Terkait
-- [Indeks Ringkas Dokumentasi (SUMMARY)](SUMMARY.md)
-- [Master Blueprint v2.0](00-meta/00-0-master-blueprint.md)
-- [Quo Vadis v2.0](00-meta/00-2-quovadis.md)
+| **L0** | [`../AGENTS.md`](../AGENTS.md) | Aturan inti agen, 10 invariant, Anti-Watermelon rules, protokol rilis |
+| **L0** | [`context.md`](context.md) | Versi aktif, temuan audit, known gaps, dan antrean eksekusi berikutnya |
+| **L1** | [`1-product/product.md`](1-product/product.md) | Konstitusi Produk v2: 7 prinsip, 5-layer taxonomy, 4 mode kontrak, non-goals |
+| **L1** | [`1-product/glossary.md`](1-product/glossary.md) | Kamus 5-lapis ortogonal, istilah epistemik, & daftar istilah pensiun |
+| **L1** | [`1-product/roadmap.md`](1-product/roadmap.md) | Peta rilis `v0.0.0 -> v1.0.0`, kode `Fase 0–7`, & status 23 spec |
+| **L1** | `2-specs/*.md` | 23 spec fitur kanonik (`AC`, `phases`, `depends_on`, Anti-Patterns, Code Anchors) |
+| **L1** | [`3-architecture/overview.md`](3-architecture/overview.md) | Stack, routing, peta 13 domain, 4-Scope Config, batas layanan |
+| **L1** | [`3-architecture/data-and-security.md`](3-architecture/data-and-security.md) | Baseline SQL `v0.0.0`, migrasi kronologis, RLS, `CHECK`, 4-Scope |
+| **L1** | `3-architecture/decisions/*.md` | 34 Architecture Decision Records (`0001`–`0034`, termasuk `superseded_by`) |
+| **L2** | [`4-engineering/workflow.md`](4-engineering/workflow.md) | Anti-Ambiguity Pre-Flight, Auto-Triage, Hybrid Gate, Git-Branch workflow |
+| **L2** | [`4-engineering/versioning.md`](4-engineering/versioning.md) | SemVer mulai `v0.0.0`, ritme sub-fase, `work:ship`, rollback/squash |
+| **L2** | [`4-engineering/coding-rules.md`](4-engineering/coding-rules.md) | 10 invariant kode, English-first i18n, `<HelpHint />`, Zero Theater |
+| **L2** | [`4-engineering/testing.md`](4-engineering/testing.md) | Vitest 2-lapis, celah domain test, & Anti-Watermelon DoD |
+| **L2** | [`4-engineering/docs-rules.md`](4-engineering/docs-rules.md) | Docs v2.1: batas KB, `graph.json`, Execution DAG, 10 metrik `docs:check` |
+| **L2** | [`4-engineering/prompts.md`](4-engineering/prompts.md) | Template prompt kerja agen berbasis konstitusi v2 |
+| **L2** | [`5-developers/README.md`](5-developers/README.md) | Portal developer `@sidra/sdk` v1, pemisahan Services vs SDK vs API |
+| **L3** | `../_archive/` · `changelog/` · `_generated/` | Arsip dingin, JSONL log, `index.json`, `features.json`, `graph.json`, scorecard |

@@ -45,9 +45,11 @@ import {
 import {
   wikilinkCompletion,
   tagCompletion,
+  propertyCompletion,
   slashCommandCompletion,
   type SuggestSource,
 } from "@/domains/editor/shared/utils/suggestions";
+import type { TablePreviewContextGetter } from "@/domains/editor/shared/utils/cmTableWidget";
 import {
   defaultAppearanceConfig,
   FONT_FAMILY_CSS,
@@ -70,36 +72,32 @@ export interface EditorSetupOptions {
   placeholder?: string;
   settings: EditorSettingsSnapshot;
   getSuggestSource: () => SuggestSource;
+  getTableContext?: TablePreviewContextGetter;
   handlers: LinkHandlers;
   onChange: (value: string) => void;
   onSave?: () => void;
 }
 
-/** Font / size / spacing driven by user settings and global `--vk-prose-*` tokens. */
+/** Font / size / spacing driven directly by unified `--sidra-prose-*` tokens and appearance config. */
 export function appearanceTheme(appearance: EditorAppearanceConfig): Extension {
-  const fontSizeCss =
-    appearance.fontSize === defaultAppearanceConfig.fontSize
-      ? `var(--vk-prose-size, ${appearance.fontSize}px)`
-      : `${appearance.fontSize}px`;
-  const lineHeightCss =
-    appearance.lineHeight === defaultAppearanceConfig.lineHeight
-      ? `var(--vk-prose-line-height, ${appearance.lineHeight})`
-      : String(appearance.lineHeight);
-  const maxWidthCss =
-    appearance.contentWidth === defaultAppearanceConfig.contentWidth
-      ? `var(--vk-prose-max-width, ${appearance.contentWidth}ch)`
-      : `${appearance.contentWidth}ch`;
+  const fontSizeCss = `var(--sidra-prose-size, ${appearance.fontSize}px)`;
+  const lineHeightCss = `var(--sidra-prose-line-height, ${appearance.lineHeight})`;
+  const fontFamilyCss =
+    appearance.fontFamily === defaultAppearanceConfig.fontFamily
+      ? "var(--sidra-font-prose, var(--sidra-font-sans, inherit))"
+      : (FONT_FAMILY_CSS[appearance.fontFamily] ?? appearance.fontFamily);
+  const applyWidthLimit = appearance.limitContentWidth && appearance.layoutWidth !== "wide";
 
   return EditorView.theme({
     "&": { fontSize: fontSizeCss },
     ".cm-scroller": {
-      fontFamily: FONT_FAMILY_CSS[appearance.fontFamily],
+      fontFamily: fontFamilyCss,
       lineHeight: lineHeightCss,
-      letterSpacing: "var(--vk-prose-letter-spacing, 0em)",
+      letterSpacing: "var(--sidra-prose-letter-spacing, 0em)",
     },
-    ".cm-content": appearance.limitContentWidth
+    ".cm-content": applyWidthLimit
       ? {
-          maxWidth: maxWidthCss,
+          maxWidth: `min(100%, var(--sidra-prose-max-width, ${appearance.contentWidth}ch))`,
           marginLeft: "auto",
           marginRight: "auto",
         }
@@ -117,6 +115,7 @@ export function createEditorExtensions(
   const overrides = [
     suggestions.wikilinks ? wikilinkCompletion(options.getSuggestSource) : null,
     suggestions.tags ? tagCompletion(options.getSuggestSource) : null,
+    suggestions.properties ? propertyCompletion(options.getSuggestSource) : null,
     suggestions.slashCommands ? slashCommandCompletion() : null,
   ].filter(Boolean) as ReturnType<typeof wikilinkCompletion>[];
 
@@ -170,12 +169,12 @@ export function createEditorExtensions(
             addToOptions: [
               {
                 render(completion) {
-                  const anyComp = completion as any;
-                  if (!anyComp.iconSvg) return null;
+                  const slashComp = completion as typeof completion & { iconSvg?: string };
+                  if (!slashComp.iconSvg) return null;
                   const iconEl = document.createElement("span");
                   iconEl.className =
                     "cm-custom-icon mr-2.5 inline-flex items-center justify-center w-6 h-6 rounded-md bg-muted/60 text-foreground border border-border/40 shrink-0 text-xs";
-                  iconEl.innerHTML = anyComp.iconSvg;
+                  iconEl.innerHTML = slashComp.iconSvg;
                   return iconEl;
                 },
                 position: 20, // Tampil sebelum label (label ada di posisi 50)
@@ -186,12 +185,13 @@ export function createEditorExtensions(
         ]
       : []),
     ...wikilinkExtension(options.handlers),
-    ...(options.mode === "live" ? livePreview() : sourceHighlighting()),
+    ...(options.mode === "live"
+      ? livePreview(options.getTableContext)
+      : sourceHighlighting()),
     keymap.of([
       { key: "Enter", run: insertNewlineContinueMarkup },
       { key: "Backspace", run: deleteMarkupBackward },
-      { key: "Tab", run: indentWithTab.run },
-      { key: "Shift-Tab", run: indentWithTab.run },
+      ...(behavior.tabIndents ? [indentWithTab] : []),
       {
         key: "Mod-s",
         preventDefault: true,

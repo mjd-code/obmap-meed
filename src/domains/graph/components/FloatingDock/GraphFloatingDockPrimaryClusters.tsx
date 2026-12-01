@@ -1,5 +1,6 @@
 import { GitBranch, Network, RotateCcw } from 'lucide-react';
 import { Button } from '@/global/ui/button';
+import { Label } from '@/global/ui/label';
 import { Switch } from '@/global/ui/switch';
 import { cn } from '@/global/utils';
 import type { SkeletonPresetId } from '@/domains/graph/shared/utils/graph.types';
@@ -48,7 +49,7 @@ export function DockLayoutCluster({ ctrl }: { ctrl: GraphFloatingDockController 
               title={`Mode ${opt.label}`}
               aria-pressed={isActive}
               className={cn(
-                'inline-flex items-center justify-center gap-1 rounded-md px-2 py-1.5 vk-text-xs font-medium transition-colors',
+                'inline-flex items-center justify-center gap-1 rounded-md px-2 py-1.5 sidra-text-xs font-medium transition-colors',
                 isActive ? 'bg-background text-foreground shadow-xs' : 'text-muted-foreground hover:text-foreground',
               )}
             >
@@ -60,7 +61,7 @@ export function DockLayoutCluster({ ctrl }: { ctrl: GraphFloatingDockController 
       </div>
 
       <div className="space-y-1.5">
-        <label htmlFor="dock-global-structure" className="vk-text-2xs font-semibold uppercase tracking-wider text-muted-foreground">
+        <label htmlFor="dock-global-structure" className="sidra-text-2xs font-semibold uppercase tracking-wider text-muted-foreground">
           Struktur & Depth Cabang
         </label>
         <div className="grid grid-cols-4 gap-1 rounded-lg border border-border/50 bg-muted/30 p-1">
@@ -69,7 +70,7 @@ export function DockLayoutCluster({ ctrl }: { ctrl: GraphFloatingDockController 
               key={String(d.level)}
               type="button"
               onClick={() => ctrl.actions.applyDepthFold(d.level)}
-              className="rounded-md py-1 vk-text-xs font-medium text-muted-foreground hover:bg-background/80 hover:text-foreground transition-colors"
+              className="rounded-md py-1 sidra-text-xs font-medium text-muted-foreground hover:bg-background/80 hover:text-foreground transition-colors"
             >
               {d.label}
             </button>
@@ -114,11 +115,17 @@ export function DockFilterCluster({ ctrl }: { ctrl: GraphFloatingDockController 
         />
       </div>
       <div className="rounded-xl border border-border/70 bg-card/60 p-3 space-y-2">
-        <span className="vk-text-2xs font-semibold uppercase tracking-wider text-muted-foreground">Visibilitas Topologi</span>
+        <span className="sidra-text-2xs font-semibold uppercase tracking-wider text-muted-foreground">Visibilitas Topologi</span>
         {topoRows.map((item) => (
           <div key={item.key} className="flex items-center justify-between">
-            <span className="vk-text-xs text-foreground">{item.label}</span>
-            <Switch checked={item.checked} onCheckedChange={(val) => ctrl.actions.updateTopologyConfig({ [item.key]: val })} />
+            <Label htmlFor={`dock-topo-${item.key}`} className="sidra-text-xs text-foreground cursor-pointer font-normal">
+              {item.label}
+            </Label>
+            <Switch
+              id={`dock-topo-${item.key}`}
+              checked={item.checked}
+              onCheckedChange={(val) => ctrl.actions.updateTopologyConfig({ [item.key]: val })}
+            />
           </div>
         ))}
       </div>
@@ -142,7 +149,7 @@ export function DockAppearanceCluster({ ctrl }: { ctrl: GraphFloatingDockControl
             type="button"
             onClick={() => ctrl.setAppearanceSubTab(t.id)}
             className={cn(
-              'rounded-md py-1.5 px-2 vk-text-xs font-medium transition-colors truncate',
+              'rounded-md py-1.5 px-2 sidra-text-xs font-medium transition-colors truncate',
               ctrl.appearanceSubTab === t.id ? 'bg-background text-foreground shadow-xs' : 'text-muted-foreground hover:text-foreground',
             )}
           >
@@ -153,7 +160,7 @@ export function DockAppearanceCluster({ ctrl }: { ctrl: GraphFloatingDockControl
       {ctrl.appearanceSubTab === 'presets' && (
         <div className="space-y-3">
           <div className="rounded-xl border border-border/70 bg-card/60 p-2.5 space-y-1.5">
-            <span className="vk-text-2xs font-semibold uppercase tracking-wider text-muted-foreground px-0.5">Skeleton Preset</span>
+            <span className="sidra-text-2xs font-semibold uppercase tracking-wider text-muted-foreground px-0.5">Skeleton Preset</span>
             <div className="grid grid-cols-1 gap-1">
               {ctrl.skeletonList.map((preset) => (
                 <button
@@ -161,7 +168,7 @@ export function DockAppearanceCluster({ ctrl }: { ctrl: GraphFloatingDockControl
                   type="button"
                   onClick={() => ctrl.actions.applySkeletonPreset(preset.id as SkeletonPresetId)}
                   className={cn(
-                    'flex items-center justify-between rounded-lg border px-2.5 py-1.5 vk-text-xs transition-colors',
+                    'flex items-center justify-between rounded-lg border px-2.5 py-1.5 sidra-text-xs transition-colors',
                     ctrl.activeSkeleton.id === preset.id
                       ? 'border-primary bg-primary/10 text-foreground font-semibold'
                       : 'border-border/50 bg-background/50 text-muted-foreground hover:text-foreground',

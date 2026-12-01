@@ -8,7 +8,7 @@ interface Node {
   parentId: string | null;
   depth: number;
   tags: string[];
-  mediaType?: "image" | "audio" | "video" | "pdf";
+  mediaType?: "image" | "audio" | "video" | "pdf" | "epub";
   dataUrl?: string;
 }
 

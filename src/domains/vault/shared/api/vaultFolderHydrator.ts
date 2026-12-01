@@ -3,23 +3,28 @@
  * Handles deserialization, folder handle restoration, and disk synchronization for VaultManager.
  */
 
+import type { GraphNode } from "@/domains/graph/shared/api/RelationshipMapper";
 import { GraphService } from "@/domains/graph/shared/api/GraphService";
 import { VaultHistory } from "@/domains/vault/shared/api/VaultHistory";
 import type { VaultStorage } from "@/domains/vault/shared/api/VaultStorage";
 import { getFileSystemService } from "@/domains/vault/shared/api/FileSystemServiceSingleton";
 import { directoryHandleStore } from "@/domains/vault/shared/api/directoryHandleStore";
 import { hasGrantedPermission } from "@/domains/vault/shared/api/repositoryCapabilities";
+import { sidraBundleService } from "@/domains/vault/shared/api/SidraBundleService";
 import {
   migrateLegacyStrategy,
+  type LegacyVaultMetadataFields,
+  type VaultData,
   type VaultLocation,
+  type VaultMetadata,
 } from "@/domains/vault/shared/utils/vault.types";
 import type { Vault } from "@/domains/vault/shared/api/VaultManager";
 
-export function hydrateVaultFromStorageRecord(vaultData: any): Vault {
+export function hydrateVaultFromStorageRecord(vaultData: VaultData): Vault {
   const graphService = new GraphService();
   graphService.initialize();
 
-  (vaultData.graphData?.nodes ?? []).forEach((node: any) =>
+  (vaultData.graphData?.nodes ?? []).forEach((node: GraphNode) =>
     graphService.setNode(node),
   );
   graphService.setLinks(vaultData.graphData?.links || []);
@@ -60,12 +65,16 @@ export async function readFolderIntoVault(vault: Vault): Promise<boolean> {
   fs.attach(vault.directoryHandle);
   vault.persistenceService = fs;
   await fs.readVaultStructure(vault.directoryHandle);
+  await sidraBundleService.hydrateBundleFromDirectoryHandle(
+    vault.id,
+    vault.directoryHandle,
+  );
   vault.graphService.finalizeGraph();
   return true;
 }
 
 export async function tryRestoreFolderVaultFromHandle(
-  metadata: any,
+  metadata: VaultMetadata & LegacyVaultMetadataFields,
   storage: VaultStorage,
 ): Promise<Vault | null> {
   try {
@@ -124,16 +133,20 @@ export async function flushVaultNodesToDirectory(
   vault.lastModified = Date.now();
 
   const { nodes } = vault.graphService.getGraphData();
-  for (const node of nodes as any[]) {
+  const toSegments = (p: string[] | string): string[] =>
+    Array.isArray(p) ? p : p.split("/").filter(Boolean);
+
+  for (const node of nodes as Array<GraphNode & { path?: string[] | string }>) {
     if (node.type === "folder" && node.path) {
-      await persistenceService.ensureDirectory(node.path);
+      await persistenceService.ensureDirectory(toSegments(node.path));
     }
   }
-  for (const node of nodes as any[]) {
+  for (const node of nodes as Array<GraphNode & { path?: string[] | string }>) {
     if (node.type === "file" && node.path) {
-      await persistenceService.saveFile(node.path, node.content ?? "");
+      await persistenceService.saveFile(toSegments(node.path), node.content ?? "");
     }
   }
+  await sidraBundleService.syncBundleToDirectoryHandle(vault.id, handle);
   return true;
 }
 

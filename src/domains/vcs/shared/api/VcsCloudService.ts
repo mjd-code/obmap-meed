@@ -6,14 +6,61 @@ import { supabase } from '@/global/api/supabaseClient';
 import type { TablesUpdate } from '@/global/api/supabaseTypes';
 import { VcsHashUtil } from '@/domains/vcs/shared/utils/vcsHash';
 import {
+  CloudNoteRevision,
+  VcsAuthorType,
   VcsBranch,
   VcsCommit,
   VcsCommitItem,
+  VcsDiffStats,
   VcsMergeRequest,
   VcsScope,
   VcsChangeType,
   VcsItemType,
 } from '@/domains/vcs/shared/utils/vcs.types';
+
+interface VcsBranchRow {
+  id: string;
+  vault_id: string;
+  name: string;
+  is_default: boolean;
+  is_protected: boolean;
+  is_archived: boolean;
+  auto_delete_on_merge: boolean;
+  created_by: string;
+  created_at: string;
+  updated_at: string;
+}
+
+interface VcsCommitRow {
+  id: string;
+  vault_id: string;
+  branch_id: string;
+  commit_hash: string;
+  parent_commit_id: string | null;
+  message: string;
+  scope: string;
+  target_path: string | null;
+  author_id: string;
+  is_revert: boolean;
+  reverted_commit_id: string | null;
+  created_at: string;
+  author?: {
+    display_name: string | null;
+    avatar_url: string | null;
+    email: string | null;
+  } | null;
+}
+
+interface VcsCommitItemRow {
+  id: string;
+  commit_id: string;
+  path: string;
+  blob_hash: string;
+  item_type: string;
+  title: string;
+  change_type: string;
+  size_bytes: number;
+}
 
 export class VcsCloudService {
   // ============================================================================
@@ -37,7 +84,7 @@ export class VcsCloudService {
 
     if (error) throw new Error(`Gagal memuat cabang: ${error.message}`);
 
-    return (data || []).map((row: any) => ({
+    return ((data ?? []) as VcsBranchRow[]).map((row) => ({
       id: row.id,
       vaultId: row.vault_id,
       name: row.name,
@@ -310,14 +357,14 @@ export class VcsCloudService {
     const { data, error } = await query;
     if (error) throw new Error(`Gagal memuat riwayat commit: ${error.message}`);
 
-    return (data || []).map((row: any) => ({
+    return ((data ?? []) as VcsCommitRow[]).map((row) => ({
       id: row.id,
       vaultId: row.vault_id,
       branchId: row.branch_id,
       commitHash: row.commit_hash,
       parentCommitId: row.parent_commit_id,
       message: row.message,
-      scope: row.scope,
+      scope: row.scope as VcsScope,
       targetPath: row.target_path,
       authorId: row.author_id,
       isRevert: row.is_revert,
@@ -344,14 +391,14 @@ export class VcsCloudService {
 
     if (error) throw new Error(`Gagal memuat item commit: ${error.message}`);
 
-    return (data || []).map((r: any) => ({
+    return ((data ?? []) as VcsCommitItemRow[]).map((r) => ({
       id: r.id,
       commitId: r.commit_id,
       path: r.path,
       blobHash: r.blob_hash,
-      itemType: r.item_type,
+      itemType: r.item_type as VcsItemType,
       title: r.title,
-      changeType: r.change_type,
+      changeType: r.change_type as VcsChangeType,
       sizeBytes: r.size_bytes,
     }));
   }
@@ -493,5 +540,117 @@ export class VcsCloudService {
       .eq('id', mrId);
 
     if (error) throw new Error(`Gagal memperbarui merge request: ${error.message}`);
+  }
+
+  // ============================================================================
+  // 6. CLOUD PAGE HISTORY (public.note_revisions — graceful local-first fallback)
+  // ============================================================================
+
+  static async pushNoteRevision(params: {
+    vaultId: string;
+    noteId?: string | null;
+    localNodeId: string;
+    branchId?: string | null;
+    title: string;
+    content: string;
+    authorId?: string | null;
+    authorType?: VcsAuthorType;
+    authorLabel?: string;
+    summary?: string | null;
+    diffStats?: VcsDiffStats;
+    isRestoreBackup?: boolean;
+  }): Promise<CloudNoteRevision | null> {
+    if (!/^[0-9a-f-]{36}$/i.test(params.vaultId)) return null;
+    try {
+      const client = supabase as unknown as {
+        from: (table: string) => {
+          insert: (row: Record<string, unknown>) => {
+            select: () => { single: () => Promise<{ data: Record<string, unknown> | null; error: { message: string } | null }> };
+          };
+        };
+      };
+      const { data, error } = await client
+        .from('note_revisions')
+        .insert({
+          vault_id: params.vaultId,
+          note_id: params.noteId && /^[0-9a-f-]{36}$/i.test(params.noteId) ? params.noteId : null,
+          local_node_id: params.localNodeId,
+          branch_id: params.branchId && /^[0-9a-f-]{36}$/i.test(params.branchId) ? params.branchId : null,
+          title: params.title,
+          content: params.content,
+          author_id: params.authorId ?? null,
+          author_type: params.authorType ?? 'user',
+          author_label: params.authorLabel ?? 'Author',
+          summary: params.summary ?? null,
+          diff_stats: params.diffStats ?? {},
+          is_restore_backup: Boolean(params.isRestoreBackup),
+        })
+        .select()
+        .single();
+      if (error || !data) return null;
+      return {
+        id: String(data.id),
+        vaultId: String(data.vault_id),
+        noteId: (data.note_id as string | null) ?? null,
+        localNodeId: String(data.local_node_id),
+        branchId: (data.branch_id as string | null) ?? null,
+        title: String(data.title),
+        content: String(data.content),
+        authorId: (data.author_id as string | null) ?? null,
+        authorType: ((data.author_type as VcsAuthorType) ?? 'user'),
+        authorLabel: String(data.author_label ?? 'Author'),
+        summary: (data.summary as string | null) ?? null,
+        diffStats: (data.diff_stats as VcsDiffStats) ?? {},
+        isRestoreBackup: Boolean(data.is_restore_backup),
+        createdAt: String(data.created_at),
+      };
+    } catch {
+      return null;
+    }
+  }
+
+  static async listNoteRevisions(vaultId: string, localNodeId: string, limit = 40): Promise<CloudNoteRevision[]> {
+    if (!/^[0-9a-f-]{36}$/i.test(vaultId)) return [];
+    try {
+      const client = supabase as unknown as {
+        from: (table: string) => {
+          select: (cols: string) => {
+            eq: (col: string, val: string) => {
+              eq: (col: string, val: string) => {
+                order: (col: string, opts: { ascending: boolean }) => {
+                  limit: (n: number) => Promise<{ data: Array<Record<string, unknown>> | null; error: { message: string } | null }>;
+                };
+              };
+            };
+          };
+        };
+      };
+      const { data, error } = await client
+        .from('note_revisions')
+        .select('*')
+        .eq('vault_id', vaultId)
+        .eq('local_node_id', localNodeId)
+        .order('created_at', { ascending: false })
+        .limit(limit);
+      if (error || !Array.isArray(data)) return [];
+      return data.map((row) => ({
+        id: String(row.id),
+        vaultId: String(row.vault_id),
+        noteId: (row.note_id as string | null) ?? null,
+        localNodeId: String(row.local_node_id),
+        branchId: (row.branch_id as string | null) ?? null,
+        title: String(row.title),
+        content: String(row.content),
+        authorId: (row.author_id as string | null) ?? null,
+        authorType: ((row.author_type as VcsAuthorType) ?? 'user'),
+        authorLabel: String(row.author_label ?? 'Author'),
+        summary: (row.summary as string | null) ?? null,
+        diffStats: (row.diff_stats as VcsDiffStats) ?? {},
+        isRestoreBackup: Boolean(row.is_restore_backup),
+        createdAt: String(row.created_at),
+      }));
+    } catch {
+      return [];
+    }
   }
 }

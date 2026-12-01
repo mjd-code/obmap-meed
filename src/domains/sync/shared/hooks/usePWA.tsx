@@ -49,8 +49,9 @@ export function usePWA() {
 
   // Check if already installed
   useEffect(() => {
+    const nav = window.navigator as Navigator & { standalone?: boolean };
     const isStandalone = window.matchMedia('(display-mode: standalone)').matches 
-      || (window.navigator as any).standalone === true
+      || nav.standalone === true
       || document.referrer.includes('android-app://');
     
     setStatus(prev => ({ ...prev, isInstalled: isStandalone }));

@@ -1,4 +1,4 @@
-import React from "react";
+import React, { useState } from "react";
 import type { PartnerInvitationRecord } from "@/types/admin";
 import type { ReleaseStage } from "@/types/collaboration";
 import type { UserStatusFilter } from "@/domains/admin/shared/hooks/useAdminUserManagementController";
@@ -7,6 +7,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Input } from "@/global/ui/input";
 import { Button } from "@/global/ui/button";
 import { Badge } from "@/global/ui/badge";
+import { ConfirmDestructiveDialog } from "@/global/ui/ConfirmDestructiveDialog";
 import { KeyRound, Shield } from "lucide-react";
 
 interface AdminReleaseStageBarProps {
@@ -44,21 +45,27 @@ export const AdminReleaseStageBar: React.FC<AdminReleaseStageBarProps> = ({
   onStatusFilterChange,
   pendingCount,
 }) => {
+  const [pendingStage, setPendingStage] = useState<ReleaseStage | null>(null);
   const latestPendingInvite = invitations.find((inv) => inv.status === "pending");
 
   return (
     <div className="space-y-3 rounded-lg border bg-card p-3">
       <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2">
           <Shield className="h-4 w-4 text-primary shrink-0" />
           <span className="text-xs font-semibold text-foreground">Tahap Rilis Platform:</span>
-          <div className="w-60">
+          <div className="w-full sm:w-60">
             <Select
               disabled={stageUpdating}
               value={releaseStage}
-              onValueChange={(v) => onStageChange(v as ReleaseStage)}
+              onValueChange={(v) => {
+                const next = v as ReleaseStage;
+                if (next !== releaseStage) {
+                  setPendingStage(next);
+                }
+              }}
             >
-              <SelectTrigger className="h-8 text-xs">
+              <SelectTrigger aria-label="Pilih tahap rilis platform" className="h-8 text-xs">
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
@@ -79,8 +86,9 @@ export const AdminReleaseStageBar: React.FC<AdminReleaseStageBarProps> = ({
           <Input
             value={inviteEmail}
             onChange={(e) => onInviteEmailChange(e.target.value)}
+            aria-label="Email mitra untuk kode undangan"
             placeholder="Email mitra untuk kode undangan..."
-            className="h-8 w-56 text-xs"
+            className="h-8 w-full sm:w-56 text-xs"
           />
           <Button
             size="sm"
@@ -92,7 +100,7 @@ export const AdminReleaseStageBar: React.FC<AdminReleaseStageBarProps> = ({
             Buat Invite
           </Button>
           {latestPendingInvite && (
-            <Badge variant="outline" className="font-mono vk-text-2xs">
+            <Badge variant="outline" className="font-mono sidra-text-2xs">
               Terbaru: {latestPendingInvite.invite_code}
             </Badge>
           )}
@@ -110,13 +118,31 @@ export const AdminReleaseStageBar: React.FC<AdminReleaseStageBarProps> = ({
           >
             <span>{item.label}</span>
             {item.key === "pending_approval" && pendingCount > 0 && (
-              <Badge variant="secondary" className="h-4 px-1 vk-text-2xs">
+              <Badge variant="secondary" className="h-4 px-1 sidra-text-2xs">
                 {pendingCount}
               </Badge>
             )}
           </Button>
         ))}
       </div>
+
+      <ConfirmDestructiveDialog
+        open={Boolean(pendingStage)}
+        onOpenChange={(next) => {
+          if (!next) setPendingStage(null);
+        }}
+        variant="warning"
+        title="Ubah Tahap Rilis Global Platform?"
+        description={`Mengubah tahap rilis platform ke "${pendingStage ? RELEASE_STAGE_LABELS[pendingStage] : ""}" akan memengaruhi kebijakan pendaftaran dan akses seluruh pengguna baru.`}
+        confirmLabel="Ya, Ubah Tahap Rilis"
+        loading={stageUpdating}
+        onConfirm={() => {
+          if (pendingStage) {
+            onStageChange(pendingStage);
+            setPendingStage(null);
+          }
+        }}
+      />
     </div>
   );
 };

@@ -2,7 +2,7 @@
  * ColorPicker - High-fidelity color selection with HEX/RGBA/HSL support
  */
 
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { Label } from "@/global/ui/label";
 import { Input } from "@/global/ui/input";
 import { Button } from "@/global/ui/button";
@@ -65,20 +65,53 @@ function hexToHsl(hex: string): string {
   return `hsl(${Math.round(h * 360)}, ${Math.round(s * 100)}%, ${Math.round(l * 100)}%)`;
 }
 
-// Parse HSL string to components
+// Parse HSL string (comma or space separated) to components
 function parseHsl(hsl: string): { h: number; s: number; l: number } | null {
-  const match = hsl.match(/hsl\((\d+),?\s*(\d+)%?,?\s*(\d+)%?\)/);
+  const match = hsl.match(/hsl\(\s*(\d+(?:\.\d+)?)\s*[,\s]\s*(\d+(?:\.\d+)?)%?\s*[,\s]\s*(\d+(?:\.\d+)?)%?\s*\)/i);
   if (!match) return null;
   return {
-    h: parseInt(match[1]),
-    s: parseInt(match[2]),
-    l: parseInt(match[3]),
+    h: Math.round(parseFloat(match[1])),
+    s: Math.round(parseFloat(match[2])),
+    l: Math.round(parseFloat(match[3])),
   };
+}
+
+// Convert HSL string to #RRGGBB hex string
+function hslToHex(color: string): string | null {
+  if (/^#[0-9A-Fa-f]{6}$/.test(color.trim())) return color.trim().toUpperCase();
+  const parsed = parseHsl(color);
+  if (!parsed) return null;
+  const h = parsed.h / 360;
+  const s = parsed.s / 100;
+  const l = parsed.l / 100;
+  const hue2rgb = (p: number, q: number, t: number) => {
+    let tt = t;
+    if (tt < 0) tt += 1;
+    if (tt > 1) tt -= 1;
+    if (tt < 1 / 6) return p + (q - p) * 6 * tt;
+    if (tt < 1 / 2) return q;
+    if (tt < 2 / 3) return p + (q - p) * (2 / 3 - tt) * 6;
+    return p;
+  };
+  let r: number, g: number, b: number;
+  if (s === 0) {
+    r = g = b = l;
+  } else {
+    const q = l < 0.5 ? l * (1 + s) : l + s - l * s;
+    const p = 2 * l - q;
+    r = hue2rgb(p, q, h + 1 / 3);
+    g = hue2rgb(p, q, h);
+    b = hue2rgb(p, q, h - 1 / 3);
+  }
+  const toHex = (x: number) => Math.round(x * 255).toString(16).padStart(2, '0').toUpperCase();
+  return `#${toHex(r)}${toHex(g)}${toHex(b)}`;
 }
 
 export function ColorPicker({ label, value, onChange, className }: ColorPickerProps) {
   const [inputValue, setInputValue] = useState(value);
+  const [hexInput, setHexInput] = useState(() => hslToHex(value) ?? '');
   const [hslValues, setHslValues] = useState({ h: 270, s: 70, l: 65 });
+  const skipHexSyncRef = useRef(false);
 
   // Sync input with value prop
   useEffect(() => {
@@ -87,12 +120,22 @@ export function ColorPicker({ label, value, onChange, className }: ColorPickerPr
     if (parsed) {
       setHslValues(parsed);
     }
+    if (skipHexSyncRef.current) {
+      skipHexSyncRef.current = false;
+    } else {
+      const convertedHex = hslToHex(value);
+      if (convertedHex !== null) setHexInput(convertedHex);
+    }
   }, [value]);
 
-  const handleHexInput = (hex: string) => {
-    setInputValue(hex);
-    if (/^#[0-9A-Fa-f]{6}$/.test(hex)) {
-      const hsl = hexToHsl(hex);
+  const handleHexInput = (raw: string) => {
+    setHexInput(raw);
+    const trimmed = raw.trim();
+    const withHash = trimmed.startsWith('#') ? trimmed : `#${trimmed}`;
+    if (/^#[0-9A-Fa-f]{6}$/.test(withHash)) {
+      const hsl = hexToHsl(withHash);
+      skipHexSyncRef.current = true;
+      setInputValue(hsl);
       onChange(hsl);
     }
   };
@@ -218,11 +261,11 @@ export function ColorPicker({ label, value, onChange, className }: ColorPickerPr
               <TabsContent value="hex" className="mt-3 space-y-3">
                 <div
                   className="w-full h-12 rounded-md border border-border"
-                  style={{ backgroundColor: inputValue }}
+                  style={{ backgroundColor: /^#?[0-9A-Fa-f]{6}$/.test(hexInput.trim()) ? (hexInput.trim().startsWith('#') ? hexInput.trim() : `#${hexInput.trim()}`) : inputValue }}
                 />
                 <Input
                   type="text"
-                  value={inputValue.startsWith('#') ? inputValue : ''}
+                  value={hexInput}
                   onChange={(e) => handleHexInput(e.target.value)}
                   placeholder="#FF00FF"
                   className="font-mono text-sm"

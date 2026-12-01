@@ -11,7 +11,7 @@
  * outside a graph leaf); new leaves start from those defaults.
  */
 
-import { createContext, createElement, useContext, useMemo, type ReactNode } from 'react';
+import { createContext, createElement, useContext, useMemo, useRef, type ReactNode } from 'react';
 import { createStore, useStore, type StateCreator, type StoreApi } from 'zustand';
 import { persist } from 'zustand/middleware';
 import {
@@ -435,7 +435,8 @@ export function useLeafGraphInteractionStore(
   leafId: string,
   initialLayout?: LayoutMode,
 ): StoreApi<GraphInteractionState> {
-  return useMemo(() => getOrCreateLeafInteractionStore(leafId, initialLayout), [leafId]);
+  const initialLayoutRef = useRef(initialLayout);
+  return useMemo(() => getOrCreateLeafInteractionStore(leafId, initialLayoutRef.current), [leafId]);
 }
 
 export function useGraphInteractionStoreApi(): StoreApi<GraphInteractionState> {

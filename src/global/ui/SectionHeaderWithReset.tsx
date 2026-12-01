@@ -33,13 +33,13 @@ export function SectionHeaderWithReset({
             {title}
           </h4>
           {badge !== undefined && (
-            <span className="rounded-full bg-primary/10 px-1.5 py-0.2 text-[9px] font-semibold text-primary">
+            <span className="rounded-full bg-primary/10 px-1.5 py-0.5 sidra-text-2xs font-semibold text-primary">
               {badge}
             </span>
           )}
         </div>
         {description && (
-          <p className="mt-0.5 text-[10px] text-muted-foreground line-clamp-1">
+          <p className="mt-0.5 sidra-text-2xs text-muted-foreground line-clamp-1">
             {description}
           </p>
         )}
@@ -53,8 +53,9 @@ export function SectionHeaderWithReset({
             variant="ghost"
             size="sm"
             onClick={onReset}
-            className="h-6 px-1.5 text-[10px] text-muted-foreground hover:text-foreground hover:bg-muted/60"
+            className="h-7 px-2 sidra-text-2xs text-muted-foreground hover:text-foreground hover:bg-muted/60"
             title={resetTooltip}
+            aria-label={resetTooltip}
           >
             <RotateCcw className="mr-1 h-3 w-3" />
             Reset

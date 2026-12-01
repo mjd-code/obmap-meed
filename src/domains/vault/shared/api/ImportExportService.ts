@@ -7,6 +7,10 @@
 
 import JSZip from "jszip";
 import { ContentParser } from "@/domains/metadata/shared/utils/content-parser";
+import {
+  sidraBundleService,
+  type BundleZipImportReport,
+} from "@/domains/vault/shared/api/SidraBundleService";
 
 export type DuplicateStrategy = "rename" | "overwrite" | "skip" | "merge";
 
@@ -19,7 +23,7 @@ export interface GraphNode {
   depth: number;
   tags: string[];
   wikilinks?: string[];
-  mediaType?: "image" | "audio" | "video" | "pdf";
+  mediaType?: "image" | "audio" | "video" | "pdf" | "epub";
   mimeType?: string;
   dataUrl?: string;
 }
@@ -35,6 +39,7 @@ export interface ImportResult {
   merged: number;
   overwritten: number;
   errors: string[];
+  sidraBundleRestored?: BundleZipImportReport;
 }
 
 export interface ExportOptions {
@@ -42,6 +47,14 @@ export interface ExportOptions {
   nodeIds?: string[];
   includeMedia?: boolean;
   format?: "zip" | "json";
+  vaultId?: string;
+  includeSidraBundle?: boolean;
+  includeWorkspaceState?: boolean;
+}
+
+export interface BundleImportOptions {
+  vaultId?: string;
+  directoryHandle?: FileSystemDirectoryHandle | null;
 }
 
 const SUPPORTED_EXTENSIONS = {
@@ -49,6 +62,8 @@ const SUPPORTED_EXTENSIONS = {
   image: [".png", ".jpg", ".jpeg", ".gif", ".webp", ".svg", ".bmp", ".ico"],
   audio: [".mp3", ".wav", ".ogg", ".m4a", ".flac", ".aac", ".wma"],
   video: [".mp4", ".webm", ".mov", ".avi", ".mkv", ".wmv", ".flv"],
+  pdf: [".pdf"],
+  epub: [".epub"],
 };
 
 const MAX_FILE_SIZE = 50 * 1024 * 1024; // 50MB per file
@@ -63,13 +78,15 @@ export class ImportExportService {
 
   private getFileType(
     filename: string,
-  ): "markdown" | "image" | "audio" | "video" | "unknown" {
+  ): "markdown" | "image" | "audio" | "video" | "pdf" | "epub" | "unknown" {
     const ext = filename.toLowerCase().substring(filename.lastIndexOf("."));
 
     if (SUPPORTED_EXTENSIONS.markdown.includes(ext)) return "markdown";
     if (SUPPORTED_EXTENSIONS.image.includes(ext)) return "image";
     if (SUPPORTED_EXTENSIONS.audio.includes(ext)) return "audio";
     if (SUPPORTED_EXTENSIONS.video.includes(ext)) return "video";
+    if (SUPPORTED_EXTENSIONS.pdf.includes(ext)) return "pdf";
+    if (SUPPORTED_EXTENSIONS.epub.includes(ext)) return "epub";
 
     return "unknown";
   }
@@ -135,6 +152,7 @@ export class ImportExportService {
     files: FileList,
     existingNodes: GraphNode[] = [],
     duplicateStrategy: DuplicateStrategy = "rename",
+    bundleOptions?: BundleImportOptions,
   ): Promise<ImportResult> {
     const result: ImportResult = {
       success: true,
@@ -195,6 +213,7 @@ export class ImportExportService {
             [...existingNodes, ...importedNodes],
             folderMap,
             duplicateStrategy,
+            bundleOptions,
           );
           importedNodes.push(...zipResult.nodes);
           updatedNodes.push(...zipResult.updatedNodes);
@@ -205,10 +224,15 @@ export class ImportExportService {
           result.merged += zipResult.merged;
           result.overwritten += zipResult.overwritten;
           result.errors.push(...zipResult.errors);
+          if (zipResult.sidraBundleRestored) {
+            result.sidraBundleRestored = zipResult.sidraBundleRestored;
+          }
           continue;
         }
 
-        const relativePath = (file as any).webkitRelativePath || file.name;
+        const relativePath =
+          (file as File & { webkitRelativePath?: string }).webkitRelativePath ||
+          file.name;
         const pathParts = relativePath.split("/").filter(Boolean);
 
         // Create folder hierarchy
@@ -273,7 +297,7 @@ export class ImportExportService {
               case "skip":
                 result.skipped++;
                 continue;
-              case "overwrite":
+              case "overwrite": {
                 const overwrittenNode: GraphNode = {
                   ...existingFile,
                   content,
@@ -283,7 +307,8 @@ export class ImportExportService {
                 updatedNodes.push(overwrittenNode);
                 result.overwritten++;
                 continue;
-              case "merge":
+              }
+              case "merge": {
                 const mergedNode: GraphNode = {
                   ...existingFile,
                   content: existingFile.content + "\n\n---\n\n" + content,
@@ -298,6 +323,7 @@ export class ImportExportService {
                 updatedNodes.push(mergedNode);
                 result.merged++;
                 continue;
+              }
               case "rename":
               default:
                 // Fall through to create with unique name
@@ -338,7 +364,7 @@ export class ImportExportService {
               case "skip":
                 result.skipped++;
                 continue;
-              case "overwrite":
+              case "overwrite": {
                 const overwrittenMedia: GraphNode = {
                   ...existingMedia,
                   content: `![${fileName}](${dataUrl})`,
@@ -348,6 +374,7 @@ export class ImportExportService {
                 updatedNodes.push(overwrittenMedia);
                 result.overwritten++;
                 continue;
+              }
               case "merge":
                 // For media, merge doesn't make sense, so skip
                 result.skipped++;
@@ -371,8 +398,8 @@ export class ImportExportService {
             parentId,
             depth: nodeDepth,
             tags: [fileType],
-            mediaType: fileType as "image" | "audio" | "video",
-            mimeType: file.type,
+            mediaType: fileType as "image" | "audio" | "video" | "pdf" | "epub",
+            mimeType: file.type || this.getMimeType(fileName),
             dataUrl,
           };
 
@@ -400,6 +427,7 @@ export class ImportExportService {
     existingNodes: GraphNode[] = [],
     existingFolderMap: Map<string, string> = new Map(),
     duplicateStrategy: DuplicateStrategy = "rename",
+    bundleOptions?: BundleImportOptions,
   ): Promise<ImportResult> {
     const result: ImportResult = {
       success: true,
@@ -643,7 +671,7 @@ export class ImportExportService {
                 parentId,
                 depth: nodeDepth,
                 tags: [fileType],
-                mediaType: fileType as "image" | "audio" | "video",
+                mediaType: fileType as "image" | "audio" | "video" | "pdf" | "epub",
                 mimeType: this.getMimeType(fileName),
                 dataUrl,
               };
@@ -659,6 +687,13 @@ export class ImportExportService {
     });
 
     await Promise.all(filePromises);
+    if (bundleOptions?.vaultId) {
+      result.sidraBundleRestored = await sidraBundleService.importBundleFromZip(
+        bundleOptions.vaultId,
+        zip,
+        bundleOptions.directoryHandle,
+      );
+    }
     result.nodes = importedNodes;
     result.updatedNodes = updatedNodes;
     result.success = result.errors.length === 0;
@@ -746,6 +781,16 @@ export class ImportExportService {
       }
     }
 
+    if (
+      options.type === "vault" &&
+      options.vaultId &&
+      options.includeSidraBundle !== false
+    ) {
+      await sidraBundleService.writeBundleToZip(options.vaultId, zip, {
+        includeWorkspaceState: options.includeWorkspaceState ?? true,
+      });
+    }
+
     zip.file(
       "_graph_metadata.json",
       JSON.stringify(
@@ -801,6 +846,8 @@ export class ImportExportService {
       ".mp4": "video/mp4",
       ".webm": "video/webm",
       ".mov": "video/quicktime",
+      ".pdf": "application/pdf",
+      ".epub": "application/epub+zip",
     };
     return mimeTypes[ext] || "application/octet-stream";
   }
@@ -817,6 +864,8 @@ export class ImportExportService {
       "audio/ogg": ".ogg",
       "video/mp4": ".mp4",
       "video/webm": ".webm",
+      "application/pdf": ".pdf",
+      "application/epub+zip": ".epub",
     };
     return extensions[mimeType] || "";
   }

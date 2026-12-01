@@ -4,9 +4,11 @@
  * Maintains separate undo/redo stacks for each vault
  */
 
-interface HistoryState {
-  nodes: any[];
-  links: any[];
+import type { GraphNode, GraphLink } from '@/domains/graph/shared/api/RelationshipMapper';
+
+export interface HistoryState {
+  nodes: GraphNode[];
+  links: GraphLink[];
   timestamp: number;
 }
 
@@ -15,7 +17,7 @@ export class VaultHistory {
   private future: HistoryState[] = [];
   private maxHistorySize = 50;
 
-  addState(nodes: any[], links: any[]): void {
+  addState(nodes: GraphNode[], links: GraphLink[]): void {
     this.past.push({
       nodes: JSON.parse(JSON.stringify(nodes)),
       links: JSON.parse(JSON.stringify(links)),

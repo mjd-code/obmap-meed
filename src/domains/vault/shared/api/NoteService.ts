@@ -1,18 +1,21 @@
 /**
  * NoteService
  *
- * Granular note management service for ObMap v4.
+ * Granular note management service for Sidra.
  * Handles CRUD operations, optimistic concurrency, wikilink indexing,
  * revision history, and seamless publishing transitions for local & cloud notes.
  */
 
 import { supabase } from "@/global/api/supabaseClient";
+import { registerDomainPort } from "@/global/utils/domainPorts";
+import { isMissingColumnOrSchemaError } from "@/global/api/supabaseSchemaFallback";
 import type { Json, TablesInsert, TablesUpdate } from "@/global/api/supabaseTypes";
 import {
   ensurePublicNoteLicense,
   isNoteExcludedFromPublic,
 } from "@/domains/auth/shared/api/policyEngine";
 import type {
+  NoteNodeType,
   NoteRecord,
   NoteRevisionRecord,
   NoteLinkRecord,
@@ -24,14 +27,14 @@ export interface CreateNoteInput {
   title: string;
   content?: string;
   slug?: string;
-  frontmatter?: Record<string, any>;
+  frontmatter?: Record<string, unknown>;
   status?: NoteStatus;
 }
 
 export interface UpdateNoteInput {
   title?: string;
   content?: string;
-  frontmatter?: Record<string, any>;
+  frontmatter?: Record<string, unknown>;
   status?: NoteStatus;
   expectedVersion?: number;
 }
@@ -42,12 +45,22 @@ export interface PublishNoteInput {
   title: string;
   content: string;
   status?: "published" | "in_review";
-  frontmatter?: Record<string, any>;
+  frontmatter?: Record<string, unknown>;
+  nodeType?: NoteNodeType;
+  parentNoteId?: string | null;
+  parentLocalId?: string | null;
+  depth?: number;
+  localNodeId?: string;
 }
 
 export class NoteService {
+  private static supportsHierarchyCols: boolean | null = null;
   private static readonly UUID_REGEX =
     /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+  static resetSchemaFallbackCache(): void {
+    this.supportsHierarchyCols = null;
+  }
 
   static slugify(text: string): string {
     return text
@@ -80,26 +93,34 @@ export class NoteService {
 
     if (!existing) {
       const nowIso = new Date().toISOString();
-      const { error: insertError } = await supabase.from("user_vaults").insert({
+      const slug = this.slugify(vaultName) || targetVaultId.slice(0, 8);
+      const baseRow = {
         id: targetVaultId,
         user_id: userId,
         name: vaultName,
-        visibility: "public_listed",
         updated_at: nowIso,
-      });
+      };
+      const candidates: Array<Record<string, unknown>> = [
+        { ...baseRow, slug, visibility: "public_listed" },
+        { ...baseRow, slug },
+        { ...baseRow, visibility: "public_listed" },
+        baseRow,
+      ];
 
-      if (insertError && /column .*visibility.* does not exist/i.test(insertError.message || "")) {
-        const { error: fallbackInsertErr } = await supabase.from("user_vaults").insert({
-          id: targetVaultId,
-          user_id: userId,
-          name: vaultName,
-          updated_at: nowIso,
-        });
-        if (fallbackInsertErr && !fallbackInsertErr.message.includes("duplicate key")) {
-          console.warn("[NoteService] ensureVaultRegistered notice:", fallbackInsertErr.message);
+      for (const candidate of candidates) {
+        const { error: insertError } = await supabase
+          .from("user_vaults")
+          .insert(candidate as unknown as TablesInsert<"user_vaults">);
+        if (!insertError || insertError.message.includes("duplicate key")) {
+          break;
         }
-      } else if (insertError && !insertError.message.includes("duplicate key")) {
-        console.warn("[NoteService] ensureVaultRegistered notice:", insertError.message);
+        const canRetrySchema =
+          isMissingColumnOrSchemaError(insertError) ||
+          /null value in column\s+["']?slug["']?/i.test(insertError.message || "");
+        if (!canRetrySchema) {
+          console.warn("[NoteService] ensureVaultRegistered notice:", insertError.message);
+          break;
+        }
       }
     }
 
@@ -136,7 +157,23 @@ export class NoteService {
       if (data) return data as NoteRecord;
     }
 
-    // 2. Cek berdasarkan slug judul di vault tersebut
+    // 2. Cek berdasarkan local_node_id di vault tersebut (mencegah slug collision antar folder)
+    if (this.supportsHierarchyCols !== false && nodeId) {
+      const { data, error } = await supabase
+        .from("notes")
+        .select("*")
+        .eq("vault_id", vaultId)
+        .eq("local_node_id", nodeId)
+        .maybeSingle();
+      if (error && isMissingColumnOrSchemaError(error)) {
+        this.supportsHierarchyCols = false;
+      } else {
+        if (!error) this.supportsHierarchyCols = true;
+        if (data) return data as NoteRecord;
+      }
+    }
+
+    // 3. Fallback berdasarkan slug judul di vault tersebut
     const targetSlug = this.slugify(title || nodeId);
     if (targetSlug) {
       const { data } = await supabase
@@ -196,27 +233,42 @@ export class NoteService {
     const targetStatus = input.status || "published";
     const nowIso = new Date().toISOString();
 
-    // Promosikan visibilitas vault dari 'private' ke 'public_listed' saat catatan diterbitkan
-    // agar rute publik /:username dan /@:username langsung dapat mengaksesnya.
-    if (targetStatus === "published") {
-      try {
-        await supabase
-          .from("user_vaults")
-          .update({ visibility: "public_listed", updated_at: nowIso })
-          .eq("id", input.vaultId)
-          .eq("visibility", "private");
-      } catch {
-        // Abaikan jika kolom visibility belum tersedia pada skema lama
-      }
-    }
-
     // 1. Cari apakah catatan sudah terdaftar sebelumnya di database
     const existing = await this.findNoteInVault(input.vaultId, input.nodeId, input.title);
 
-    const mergedRawFrontmatter: Record<string, unknown> = {
+    const resolvedLocalId = input.localNodeId ?? input.nodeId;
+    const rawFm: Record<string, unknown> = {
       ...((existing?.frontmatter as Record<string, unknown>) || {}),
       ...(input.frontmatter || {}),
-      local_node_id: input.nodeId,
+    };
+    const resolvedType: NoteNodeType =
+      input.nodeType ??
+      (rawFm.type === "folder" || rawFm.type === "file" || rawFm.type === "media" || rawFm.type === "pdf"
+        ? rawFm.type
+        : rawFm.is_folder === true
+          ? "folder"
+          : "file");
+    const resolvedParentLocalId =
+      input.parentLocalId !== undefined
+        ? input.parentLocalId
+        : typeof rawFm.parentId === "string"
+          ? rawFm.parentId
+          : null;
+    const resolvedParentNoteId = input.parentNoteId ?? existing?.parent_note_id ?? null;
+    const resolvedDepth =
+      typeof input.depth === "number" && Number.isFinite(input.depth)
+        ? Math.max(0, Math.floor(input.depth))
+        : typeof rawFm.depth === "number"
+          ? Math.max(0, Math.floor(rawFm.depth))
+          : 0;
+
+    const mergedRawFrontmatter: Record<string, unknown> = {
+      ...rawFm,
+      local_node_id: resolvedLocalId,
+      type: resolvedType,
+      is_folder: resolvedType === "folder",
+      parentId: resolvedParentLocalId,
+      depth: resolvedDepth,
     };
 
     if (targetStatus === "published" && isNoteExcludedFromPublic(mergedRawFrontmatter)) {
@@ -230,24 +282,46 @@ export class NoteService {
         ? ensurePublicNoteLicense(mergedRawFrontmatter)
         : mergedRawFrontmatter;
 
+    const hierarchyColumns = {
+      local_node_id: resolvedLocalId,
+      node_type: resolvedType,
+      parent_note_id: resolvedParentNoteId,
+      parent_local_id: resolvedParentLocalId,
+      depth: resolvedDepth,
+    };
+
     if (existing) {
-      // Perbarui catatan yang sudah ada
       const nextVersion = existing.version + 1;
-      const { data: updated, error: updateError } = await supabase
+      const baseUpdate: TablesUpdate<"notes"> = {
+        title: input.title,
+        content: input.content,
+        status: targetStatus,
+        version: nextVersion,
+        published_at:
+          targetStatus === "published" ? existing.published_at || nowIso : existing.published_at,
+        updated_at: nowIso,
+        frontmatter: finalFrontmatter as Json,
+      };
+      let { data: updated, error: updateError } = await supabase
         .from("notes")
-        .update({
-          title: input.title,
-          content: input.content,
-          status: targetStatus,
-          version: nextVersion,
-          published_at:
-            targetStatus === "published" ? existing.published_at || nowIso : existing.published_at,
-          updated_at: nowIso,
-          frontmatter: finalFrontmatter as Json,
-        })
+        .update(this.supportsHierarchyCols !== false ? { ...baseUpdate, ...hierarchyColumns } : baseUpdate)
         .eq("id", existing.id)
         .select()
         .single();
+
+      if (updateError && isMissingColumnOrSchemaError(updateError) && this.supportsHierarchyCols !== false) {
+        this.supportsHierarchyCols = false;
+        const retry = await supabase
+          .from("notes")
+          .update(baseUpdate)
+          .eq("id", existing.id)
+          .select()
+          .single();
+        updated = retry.data;
+        updateError = retry.error;
+      } else if (!updateError && this.supportsHierarchyCols === null) {
+        this.supportsHierarchyCols = true;
+      }
 
       if (updateError || !updated) {
         throw new Error(`Gagal memperbarui catatan: ${updateError?.message}`);
@@ -255,7 +329,6 @@ export class NoteService {
 
       const updatedRecord = updated as NoteRecord;
 
-      // Simpan riwayat revisi
       await supabase.from("note_revisions").insert({
         note_id: updatedRecord.id,
         version: nextVersion,
@@ -269,8 +342,7 @@ export class NoteService {
       await this.syncNoteLinks(updatedRecord.id, input.vaultId, input.content);
       return updatedRecord;
     } else {
-      // Buat catatan baru di database
-      let baseSlug = this.slugify(input.title) || "catatan-terbit";
+      const baseSlug = this.slugify(input.title) || "catatan-terbit";
       let finalSlug = baseSlug;
       let counter = 1;
 
@@ -286,7 +358,7 @@ export class NoteService {
         finalSlug = `${baseSlug}-${counter++}`;
       }
 
-      const insertPayload: TablesInsert<"notes"> = {
+      const baseInsert: TablesInsert<"notes"> = {
         vault_id: input.vaultId,
         slug: finalSlug,
         title: input.title || "Untitled",
@@ -298,16 +370,28 @@ export class NoteService {
         frontmatter: finalFrontmatter as Json,
       };
 
-      // Gunakan ID node jika sudah merupakan UUID valid
       if (this.UUID_REGEX.test(input.nodeId)) {
-        insertPayload.id = input.nodeId;
+        baseInsert.id = input.nodeId;
       }
 
-      const { data: created, error: insertError } = await supabase
+      let { data: created, error: insertError } = await supabase
         .from("notes")
-        .insert(insertPayload)
+        .insert(this.supportsHierarchyCols !== false ? { ...baseInsert, ...hierarchyColumns } : baseInsert)
         .select()
         .single();
+
+      if (insertError && isMissingColumnOrSchemaError(insertError) && this.supportsHierarchyCols !== false) {
+        this.supportsHierarchyCols = false;
+        const retry = await supabase
+          .from("notes")
+          .insert(baseInsert)
+          .select()
+          .single();
+        created = retry.data;
+        insertError = retry.error;
+      } else if (!insertError && this.supportsHierarchyCols === null) {
+        this.supportsHierarchyCols = true;
+      }
 
       if (insertError || !created) {
         throw new Error(`Gagal mempublikasikan catatan baru: ${insertError?.message}`);
@@ -372,7 +456,7 @@ export class NoteService {
 
     // Indeks wikilinks jika catatan memiliki isi konten
     if (input.content) {
-      await this.syncNoteLinks(input.vaultId, record.id, input.content);
+      await this.syncNoteLinks(record.id, input.vaultId, input.content);
     }
 
     return record;
@@ -409,7 +493,7 @@ export class NoteService {
     }
     if (updates.frontmatter !== undefined) {
       updatePayload.frontmatter = {
-        ...((existing.frontmatter as Record<string, any>) || {}),
+        ...((existing.frontmatter as Record<string, unknown>) || {}),
         ...updates.frontmatter,
       } as Json;
     }
@@ -434,7 +518,7 @@ export class NoteService {
     const updatedRecord = data as NoteRecord;
 
     if (updates.content !== undefined) {
-      await this.syncNoteLinks(updatedRecord.vault_id, updatedRecord.id, updates.content);
+      await this.syncNoteLinks(updatedRecord.id, updatedRecord.vault_id, updates.content);
     }
 
     return updatedRecord;
@@ -486,3 +570,9 @@ export class NoteService {
     }
   }
 }
+
+registerDomainPort("notes", {
+  findNoteInVault: (vaultId, nodeId, title) =>
+    NoteService.findNoteInVault(vaultId, nodeId, title),
+  publishOrUpdateNote: (input) => NoteService.publishOrUpdateNote(input),
+});

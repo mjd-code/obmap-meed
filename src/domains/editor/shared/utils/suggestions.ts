@@ -2,8 +2,8 @@ import type { Completion, CompletionContext, CompletionResult } from "@codemirro
 import type { EditorView } from "@codemirror/view";
 import type { EditorState } from "@codemirror/state";
 import { fuzzyScore } from "@/global/utils/fuzzy";
-import { commandRegistry, type Command } from "@/domains/workspace/shared/api/CommandRegistry";
-import { getActiveEditor } from "@/domains/editor/shared/api/activeEditor";
+import { commandRegistry, type Command } from "@/global/utils/commandRegistry";
+import { getActiveEditor } from "@/global/utils/activeEditor";
 
 export interface SuggestSource {
   /** Note / media titles used by `[[` wikilink completion. */
@@ -183,6 +183,31 @@ const NOTION_COMMAND_META: Record<string, { iconSvg: string; desc: string; keywo
     desc: "Kutipan pustaka / referensi buku atau jurnal",
     keywords: ["cite", "citation", "kutipan", "pustaka", "referensi", "daftar pustaka"],
   },
+  "editor:template": {
+    iconSvg: `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect width="18" height="18" x="3" y="3" rx="2"/><path d="M3 9h18"/><path d="M9 21V9"/></svg>`,
+    desc: "Sisipkan struktur .sidra/templates/<default>.md ({{title}}, {{date}}, {{mode}})",
+    keywords: ["template", "templat", "preset", "starter", "structure"],
+  },
+  "editor:template-atomic-note": {
+    iconSvg: `<span class="font-mono text-[10px] font-bold">T1</span>`,
+    desc: "Template Atomic Note (.sidra/templates/atomic-note.md)",
+    keywords: ["template", "atomic", "atomic-note", "freeform"],
+  },
+  "editor:template-argument-claim": {
+    iconSvg: `<span class="font-mono text-[10px] font-bold">T2</span>`,
+    desc: "Template Argument Claim & Evidence (.sidra/templates/argument-claim.md)",
+    keywords: ["template", "argument", "claim", "atlas", "thesis"],
+  },
+  "editor:template-longform-essay": {
+    iconSvg: `<span class="font-mono text-[10px] font-bold">T3</span>`,
+    desc: "Template Longform Essay & Publication (.sidra/templates/longform-essay.md)",
+    keywords: ["template", "essay", "longform", "studio", "publication"],
+  },
+  "editor:template-modul-silabus": {
+    iconSvg: `<span class="font-mono text-[10px] font-bold">T4</span>`,
+    desc: "Template Study Module / RPS (.sidra/templates/modul-silabus.md)",
+    keywords: ["template", "study", "rps", "silabus", "modul", "course"],
+  },
 };
 
 export function slashCommandCompletion() {
@@ -220,7 +245,7 @@ export function slashCommandCompletion() {
           else if (meta?.keywords.some((k) => k.includes(query))) boost += 15;
         }
 
-        const option: any = {
+        const option: Completion & { iconSvg: string } = {
           label: command.name,
           detail: meta?.desc || command.section,
           type: "keyword",

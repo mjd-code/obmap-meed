@@ -1,96 +1,68 @@
-import { useNavigate } from "react-router-dom";
+import { Suspense, useEffect, useState } from "react";
+import { useNavigate, useSearchParams } from "react-router-dom";
+import { ArrowRight, Check, Compass, Download, Sparkles } from "lucide-react";
 import { useAuth } from "@/domains/auth/shared/hooks/useAuth";
+import type { SandboxModeId } from "@/domains/auth/shared/utils/localGuestSession";
+import type { OnboardingPersonaId } from "@/domains/auth/shared/utils/onboardingPersonas";
 import { usePWA } from "@/domains/sync/shared/hooks/usePWA";
-import { Button } from "@/global/ui/button";
-import { Badge } from "@/global/ui/badge";
-import {
-  Network,
-  Sparkles,
-  Shield,
-  Cloud,
-  FolderTree,
-  Download,
-  ArrowRight,
-  Check,
-  GitBranch,
-  Link2,
-  Tags,
-  Compass,
-} from "lucide-react";
-import { useEffect } from "react";
+import { SidraBrandMark } from "@/global/components/SidraBrandMark";
 import { useBrandConfig } from "@/global/config/brand.config";
+import { useTranslation } from "@/global/i18n";
+import { Badge } from "@/global/ui/badge";
+import { Button } from "@/global/ui/button";
+import { cn } from "@/global/utils";
+import { lazyWithRetry } from "@/global/utils/lazyWithRetry";
+import { LandingOnboardingModal } from "@/pages/LandingOnboardingModal";
+import {
+  LandingFeaturesGrid,
+  LandingLowerSections,
+} from "@/pages/LandingSectionsAndFooter";
+
+const LandingLiveSandbox = lazyWithRetry(() => import("@/pages/LandingLiveSandbox"), {
+  name: "LandingLiveSandbox",
+});
+
+function mapSandboxModeToPersona(mode: SandboxModeId): OnboardingPersonaId {
+  switch (mode) {
+    case "studio":
+      return "writer";
+    case "study":
+      return "self_learner";
+    case "freeform":
+      return "pkm_power_user";
+    case "atlas":
+    default:
+      return "researcher";
+  }
+}
 
 export default function Landing() {
   const brand = useBrandConfig();
   const navigate = useNavigate();
+  const [searchParams] = useSearchParams();
   const { user, loading } = useAuth();
   const { canInstall, installApp, isInstalled } = usePWA();
+  const { t, locale, setLocale } = useTranslation();
 
-  // Redirect authenticated users to vault dashboard
+  const [onboardingOpen, setOnboardingOpen] = useState(
+    () => searchParams.get("onboarding") === "1",
+  );
+  const [initialPersona, setInitialPersona] =
+    useState<OnboardingPersonaId>("researcher");
+
   useEffect(() => {
     if (!loading && user) {
-      navigate("/vaults");
+      navigate("/profile", { replace: true });
     }
   }, [user, loading, navigate]);
 
-  const features = [
-    {
-      icon: Network,
-      title: "Visual Knowledge Graph",
-      description:
-        "See connections between your ideas with an interactive force-directed graph visualization.",
-    },
-    {
-      icon: Link2,
-      title: "Bi-directional Links",
-      description:
-        "Create [[wikilinks]] that automatically connect related notes and surface backlinks.",
-    },
-    {
-      icon: FolderTree,
-      title: "Hierarchical Organization",
-      description:
-        "Organize notes in folders while maintaining a flat graph structure for connections.",
-    },
-    {
-      icon: Tags,
-      title: "Tag-based Discovery",
-      description:
-        "Use #tags to categorize and filter your knowledge for quick retrieval.",
-    },
-    {
-      icon: Cloud,
-      title: "Multi-device Sync",
-      description:
-        "Sync your vaults across devices with secure cloud storage and offline support.",
-    },
-    {
-      icon: Shield,
-      title: "Privacy First",
-      description:
-        "Your data stays yours. Choose local-only storage or encrypted cloud sync.",
-    },
-  ];
-
-  const storageOptions = [
-    {
-      icon: Cloud,
-      title: "Cloud Vault",
-      description: "Stored in your account, reachable from any device",
-      badge: "Recommended",
-    },
-    {
-      icon: GitBranch,
-      title: "Folder Vault",
-      description:
-        "Real files in a folder on your computer, syncable to the cloud",
-      badge: "Portable",
-    },
-  ];
+  const openOnboardingForMode = (mode?: SandboxModeId) => {
+    setInitialPersona(mode ? mapSandboxModeToPersona(mode) : "researcher");
+    setOnboardingOpen(true);
+  };
 
   return (
     <div className="min-h-screen bg-background relative overflow-hidden">
-      {/* Subtle cosmic background */}
       <div className="absolute inset-0 overflow-hidden pointer-events-none">
         <div className="absolute top-1/4 left-1/4 w-96 h-96 bg-primary/5 rounded-full blur-3xl" />
         <div className="absolute bottom-1/4 right-1/4 w-96 h-96 bg-accent/5 rounded-full blur-3xl" />
@@ -98,26 +70,49 @@ export default function Landing() {
 
       {/* Header */}
       <header className="relative z-10 border-b border-border/50 bg-background/80 backdrop-blur-sm">
-        <div className="container mx-auto px-6 py-4 flex items-center justify-between">
-          <div className="flex items-center gap-3">
-            <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-primary to-accent flex items-center justify-center">
-              <Network className="w-5 h-5 text-primary-foreground" />
-            </div>
-            <span className="text-xl font-bold tracking-tight">{brand.name}</span>
+        <div className="container mx-auto px-4 sm:px-6 py-3 sm:py-4 flex flex-wrap items-center justify-between gap-2">
+          <div className="flex items-center gap-2.5 sm:gap-3">
+            <SidraBrandMark size={36} variant="badge" className="w-9 h-9 sm:w-10 sm:h-10 shrink-0 shadow-sm" />
+            <span className="text-lg sm:text-xl font-bold tracking-tight">{brand.name}</span>
           </div>
 
-          <div className="flex items-center gap-2 sm:gap-3">
+          <nav aria-label="Primary Navigation" className="flex flex-wrap items-center gap-1.5 sm:gap-2.5">
             {canInstall && !isInstalled && (
               <Button
                 variant="ghost"
                 size="sm"
                 onClick={installApp}
                 className="gap-2"
+                aria-label={t("landing.installApp")}
               >
                 <Download className="w-4 h-4" />
-                <span className="hidden sm:inline">Install App</span>
+                <span className="hidden sm:inline">{t("landing.installShort")}</span>
               </Button>
             )}
+
+            <div
+              data-testid="landing-locale-toggle"
+              className="inline-flex rounded-md border border-border bg-card p-0.5"
+            >
+              {(["en", "id"] as const).map((lang) => (
+                <button
+                  key={lang}
+                  type="button"
+                  data-testid={`landing-locale-${lang}`}
+                  aria-pressed={locale === lang}
+                  onClick={() => setLocale(lang)}
+                  className={cn(
+                    "px-2 py-0.5 rounded sidra-text-2xs font-medium uppercase transition-colors",
+                    locale === lang
+                      ? "bg-primary text-primary-foreground"
+                      : "text-muted-foreground hover:text-foreground",
+                  )}
+                >
+                  {lang}
+                </button>
+              ))}
+            </div>
+
             <Button
               variant="ghost"
               size="sm"
@@ -125,188 +120,117 @@ export default function Landing() {
               className="gap-1.5"
             >
               <Compass className="w-4 h-4 text-primary" />
-              <span>Explore</span>
+              <span>{t("landing.ctaExplore")}</span>
             </Button>
+
             <Button
               variant="ghost"
               size="sm"
               onClick={() => navigate("/auth?mode=login")}
             >
-              Sign In
+              {t("landing.ctaSignIn")}
             </Button>
-            <Button size="sm" onClick={() => navigate("/auth?mode=register")}>
-              Get Started
+
+            <Button size="sm" onClick={() => openOnboardingForMode()}>
+              {t("landing.ctaStartLocal")}
             </Button>
-          </div>
+          </nav>
         </div>
       </header>
 
-      {/* Hero Section */}
-      <section className="relative z-10 container mx-auto px-6 py-24 text-center">
-        <Badge variant="secondary" className="mb-6 px-4 py-1.5">
-          <Sparkles className="w-3.5 h-3.5 mr-2" />
-          Knowledge Graph for Thinkers
-        </Badge>
+      <main>
+        {/* Hero Section */}
+        <section className="relative z-10 container mx-auto px-4 sm:px-6 py-12 sm:py-16 text-center">
+          <Badge variant="secondary" className="mb-5 px-4 py-1.5">
+            <Sparkles className="w-3.5 h-3.5 mr-2" />
+            {t("landing.badge")}
+          </Badge>
 
-        <h1 className="text-5xl md:text-6xl lg:text-7xl font-bold tracking-tight mb-6 bg-gradient-to-br from-foreground via-foreground to-muted-foreground bg-clip-text">
-          Map Your Mind
-        </h1>
+          <h1 className="text-4xl sm:text-5xl md:text-6xl font-bold tracking-tight mb-5 bg-gradient-to-br from-foreground via-foreground to-muted-foreground bg-clip-text text-transparent">
+            {t("landing.heroTitle")}
+          </h1>
 
-        <p className="text-lg md:text-xl text-muted-foreground max-w-2xl mx-auto mb-10">
-          Transform scattered thoughts into connected knowledge. Build your
-          personal wiki with visual graphs, bi-directional links, and flexible
-          storage.
-        </p>
-
-        <div className="flex flex-col sm:flex-row items-center justify-center gap-4">
-          <Button
-            size="lg"
-            onClick={() => navigate("/auth?mode=register")}
-            className="gap-2 px-8"
-          >
-            Start Building
-            <ArrowRight className="w-4 h-4" />
-          </Button>
-          <Button
-            variant="outline"
-            size="lg"
-            onClick={() => navigate("/auth?mode=login")}
-          >
-            Sign In to Continue
-          </Button>
-        </div>
-
-        {/* Quick stats */}
-        <div className="flex items-center justify-center gap-8 mt-12 text-sm text-muted-foreground">
-          <div className="flex items-center gap-2">
-            <Check className="w-4 h-4 text-primary" />
-            Free to start
-          </div>
-          <div className="flex items-center gap-2">
-            <Check className="w-4 h-4 text-primary" />
-            No credit card
-          </div>
-          <div className="flex items-center gap-2">
-            <Check className="w-4 h-4 text-primary" />
-            Works offline
-          </div>
-        </div>
-      </section>
-
-      {/* Features Grid */}
-      <section className="relative z-10 container mx-auto px-6 py-20">
-        <div className="text-center mb-16">
-          <h2 className="text-3xl md:text-4xl font-bold mb-4">
-            Everything You Need
-          </h2>
-          <p className="text-muted-foreground max-w-xl mx-auto">
-            A complete toolkit for building and navigating your knowledge graph
+          <p className="text-base sm:text-lg text-muted-foreground max-w-2xl mx-auto mb-8">
+            {t("landing.heroSubtitle")}
           </p>
-        </div>
 
-        <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-6">
-          {features.map((feature, index) => (
-            <div
-              key={index}
-              className="group p-6 rounded-2xl border border-border/50 bg-card/50 hover:bg-card hover:border-border transition-all duration-300"
+          <div className="flex flex-col sm:flex-row items-center justify-center gap-3">
+            <Button
+              size="lg"
+              data-testid="landing-start-local-btn"
+              onClick={() => openOnboardingForMode()}
+              className="gap-2 px-7 w-full sm:w-auto"
             >
-              <div className="w-12 h-12 rounded-xl bg-primary/10 flex items-center justify-center mb-4 group-hover:bg-primary/20 transition-colors">
-                <feature.icon className="w-6 h-6 text-primary" />
-              </div>
-              <h3 className="text-lg font-semibold mb-2">{feature.title}</h3>
-              <p className="text-sm text-muted-foreground">
-                {feature.description}
-              </p>
-            </div>
-          ))}
-        </div>
-      </section>
-
-      {/* Storage Options */}
-      <section className="relative z-10 container mx-auto px-6 py-20">
-        <div className="text-center mb-16">
-          <h2 className="text-3xl md:text-4xl font-bold mb-4">
-            Your Data, Your Choice
-          </h2>
-          <p className="text-muted-foreground max-w-xl mx-auto">
-            Choose how and where your knowledge lives
-          </p>
-        </div>
-
-        <div className="grid md:grid-cols-2 gap-6 max-w-3xl mx-auto">
-          {storageOptions.map((option, index) => (
-            <div
-              key={index}
-              className="relative p-6 rounded-2xl border border-border/50 bg-card/50 text-center hover:border-primary/50 transition-all"
+              {t("landing.ctaStartLocal")}
+              <ArrowRight className="w-4 h-4" />
+            </Button>
+            <Button
+              variant="outline"
+              size="lg"
+              data-testid="landing-auth-btn"
+              onClick={() => navigate("/auth?mode=register")}
+              className="w-full sm:w-auto"
             >
-              {option.badge === "Recommended" && (
-                <Badge className="absolute -top-3 left-1/2 -translate-x-1/2 bg-primary">
-                  {option.badge}
-                </Badge>
-              )}
-              <div className="w-14 h-14 rounded-full bg-secondary flex items-center justify-center mx-auto mb-4">
-                <option.icon className="w-7 h-7 text-primary" />
-              </div>
-              <h3 className="text-lg font-semibold mb-2">{option.title}</h3>
-              <p className="text-sm text-muted-foreground">
-                {option.description}
-              </p>
-            </div>
-          ))}
-        </div>
-      </section>
-
-      {/* PWA Install Section */}
-      {canInstall && !isInstalled && (
-        <section className="relative z-10 container mx-auto px-6 py-16">
-          <div className="max-w-2xl mx-auto text-center p-8 rounded-2xl border border-primary/20 bg-primary/5">
-            <Download className="w-12 h-12 text-primary mx-auto mb-4" />
-            <h2 className="text-2xl font-bold mb-3">Install the App</h2>
-            <p className="text-muted-foreground mb-6">
-              Get a native app experience with offline support, faster loading,
-              and system integration.
-            </p>
-            <Button size="lg" onClick={installApp} className="gap-2">
-              <Download className="w-4 h-4" />
-              Install {brand.name}
+              {t("landing.ctaSignUp")}
             </Button>
           </div>
+
+          <div className="flex flex-wrap items-center justify-center gap-x-6 gap-y-2 mt-8 text-sm text-muted-foreground">
+            <div className="flex items-center gap-2">
+              <Check className="w-4 h-4 text-primary" />
+              {t("landing.trustFree")}
+            </div>
+            <div className="flex items-center gap-2">
+              <Check className="w-4 h-4 text-primary" />
+              {t("landing.trustLocalFirst")}
+            </div>
+            <div className="flex items-center gap-2">
+              <Check className="w-4 h-4 text-primary" />
+              {t("landing.trustNoAccount")}
+            </div>
+          </div>
         </section>
-      )}
 
-      {/* CTA Section */}
-      <section className="relative z-10 container mx-auto px-6 py-24 text-center">
-        <h2 className="text-3xl md:text-4xl font-bold mb-4">Ready to Start?</h2>
-        <p className="text-muted-foreground max-w-xl mx-auto mb-8">
-          Join thousands of thinkers building their second brain with {brand.name}.
-        </p>
-        <Button
-          size="lg"
-          onClick={() => navigate("/auth?mode=register")}
-          className="gap-2 px-8"
+        {/* Isolated < 65KB Gzipped In-Memory Live Sandbox */}
+        <Suspense
+          fallback={
+            <div className="container mx-auto px-4 sm:px-6 pb-12">
+              <div className="mx-auto max-w-5xl h-64 rounded-2xl border border-border/50 bg-card/40 animate-pulse motion-reduce:animate-none" />
+            </div>
+          }
         >
-          Create Free Account
-          <ArrowRight className="w-4 h-4" />
-        </Button>
-      </section>
+          <LandingLiveSandbox onContinueInLocalVault={openOnboardingForMode} />
+        </Suspense>
 
-      {/* Footer */}
-      <footer className="relative z-10 border-t border-border/50 bg-background/80">
-        <div className="container mx-auto px-6 py-8 flex flex-col md:flex-row items-center justify-between gap-4">
-          <div className="flex items-center gap-2 text-sm text-muted-foreground">
-            <Network className="w-4 h-4" />
-            <span>{brand.name} — Your Knowledge Graph</span>
+        {/* Features Grid */}
+        <section className="relative z-10 container mx-auto px-4 sm:px-6 py-12 sm:py-16">
+          <div className="text-center mb-12">
+            <h2 className="text-2xl sm:text-3xl font-bold mb-3">
+              {t("landing.featuresHeading")}
+            </h2>
+            <p className="text-muted-foreground max-w-xl mx-auto text-sm sm:text-base">
+              {t("landing.featuresSubheading")}
+            </p>
           </div>
-          <div className="flex items-center gap-6 text-sm text-muted-foreground">
-            <button
-              onClick={() => navigate("/install")}
-              className="hover:text-foreground transition-colors"
-            >
-              Install Guide
-            </button>
-          </div>
-        </div>
-      </footer>
+
+          <LandingFeaturesGrid />
+        </section>
+
+        <LandingLowerSections
+          brandName={brand.name}
+          canInstall={canInstall}
+          isInstalled={isInstalled}
+          onInstall={installApp}
+          onStartLocal={() => openOnboardingForMode()}
+          onNavigateInstall={() => navigate("/install")}
+        />
+      </main>
+
+      <LandingOnboardingModal
+        open={onboardingOpen}
+        onOpenChange={setOnboardingOpen}
+        initialPersonaId={initialPersona}
+      />
     </div>
   );
 }

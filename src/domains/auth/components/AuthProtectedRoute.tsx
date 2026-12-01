@@ -1,8 +1,9 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Navigate } from "react-router-dom";
 import { toast } from "sonner";
 import { useAuth } from "@/domains/auth/shared/hooks/useAuth";
 import { isDevAuthEnabled, devQuickLogin } from "@/domains/auth/shared/api/devAuth";
+import { isLocalGuestSessionActive } from "@/domains/auth/shared/utils/localGuestSession";
 import {
   ReleaseStageService,
   RELEASE_STAGE_LABELS,
@@ -14,12 +15,14 @@ import { Button } from "@/global/ui/button";
 import { Input } from "@/global/ui/input";
 import { Loader2, ShieldAlert, Clock, KeyRound, LogOut, RefreshCw } from "lucide-react";
 import { useBrandConfig } from "@/global/config/brand.config";
+import { SidraLoader } from "@/global/components/SidraLoader";
 
 interface ProtectedRouteProps {
   children: React.ReactNode;
+  allowLocalGuest?: boolean;
 }
 
-export function ProtectedRoute({ children }: ProtectedRouteProps) {
+export function ProtectedRoute({ children, allowLocalGuest = false }: ProtectedRouteProps) {
   const brand = useBrandConfig();
   const { user, profile, loading, signOut, refreshProfile } = useAuth();
   const [isAutoLoggingIn, setIsAutoLoggingIn] = useState(false);
@@ -29,6 +32,9 @@ export function ProtectedRoute({ children }: ProtectedRouteProps) {
   const [gateChecked, setGateChecked] = useState(false);
   const [inviteCode, setInviteCode] = useState("");
   const [redeeming, setRedeeming] = useState(false);
+
+  const userId = user?.id ?? null;
+  const verifiedUserIdRef = useRef<string | null>(null);
 
   useEffect(() => {
     const isManualLogout = sessionStorage.getItem("dev_manual_logout") === "true";
@@ -46,44 +52,55 @@ export function ProtectedRoute({ children }: ProtectedRouteProps) {
   useEffect(() => {
     let active = true;
     async function inspectGate() {
-      if (!user) {
+      if (!userId) {
+        verifiedUserIdRef.current = null;
         if (active) setGateChecked(true);
         return;
       }
-      const [stage, roleRes] = await Promise.all([
-        ReleaseStageService.getActiveStage(),
-        supabase
-          .from("user_roles")
-          .select("role")
-          .eq("user_id", user.id)
-          .eq("role", "superadmin")
-          .maybeSingle(),
-      ]);
-      if (!active) return;
-      setActiveStage(stage);
-      setIsSuperadmin(Boolean(roleRes.data));
-      setGateChecked(true);
+      if (verifiedUserIdRef.current === userId) {
+        if (active) setGateChecked(true);
+        return;
+      }
+      if (active) setGateChecked(false);
+      try {
+        const [stage, roleRes] = await Promise.all([
+          ReleaseStageService.getActiveStage(),
+          supabase
+            .from("user_roles")
+            .select("role")
+            .eq("user_id", userId)
+            .eq("role", "superadmin")
+            .maybeSingle(),
+        ]);
+        if (!active) return;
+        verifiedUserIdRef.current = userId;
+        setActiveStage(stage);
+        setIsSuperadmin(Boolean(roleRes.data));
+      } finally {
+        if (active) setGateChecked(true);
+      }
     }
     void inspectGate();
     return () => {
       active = false;
     };
-  }, [user]);
+  }, [userId]);
 
   if (loading || isAutoLoggingIn || (user && !gateChecked)) {
     return (
       <div className="min-h-screen flex flex-col items-center justify-center bg-background gap-3">
-        <Loader2 className="h-8 w-8 animate-spin text-primary" />
-        {isAutoLoggingIn && (
-          <p className="text-xs text-muted-foreground animate-pulse motion-reduce:animate-none font-mono">
-            Auto-authenticating dev workspace...
-          </p>
-        )}
+        <SidraLoader
+          size={96}
+          label={isAutoLoggingIn ? "Auto-authenticating dev workspace..." : undefined}
+        />
       </div>
     );
   }
 
   if (!user) {
+    if (allowLocalGuest && isLocalGuestSessionActive()) {
+      return <>{children}</>;
+    }
     return <Navigate to="/auth" replace />;
   }
 
@@ -91,7 +108,7 @@ export function ProtectedRoute({ children }: ProtectedRouteProps) {
     ? { allowed: true as const }
     : ReleaseStageService.canAccessWorkspaceByStage({
         stage: activeStage,
-        accountStatus: profile?.account_status ?? "approved",
+        accountStatus: profile?.account_status ?? "pending_approval",
         isSuperadmin,
       });
 
@@ -119,10 +136,10 @@ export function ProtectedRoute({ children }: ProtectedRouteProps) {
       <div className="min-h-screen flex items-center justify-center bg-background p-4">
         <div className="max-w-md w-full rounded-xl border border-border bg-card p-6 shadow-lg space-y-4">
           <div className="flex items-center justify-between gap-2">
-            <Badge variant="outline" className="vk-text-xs font-mono">
+            <Badge variant="outline" className="sidra-text-xs font-mono">
               {RELEASE_STAGE_LABELS[activeStage]}
             </Badge>
-            <Badge variant={isSuspended ? "destructive" : "secondary"} className="vk-text-xs">
+            <Badge variant={isSuspended ? "destructive" : "secondary"} className="sidra-text-xs">
               {isSuspended ? "Suspended" : "Pending Approval"}
             </Badge>
           </div>

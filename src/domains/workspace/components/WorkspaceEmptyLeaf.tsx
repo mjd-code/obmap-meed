@@ -1,4 +1,4 @@
-import { FilePlus, Network, FolderOpen } from 'lucide-react';
+import { Compass, FilePlus, Network } from 'lucide-react';
 import { Button } from '@/global/ui/button';
 import { addNodeAction } from '@/domains/workspace/shared/api/workspaceActions';
 import { useWorkspaceStore } from '@/domains/workspace/shared/stores/useWorkspaceStore';
@@ -13,6 +13,11 @@ export default function EmptyLeaf({ leaf }: LeafViewProps) {
       icon: Network,
       label: 'Open graph',
       run: () => setLeafView(leaf.id, { type: 'graph', title: 'Graph View' }),
+    },
+    {
+      icon: Compass,
+      label: 'Open Deep Explorer',
+      run: () => setLeafView(leaf.id, { type: 'deep-explorer', title: 'Deep Explorer' }),
     },
   ];
 

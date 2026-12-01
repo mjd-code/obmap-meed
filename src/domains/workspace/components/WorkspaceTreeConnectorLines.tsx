@@ -1,12 +1,12 @@
 import React from "react";
 import { cn } from "@/global/utils";
-import { Folder, FileText, Image, Music, Video } from "lucide-react";
+import { Folder, FileText, Image, Music, Video, BookOpen } from "lucide-react";
 import type { ExplorerNode } from "@/domains/workspace/shared/hooks/useWorkspaceFileExplorerController";
 
 export const TREE_INDENT_WIDTH = 16;
 
-// Sesuaikan fungsi getExplorerNodeIcon agar menangani node bertipe "pdf" maupun mediaType "pdf":
-export const getExplorerNodeIcon = (node: ExplorerNode) => {
+/** Declarative icon selector for a workspace file-explorer node. */
+export const ExplorerNodeIcon: React.FC<{ node: ExplorerNode }> = ({ node }) => {
   if (node.type === "folder") {
     return <Folder className="w-4 h-4 shrink-0 text-warning" />;
   }
@@ -25,6 +25,9 @@ export const getExplorerNodeIcon = (node: ExplorerNode) => {
     }
     if (node.mediaType === "video") {
       return <Video className="w-4 h-4 shrink-0 text-danger" />;
+    }
+    if (node.mediaType === "epub") {
+      return <BookOpen className="w-4 h-4 shrink-0 text-info" />;
     }
   }
   return <FileText className="w-4 h-4 shrink-0 text-primary" />;

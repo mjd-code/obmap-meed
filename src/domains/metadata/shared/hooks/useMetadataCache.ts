@@ -1,6 +1,6 @@
 import { useMemo, useSyncExternalStore } from "react";
 import { metadataCache } from "@/domains/metadata/shared/api/MetadataCache";
-import type { Node } from "@/domains/graph/shared/utils/graph.types";
+import type { Node } from "@/global/types/graph.types";
 
 /** Re-renders when the metadata index changes. */
 export function useMetadataVersion(): number {
@@ -16,5 +16,5 @@ export function useMetadataVersion(): number {
  * tags / wikilinks from note content.
  */
 export function useIndexedNodes(nodes: Node[]): Node[] {
-  return useMemo(() => metadataCache.index(nodes), [nodes]);
+  return useMemo(() => metadataCache.index(nodes, { deferNotify: true }), [nodes]);
 }

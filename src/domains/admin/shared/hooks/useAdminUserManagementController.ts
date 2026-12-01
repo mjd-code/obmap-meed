@@ -168,8 +168,10 @@ export function useAdminUserManagementController({
           : u
       )
     );
+    setUpdatingId(targetUserId);
 
     const res = await AdminService.toggleUserSuspension(targetUserId, nextStatus, currentUser.id);
+    setUpdatingId(null);
 
     if (!res.success) {
       setUsers(previousUsers);

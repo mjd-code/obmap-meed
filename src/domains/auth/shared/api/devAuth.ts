@@ -7,12 +7,14 @@
 
 import { supabase } from '@/global/api/supabaseClient';
 
-export const isDevAuthEnabled = import.meta.env.DEV;
-
 export const DEV_CREDENTIALS = {
-  email: 'jankimdst@gmail.com',
-  password: 'jankimdst@gmail.com',
+  email: import.meta.env.VITE_DEV_AUTH_EMAIL || "",
+  password: import.meta.env.VITE_DEV_AUTH_PASSWORD || "",
 };
+
+export const isDevAuthEnabled = Boolean(
+  import.meta.env.DEV && DEV_CREDENTIALS.email && DEV_CREDENTIALS.password,
+);
 
 export function clearDevManualLogout() {
   if (typeof window !== 'undefined') {

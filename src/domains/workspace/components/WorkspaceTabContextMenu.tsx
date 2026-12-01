@@ -33,11 +33,13 @@ export const TabContextMenu: React.FC<TabContextMenuProps> = ({
   index,
   children,
 }) => {
-  const { closeLeaf, closeLeavesToRight, closeAllLeaves, togglePin, getPinnedCount } =
-    useWorkspaceStore();
+  const closeLeaf = useWorkspaceStore((s) => s.closeLeaf);
+  const closeLeavesToRight = useWorkspaceStore((s) => s.closeLeavesToRight);
+  const closeAllLeaves = useWorkspaceStore((s) => s.closeAllLeaves);
+  const togglePin = useWorkspaceStore((s) => s.togglePin);
+  const pinnedCount = useWorkspaceStore((s) => s.getPinnedCount());
 
   const isPinned = leaf.pinned;
-  const pinnedCount = getPinnedCount();
 
   // Hitung tab unpinned di sebelah kanan
   const unpinnedToRight = group.leaves
@@ -93,8 +95,16 @@ export const TabContextMenu: React.FC<TabContextMenuProps> = ({
     ui.setActiveTool("files");
     ui.setSidebarOpen(true);
 
-    // 2. Expand seluruh hierarki folder parent menuju file
-    ui.revealFolderPath(targetNode.id, nodes as any);
+    // 2. Expand hierarki folder parent menuju file (atau pastikan explorer terbuka untuk root)
+    if (targetNode.parentId) {
+      ui.revealFolderPath(
+        targetNode.parentId,
+        nodes.map((n) => ({ id: n.id, parentId: n.parentId ?? null })),
+      );
+    } else {
+      ui.setActiveTool("files");
+      ui.setSidebarOpen(true);
+    }
 
     // 3. Set selected node agar file explorer menyorot elemen
     useNodeStore.getState().setSelectedNode(targetNode);
@@ -120,7 +130,7 @@ export const TabContextMenu: React.FC<TabContextMenuProps> = ({
           className="cursor-pointer flex items-center gap-2 py-1.5 px-2 hover:bg-accent/70 rounded-md"
         >
           <X className="w-3.5 h-3.5 text-muted-foreground" />
-          <span>Close</span>
+          <span>Tutup</span>
         </ContextMenuItem>
 
         {/* 2. Close to the Right */}
@@ -130,7 +140,7 @@ export const TabContextMenu: React.FC<TabContextMenuProps> = ({
           className="cursor-pointer flex items-center gap-2 py-1.5 px-2 hover:bg-accent/70 rounded-md data-[disabled]:opacity-40 data-[disabled]:pointer-events-none"
         >
           <ArrowRightToLine className="w-3.5 h-3.5 text-muted-foreground" />
-          <span>Close to the right</span>
+          <span>Tutup di Sebelah Kanan</span>
         </ContextMenuItem>
 
         {/* 3. Close All */}
@@ -140,7 +150,7 @@ export const TabContextMenu: React.FC<TabContextMenuProps> = ({
           className="cursor-pointer flex items-center gap-2 py-1.5 px-2 hover:bg-accent/70 rounded-md data-[disabled]:opacity-40 data-[disabled]:pointer-events-none"
         >
           <Layers className="w-3.5 h-3.5 text-muted-foreground" />
-          <span>Close all</span>
+          <span>Tutup Semua</span>
         </ContextMenuItem>
 
         <ContextMenuSeparator className="my-1 bg-border/40" />
@@ -153,13 +163,13 @@ export const TabContextMenu: React.FC<TabContextMenuProps> = ({
           {isPinned ? (
             <>
               <PinOff className="w-3.5 h-3.5 text-primary" />
-              <span className="font-medium text-foreground">Unpin tab</span>
+              <span className="font-medium text-foreground">Lepas Pin Tab</span>
             </>
           ) : (
             <>
               <Pin className="w-3.5 h-3.5 text-muted-foreground" />
-              <span>Pin tab</span>
-              <span className="ml-auto vk-text-2xs text-muted-foreground font-mono">
+              <span>Sematkan Tab</span>
+              <span className="ml-auto sidra-text-2xs text-muted-foreground font-mono">
                 {pinnedCount}/7
               </span>
             </>
@@ -175,7 +185,7 @@ export const TabContextMenu: React.FC<TabContextMenuProps> = ({
           className="cursor-pointer flex items-center gap-2 py-1.5 px-2 hover:bg-accent/70 rounded-md data-[disabled]:opacity-40 data-[disabled]:pointer-events-none"
         >
           <FolderSearch className="w-3.5 h-3.5 text-muted-foreground" />
-          <span>Reveal in explorer</span>
+          <span>Tampilkan di Explorer</span>
         </ContextMenuItem>
       </ContextMenuContent>
     </ContextMenu>

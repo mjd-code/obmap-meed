@@ -14,23 +14,28 @@ export const VcsCoPresenceAvatars: React.FC<VcsCoPresenceAvatarsProps> = ({ vaul
   const { user, profile } = useAuth();
   const [activeUsers, setActiveUsers] = useState<DocumentCoPresenceUser[]>([]);
 
+  const userId = user?.id;
+  const userEmail = user?.email;
+  const profileDisplayName = profile?.display_name;
+  const profileAvatarUrl = profile?.avatar_url;
+
   useEffect(() => {
-    if (!vaultId || !noteId || !user) return;
+    if (!vaultId || !noteId || !userId) return;
 
     const channelName = `vault:${vaultId}:doc:${noteId}`;
     const channel = supabase.channel(channelName, {
-      config: { presence: { key: user.id } },
+      config: { presence: { key: userId } },
     });
 
     channel
       .on('presence', { event: 'sync' }, () => {
-        const state = channel.presenceState();
+        const state = channel.presenceState<DocumentCoPresenceUser>();
         const users: DocumentCoPresenceUser[] = [];
 
         Object.keys(state).forEach((key) => {
-          const presences = state[key] as any[];
+          const presences = state[key] ?? [];
           presences.forEach((p) => {
-            if (p.userId && p.userId !== user.id) {
+            if (p.userId && p.userId !== userId) {
               users.push({
                 userId: p.userId,
                 displayName: p.displayName || 'Kolaborator',
@@ -46,9 +51,9 @@ export const VcsCoPresenceAvatars: React.FC<VcsCoPresenceAvatarsProps> = ({ vaul
       .subscribe(async (status) => {
         if (status === 'SUBSCRIBED') {
           await channel.track({
-            userId: user.id,
-            displayName: profile?.display_name || user.email?.split('@')[0] || 'Saya',
-            avatarUrl: profile?.avatar_url,
+            userId,
+            displayName: profileDisplayName || userEmail?.split('@')[0] || 'Saya',
+            avatarUrl: profileAvatarUrl,
             lastActive: Date.now(),
           });
         }
@@ -57,7 +62,7 @@ export const VcsCoPresenceAvatars: React.FC<VcsCoPresenceAvatarsProps> = ({ vaul
     return () => {
       channel.unsubscribe();
     };
-  }, [vaultId, noteId, user?.id, profile?.display_name, profile?.avatar_url]);
+  }, [vaultId, noteId, userId, userEmail, profileDisplayName, profileAvatarUrl]);
 
   if (activeUsers.length === 0) return null;
 
@@ -69,7 +74,7 @@ export const VcsCoPresenceAvatars: React.FC<VcsCoPresenceAvatarsProps> = ({ vaul
             <TooltipTrigger asChild>
               <Avatar className="w-5 h-5 ring-1.5 ring-background rounded-full border border-primary/30 transition-transform hover:scale-110">
                 {u.avatarUrl && <AvatarImage src={u.avatarUrl} alt={u.displayName} />}
-                <AvatarFallback className="vk-text-2xs font-medium bg-primary/20 text-primary">
+                <AvatarFallback className="sidra-text-2xs font-medium bg-primary/20 text-primary">
                   {u.displayName.substring(0, 2).toUpperCase()}
                 </AvatarFallback>
               </Avatar>
@@ -81,7 +86,7 @@ export const VcsCoPresenceAvatars: React.FC<VcsCoPresenceAvatarsProps> = ({ vaul
         ))}
 
         {activeUsers.length > 3 && (
-          <span className="vk-text-2xs font-medium text-muted-foreground pl-1">
+          <span className="sidra-text-2xs font-medium text-muted-foreground pl-1">
             +{activeUsers.length - 3}
           </span>
         )}

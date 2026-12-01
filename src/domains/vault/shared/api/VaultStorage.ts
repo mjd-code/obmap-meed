@@ -4,21 +4,16 @@
  * Handles persistent storage of vault metadata, graph data, and history
  */
 
-import { VaultMetadata, VaultData, VaultGraphConfig, BackupConfig } from '@/domains/vault/shared/utils/vault.types';
+import type {
+  VaultMetadata,
+  VaultData,
+  VaultGraphConfig,
+  BackupConfig,
+  BackupSnapshot,
+} from '@/domains/vault/shared/utils/vault.types';
 
 // Re-export for backwards compatibility
 export type { VaultGraphConfig, BackupConfig as VaultBackupConfig };
-
-interface BackupSnapshot {
-  id: string;
-  vaultId: string;
-  timestamp: number;
-  nodes: any[];
-  links: any[];
-  nodeCount: number;
-  linkCount: number;
-  description: string;
-}
 
 const DB_NAME = 'VaultManagerDB';
 const DB_VERSION = 2;
@@ -27,8 +22,16 @@ const BACKUP_STORE = 'backups';
 
 export class VaultStorage {
   private db: IDBDatabase | null = null;
+  private memoryFallback = false;
+  private memoryVaults = new Map<string, VaultData>();
+  private memoryBackups = new Map<string, BackupSnapshot>();
+  private writeChains = new Map<string, Promise<void>>();
 
   async initialize(): Promise<void> {
+    if (typeof indexedDB === 'undefined') {
+      this.memoryFallback = true;
+      return;
+    }
     return new Promise((resolve, reject) => {
       console.log("VaultStorage: Initializing IndexedDB", DB_NAME, "version", DB_VERSION);
       const request = indexedDB.open(DB_NAME, DB_VERSION);
@@ -65,7 +68,32 @@ export class VaultStorage {
     });
   }
 
+  /** Wait until all queued vault persistence operations finish. */
+  async flushPendingWrites(): Promise<void> {
+    if (this.writeChains.size === 0) return;
+    await Promise.allSettled([...this.writeChains.values()]);
+  }
+
   async saveVault(vaultData: VaultData): Promise<void> {
+    const vaultId = vaultData.metadata.id;
+    const frozenPayload = structuredClone(vaultData);
+
+    const prev = this.writeChains.get(vaultId) ?? Promise.resolve();
+    const task = prev.catch(() => undefined).then(() => this.executeSaveVault(frozenPayload));
+    const chainTail = task.catch(() => undefined).finally(() => {
+      if (this.writeChains.get(vaultId) === chainTail) {
+        this.writeChains.delete(vaultId);
+      }
+    });
+    this.writeChains.set(vaultId, chainTail);
+    return task;
+  }
+
+  private async executeSaveVault(vaultData: VaultData): Promise<void> {
+    if (this.memoryFallback) {
+      this.memoryVaults.set(vaultData.metadata.id, structuredClone(vaultData));
+      return;
+    }
     if (!this.db) throw new Error('Database not initialized');
 
     return new Promise((resolve, reject) => {
@@ -74,15 +102,28 @@ export class VaultStorage {
         const transaction = this.db!.transaction([VAULT_STORE], 'readwrite');
         const store = transaction.objectStore(VAULT_STORE);
         const request = store.put(vaultData);
+        let settled = false;
 
-        request.onerror = () => {
-          console.error("VaultStorage: Save error", request.error);
-          reject(request.error);
-        };
-        request.onsuccess = () => {
+        const finishResolve = () => {
+          if (settled) return;
+          settled = true;
           console.log("VaultStorage: Vault saved successfully");
           resolve();
         };
+        const finishReject = (err: unknown) => {
+          if (settled) return;
+          settled = true;
+          console.error("VaultStorage: Save error", err);
+          reject(err);
+        };
+
+        transaction.oncomplete = finishResolve;
+        transaction.onerror = () => finishReject(transaction.error ?? request.error);
+        transaction.onabort = () => finishReject(transaction.error ?? new Error('Transaction aborted'));
+        request.onerror = () => finishReject(request.error);
+        if (!('oncomplete' in transaction)) {
+          request.onsuccess = finishResolve;
+        }
       } catch (error) {
         console.error("VaultStorage: Transaction error", error);
         reject(error);
@@ -91,6 +132,10 @@ export class VaultStorage {
   }
 
   async getVault(vaultId: string): Promise<VaultData | null> {
+    if (this.memoryFallback) {
+      const hit = this.memoryVaults.get(vaultId);
+      return hit ? structuredClone(hit) : null;
+    }
     if (!this.db) throw new Error('Database not initialized');
 
     return new Promise((resolve, reject) => {
@@ -104,6 +149,9 @@ export class VaultStorage {
   }
 
   async getAllVaults(): Promise<VaultMetadata[]> {
+    if (this.memoryFallback) {
+      return Array.from(this.memoryVaults.values()).map((v) => structuredClone(v.metadata));
+    }
     if (!this.db) throw new Error('Database not initialized');
 
     return new Promise((resolve, reject) => {
@@ -120,6 +168,10 @@ export class VaultStorage {
   }
 
   async deleteVault(vaultId: string): Promise<void> {
+    if (this.memoryFallback) {
+      this.memoryVaults.delete(vaultId);
+      return;
+    }
     if (!this.db) throw new Error('Database not initialized');
 
     return new Promise((resolve, reject) => {
@@ -142,6 +194,10 @@ export class VaultStorage {
 
   // Backup Management
   async saveBackup(snapshot: BackupSnapshot): Promise<void> {
+    if (this.memoryFallback) {
+      this.memoryBackups.set(snapshot.id, structuredClone(snapshot));
+      return;
+    }
     if (!this.db) throw new Error('Database not initialized');
 
     return new Promise((resolve, reject) => {
@@ -155,6 +211,12 @@ export class VaultStorage {
   }
 
   async getBackups(vaultId: string, maxSnapshots: number): Promise<BackupSnapshot[]> {
+    if (this.memoryFallback) {
+      return Array.from(this.memoryBackups.values())
+        .filter((b) => b.vaultId === vaultId)
+        .sort((a, b) => b.timestamp - a.timestamp)
+        .slice(0, maxSnapshots);
+    }
     if (!this.db) throw new Error('Database not initialized');
 
     return new Promise((resolve, reject) => {
@@ -175,6 +237,10 @@ export class VaultStorage {
   }
 
   async deleteBackup(backupId: string): Promise<void> {
+    if (this.memoryFallback) {
+      this.memoryBackups.delete(backupId);
+      return;
+    }
     if (!this.db) throw new Error('Database not initialized');
 
     return new Promise((resolve, reject) => {
@@ -188,6 +254,12 @@ export class VaultStorage {
   }
 
   async deleteVaultBackups(vaultId: string): Promise<void> {
+    if (this.memoryFallback) {
+      for (const [id, b] of this.memoryBackups.entries()) {
+        if (b.vaultId === vaultId) this.memoryBackups.delete(id);
+      }
+      return;
+    }
     if (!this.db) throw new Error('Database not initialized');
 
     const backups = await this.getBackups(vaultId, 1000);

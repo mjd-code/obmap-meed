@@ -47,14 +47,14 @@ export function ControlSliderRow({
             {label}
           </Label>
           {description && (
-            <p className="line-clamp-1 text-[10px] text-muted-foreground">
+            <p className="line-clamp-1 sidra-text-2xs text-muted-foreground">
               {description}
             </p>
           )}
         </div>
 
         <div className="flex items-center gap-1.5 shrink-0">
-          <span className="inline-flex items-center justify-center rounded bg-muted/80 px-1.5 py-0.5 font-mono text-[10px] font-medium text-foreground">
+          <span className="inline-flex items-center justify-center rounded bg-muted/80 px-1.5 py-0.5 font-mono sidra-text-2xs font-medium text-foreground">
             {displayValue}
           </span>
           {defaultValue !== undefined && isModified && (
@@ -62,10 +62,11 @@ export function ControlSliderRow({
               type="button"
               onClick={() => onChange(defaultValue)}
               disabled={disabled}
-              className="flex h-4 w-4 items-center justify-center rounded text-muted-foreground/70 transition-colors hover:text-foreground focus:outline-none"
+              className="flex h-5 w-5 items-center justify-center rounded text-muted-foreground/70 transition-colors hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
               title={`Reset ke ${defaultValue}${unit}`}
+              aria-label={`Reset ${label} ke ${defaultValue}${unit}`}
             >
-              <RotateCcw className="h-2.5 w-2.5" />
+              <RotateCcw className="h-3 w-3" />
             </button>
           )}
         </div>
@@ -77,6 +78,7 @@ export function ControlSliderRow({
         max={max}
         step={step}
         disabled={disabled}
+        aria-label={label}
         onValueChange={([val]) => onChange(val)}
         className="py-1 cursor-pointer"
       />

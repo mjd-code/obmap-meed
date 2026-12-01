@@ -1,115 +1,48 @@
-import { Toaster } from "@/global/ui/toaster";
 import { Toaster as Sonner } from "@/global/ui/sonner";
 import { TooltipProvider } from "@/global/ui/tooltip";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { BrowserRouter, Routes, Route } from "react-router-dom";
 import { ErrorBoundary } from "@/global/components/ErrorBoundary";
-import { AuthProvider } from "@/domains/auth/shared/hooks/useAuth";
+import { RouteChunkErrorBoundary } from "@/global/components/RouteChunkErrorBoundary";
+import { lazyWithRetry } from "@/global/utils/lazyWithRetry";
+import { SidraLoader } from "@/global/components/SidraLoader";
+import { AuthProvider } from "@/domains/auth/components/AuthProvider";
 import { ProtectedRoute } from "@/domains/auth/components/AuthProtectedRoute";
-import { DevAuthBanner } from "@/domains/auth/components/AuthDevBanner";
-import { EventDebugPanel } from "@/domains/vault/components/VaultEventDebugPanel";
 import { CommandPalette } from "@/domains/settings/components/SettingsCommandPalette";
-import { Suspense, lazy, useEffect } from "react";
+import { Suspense, useEffect } from "react";
 import { syncBrandToDocumentMeta, useBrandConfig } from "@/global/config/brand.config";
 
-const queryClient = new QueryClient();
+const queryClient = new QueryClient({
+  defaultOptions: {
+    queries: {
+      refetchOnWindowFocus: false,
+      refetchOnReconnect: true,
+      staleTime: 60_000,
+    },
+  },
+});
 
-// Lazy load pages to catch import errors
-const Landing = lazy(() =>
-  import("@/pages/Landing").catch((err) => {
-    console.error("Failed to load Landing:", err);
-    return {
-      default: () => (
-        <div className="p-8 text-destructive">Failed to load Landing: {err.message}</div>
-      ),
-    };
-  }),
+const Landing = lazyWithRetry(() => import("@/pages/Landing"), { name: "Landing" });
+const Index = lazyWithRetry(() => import("@/pages/Index"), { name: "Index" });
+const Install = lazyWithRetry(() => import("@/pages/Install"), { name: "Install" });
+const Auth = lazyWithRetry(() => import("@/domains/auth/components/AuthView"), { name: "Auth" });
+const NotFound = lazyWithRetry(() => import("@/pages/NotFound"), { name: "NotFound" });
+const PublicReader = lazyWithRetry(() => import("@/pages/PublicReader"), { name: "PublicReader" });
+const Admin = lazyWithRetry(() => import("@/pages/Admin"), { name: "Admin" });
+const DashboardOrchestrator = lazyWithRetry(
+  () => import("@/domains/dashboard/DashboardOrchestrator"),
+  { name: "ProfileHub" },
 );
-
-const Index = lazy(() =>
-  import("@/pages/Index").catch((err) => {
-    console.error("Failed to load Index:", err);
-    return {
-      default: () => (
-        <div className="p-8 text-destructive">Failed to load Index: {err.message}</div>
-      ),
-    };
-  }),
-);
-
-const Install = lazy(() =>
-  import("@/pages/Install").catch((err) => {
-    console.error("Failed to load Install:", err);
-    return {
-      default: () => (
-        <div className="p-8 text-destructive">Failed to load Install: {err.message}</div>
-      ),
-    };
-  }),
-);
-
-const Auth = lazy(() =>
-  import("@/domains/auth/components/AuthView").catch((err) => {
-    console.error("Failed to load Auth:", err);
-    return {
-      default: () => <div className="p-8 text-destructive">Failed to load Auth: {err.message}</div>,
-    };
-  }),
-);
-
-const NotFound = lazy(() =>
-  import("@/pages/NotFound").catch((err) => {
-    console.error("Failed to load NotFound:", err);
-    return {
-      default: () => (
-        <div className="p-8 text-destructive">Failed to load NotFound: {err.message}</div>
-      ),
-    };
-  }),
+const SettingsPage = lazyWithRetry(() => import("@/pages/SettingsPage"), { name: "SettingsPage" });
+const SidraLoaderPreview = lazyWithRetry(
+  () => import("@/components/SidraLoaderPreview"),
+  { name: "SidraLoaderPreview" },
 );
 
 const LoadingFallback = () => (
   <div className="min-h-screen flex items-center justify-center bg-background">
-    <div className="text-center space-y-4">
-      <div className="w-8 h-8 border-2 border-primary border-t-transparent rounded-full animate-spin mx-auto" />
-      <p className="text-muted-foreground text-sm">Loading...</p>
-    </div>
+    <SidraLoader size={96} label="Loading..." />
   </div>
-);
-
-const PublicReader = lazy(() =>
-  import("@/pages/PublicReader").catch((err) => {
-    console.error("Failed to load PublicReader:", err);
-    return {
-      default: () => (
-        <div className="p-8 text-destructive">Failed to load PublicReader: {err.message}</div>
-      ),
-    };
-  }),
-);
-
-const Admin = lazy(() =>
-  import("@/pages/Admin").catch((err) => {
-    console.error("Failed to load Admin:", err);
-    return {
-      default: () => (
-        <div className="p-8 text-destructive">Failed to load Admin: {err.message}</div>
-      ),
-    };
-  }),
-);
-
-const ThreePillarPrototypePage = lazy(() =>
-  import("@/prototype/three-pillar/ThreePillarPrototypePage").catch((err) => {
-    console.error("Failed to load ThreePillarPrototypePage:", err);
-    return {
-      default: () => (
-        <div className="p-8 text-destructive">
-          Failed to load Prototype: {err.message}
-        </div>
-      ),
-    };
-  }),
 );
 
 const BrandMetaSync = () => {
@@ -125,50 +58,75 @@ const App = () => (
     <BrandMetaSync />
     <QueryClientProvider client={queryClient}>
       <TooltipProvider>
-        <Toaster />
         <Sonner />
-        {/* <EventDebugPanel /> */}
         <CommandPalette />
         <BrowserRouter>
           <AuthProvider>
-            {/* <DevAuthBanner /> */}
-            <Suspense fallback={<LoadingFallback />}>
-              <Routes>
-                {/* Public & Community routes */}
-                <Route path="/" element={<Landing />} />
-                <Route path="/auth" element={<Auth />} />
-                <Route path="/install" element={<Install />} />
-                <Route path="/explore" element={<PublicReader mode="explore" />} />
-                <Route path="/admin" element={<Admin />} />
-                <Route path="/prototype" element={<ThreePillarPrototypePage />} />
+            <RouteChunkErrorBoundary>
+              <Suspense fallback={<LoadingFallback />}>
+                <Routes>
+                  {/* Public & Community routes */}
+                  <Route path="/" element={<Landing />} />
+                  <Route path="/auth" element={<Auth />} />
+                  <Route path="/install" element={<Install />} />
+                  <Route path="/explore" element={<PublicReader mode="explore" />} />
+                  <Route path="/explore/topic/:topicSlug" element={<PublicReader mode="explore" />} />
+                  <Route path="/admin" element={<Admin />} />
+                  <Route
+                    path="/settings"
+                    element={
+                      <ProtectedRoute allowLocalGuest>
+                        <SettingsPage />
+                      </ProtectedRoute>
+                    }
+                  />
+                  <Route
+                    path="/settings/:category"
+                    element={
+                      <ProtectedRoute allowLocalGuest>
+                        <SettingsPage />
+                      </ProtectedRoute>
+                    }
+                  />
+                  <Route
+                    path="/settings/:category/:section"
+                    element={
+                      <ProtectedRoute allowLocalGuest>
+                        <SettingsPage />
+                      </ProtectedRoute>
+                    }
+                  />
 
-                {/* Protected routes */}
-                <Route
-                  path="/app"
-                  element={
-                    <ProtectedRoute>
-                      <Index />
-                    </ProtectedRoute>
-                  }
-                />
-                <Route
-                  path="/vaults"
-                  element={
-                    <ProtectedRoute>
-                      <Index />
-                    </ProtectedRoute>
-                  }
-                />
+                  {/* Protected routes */}
+                  <Route
+                    path="/editor"
+                    element={
+                      <ProtectedRoute allowLocalGuest>
+                        <Index />
+                      </ProtectedRoute>
+                    }
+                  />
+                  <Route
+                    path="/profile"
+                    element={
+                      <ProtectedRoute>
+                        <DashboardOrchestrator />
+                      </ProtectedRoute>
+                    }
+                  />
 
-                {/* Canonical Scholar Handle & Community Reader routes (matches both /username and /@username) */}
-                <Route path="/:username/:vaultSlug/:noteSlug" element={<PublicReader />} />
-                <Route path="/:username/:vaultSlug" element={<PublicReader />} />
-                <Route path="/:username" element={<PublicReader />} />
+                  <Route path="/preview/loader" element={<SidraLoaderPreview />} />
 
-                {/* ADD ALL CUSTOM ROUTES ABOVE THE CATCH-ALL "*" ROUTE */}
-                <Route path="*" element={<NotFound />} />
-              </Routes>
-            </Suspense>
+                  {/* Canonical Scholar Handle & Community Reader routes (matches both /username and /@username) */}
+                  <Route path="/:username/:vaultSlug/:noteSlug" element={<PublicReader />} />
+                  <Route path="/:username/:vaultSlug" element={<PublicReader />} />
+                  <Route path="/:username" element={<PublicReader />} />
+
+                  {/* ADD ALL CUSTOM ROUTES ABOVE THE CATCH-ALL "*" ROUTE */}
+                  <Route path="*" element={<NotFound />} />
+                </Routes>
+              </Suspense>
+            </RouteChunkErrorBoundary>
           </AuthProvider>
         </BrowserRouter>
       </TooltipProvider>

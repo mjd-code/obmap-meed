@@ -22,7 +22,7 @@ export interface ParsedFootnotes {
   nextNumber: number;
 }
 
-const INLINE_FOOTNOTE_REGEX = /\[\^([a-zA-Z0-9_\u4e00-\u9fa5-]+)\](?!\:)/g;
+const INLINE_FOOTNOTE_REGEX = /\[\^([a-zA-Z0-9_\u4e00-\u9fa5-]+)\](?!:)/g;
 const URL_REGEX = /(https?:\/\/[^\s)]+|doi:[^\s)]+)/i;
 const DEF_START_REGEX = /^\[\^([a-zA-Z0-9_\u4e00-\u9fa5-]+)\]:\s*(.*)$/;
 

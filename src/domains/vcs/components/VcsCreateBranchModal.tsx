@@ -7,7 +7,9 @@ import {
   DialogFooter,
 } from '@/global/ui/dialog';
 import { Button } from '@/global/ui/button';
+import { Checkbox } from '@/global/ui/checkbox';
 import { Input } from '@/global/ui/input';
+import { Label } from '@/global/ui/label';
 import { GitBranch, Shield, Loader2 } from 'lucide-react';
 import { toast } from 'sonner';
 import { VcsCloudService } from '@/domains/vcs/shared/api/VcsCloudService';
@@ -58,8 +60,9 @@ export const VcsCreateBranchModal: React.FC<VcsCreateBranchModalProps> = ({
       setIsProtected(false);
       setAutoDeleteOnMerge(false);
       onOpenChange(false);
-    } catch (err: any) {
-      toast.error(err.message || 'Gagal membuat branch');
+    } catch (err: unknown) {
+      const msg = err instanceof Error ? err.message : undefined;
+      toast.error(msg || 'Gagal membuat branch');
     } finally {
       setIsSubmitting(false);
     }
@@ -91,43 +94,41 @@ export const VcsCreateBranchModal: React.FC<VcsCreateBranchModalProps> = ({
                 }
               }}
             />
-            <span className="vk-text-xs text-muted-foreground mt-1 block">
+            <span className="sidra-text-xs text-muted-foreground mt-1 block">
               Format otomatis: huruf kecil tanpa spasi (dipisahkan tanda hubung).
             </span>
           </div>
 
           {canManageProtection && (
-            <div className="flex items-center justify-between p-2.5 rounded border border-border/50 bg-muted/20">
-              <div className="space-y-0.5">
+            <div className="flex items-center justify-between gap-3 p-2.5 rounded border border-border/50 bg-muted/20">
+              <Label htmlFor="vcs-branch-protected" className="space-y-0.5 cursor-pointer flex-1 font-normal">
                 <div className="flex items-center gap-1.5 font-medium text-foreground">
                   <Shield className="w-3.5 h-3.5 text-warning" />
                   Kunci Cabang (Branch Protection)
                 </div>
-                <div className="vk-text-xs text-muted-foreground">
-                  Hanya Admin & Owner yang dapat menggabungkan perubahan ke cabang ini.
+                <div className="sidra-text-xs text-muted-foreground">
+                  Hanya Admin &amp; Owner yang dapat menggabungkan perubahan ke cabang ini.
                 </div>
-              </div>
-              <input
-                type="checkbox"
+              </Label>
+              <Checkbox
+                id="vcs-branch-protected"
                 checked={isProtected}
-                onChange={(e) => setIsProtected(e.target.checked)}
-                className="h-4 w-4 rounded border-border text-primary focus:ring-primary"
+                onCheckedChange={(checked) => setIsProtected(checked === true)}
               />
             </div>
           )}
 
-          <div className="flex items-center justify-between p-2.5 rounded border border-border/50 bg-muted/20">
-            <div className="space-y-0.5">
+          <div className="flex items-center justify-between gap-3 p-2.5 rounded border border-border/50 bg-muted/20">
+            <Label htmlFor="vcs-branch-auto-delete" className="space-y-0.5 cursor-pointer flex-1 font-normal">
               <div className="font-medium text-foreground">Hapus Otomatis Pasca-Merge</div>
-              <div className="vk-text-xs text-muted-foreground">
+              <div className="sidra-text-xs text-muted-foreground">
                 Arsipkan cabang ini secara otomatis setelah berhasil digabungkan.
               </div>
-            </div>
-            <input
-              type="checkbox"
+            </Label>
+            <Checkbox
+              id="vcs-branch-auto-delete"
               checked={autoDeleteOnMerge}
-              onChange={(e) => setAutoDeleteOnMerge(e.target.checked)}
-              className="h-4 w-4 rounded border-border text-primary focus:ring-primary"
+              onCheckedChange={(checked) => setAutoDeleteOnMerge(checked === true)}
             />
           </div>
         </div>

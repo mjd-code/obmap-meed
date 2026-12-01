@@ -132,12 +132,12 @@ export function resolveAncestorsToUncollapse(
   while (currentId && !visited.has(currentId)) {
     visited.add(currentId);
     const parentLink = links.find((l) => {
-      const target = typeof l.target === 'object' ? (l.target as any).id : l.target;
+      const target = typeof l.target === 'object' ? (l.target as { id: string }).id : l.target;
       return target === currentId;
     });
 
     if (!parentLink) break;
-    const parentId = typeof parentLink.source === 'object' ? (parentLink.source as any).id : parentLink.source;
+    const parentId = typeof parentLink.source === 'object' ? (parentLink.source as { id: string }).id : parentLink.source;
 
     if (parentId && collapsedIds.has(parentId)) {
       toUncollapse.push(parentId);

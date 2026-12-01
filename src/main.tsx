@@ -2,7 +2,36 @@ import { createRoot } from "react-dom/client";
 import App from "@/App.tsx";
 import "@/index.css";
 import { bootstrapApp } from "@/app/bootstrap";
+import { installChunkLoadRecovery } from "@/global/utils/lazyWithRetry";
 import { logCacheStatus } from "@/domains/vault/shared/api/offline-storage";
+
+installChunkLoadRecovery();
+
+if (import.meta.env.DEV) {
+  // Remove any dev service worker or stale Workbox caches left over from an earlier
+  // preview/build before initial chunk fetches run.
+  if ("serviceWorker" in navigator) {
+    void navigator.serviceWorker.getRegistrations().then((registrations) => {
+      registrations.forEach((registration) => {
+        void registration.unregister();
+      });
+    });
+  }
+  if ("caches" in window) {
+    void caches.keys().then((keys) => {
+      keys
+        .filter((key) =>
+          key.startsWith("workbox-") ||
+          key === "static-assets" ||
+          key === "app-shell" ||
+          key === "pages-cache",
+        )
+        .forEach((key) => {
+          void caches.delete(key);
+        });
+    });
+  }
+}
 
 bootstrapApp();
 
@@ -24,16 +53,6 @@ try {
 
 // Log cache status for debugging in development
 if (import.meta.env.DEV) {
-  // Remove any dev service worker left over from a previous session: it keeps
-  // taking control and reloading the page, which throws away unsaved work.
-  if ("serviceWorker" in navigator) {
-    navigator.serviceWorker.getRegistrations().then((registrations) => {
-      registrations.forEach((registration) => {
-        void registration.unregister();
-      });
-    });
-  }
-
   setTimeout(() => {
     logCacheStatus();
   }, 2000);

@@ -61,14 +61,22 @@ export const BranchSelector: React.FC<BranchSelectorProps> = ({
       );
 
       if (restoredStash && restoredStash.items.length > 0) {
+        const { updateNode } = useNodeStore.getState();
+        restoredStash.items.forEach((item) => {
+          updateNode(item.noteId, {
+            content: item.content,
+            ...(item.title ? { name: item.title } : {}),
+          });
+        });
         toast.info(
           `Beralih ke branch "${targetBranchName}". Auto-stash (${restoredStash.items.length} perubahan) dipulihkan.`,
         );
       } else {
         toast.success(`Beralih ke branch "${targetBranchName}"`);
       }
-    } catch (err: any) {
-      toast.error(`Gagal beralih branch: ${err.message}`);
+    } catch (err: unknown) {
+      const msg = err instanceof Error ? err.message : "Kesalahan tidak diketahui";
+      toast.error(`Gagal beralih branch: ${msg}`);
     }
   };
 
@@ -85,7 +93,7 @@ export const BranchSelector: React.FC<BranchSelectorProps> = ({
         </Button>
       </DropdownMenuTrigger>
       <DropdownMenuContent align="start" className="w-56 shadow-lg">
-        <DropdownMenuLabel className="vk-text-2xs uppercase tracking-wider text-muted-foreground font-semibold px-2 py-1">
+        <DropdownMenuLabel className="sidra-text-2xs uppercase tracking-wider text-muted-foreground font-semibold px-2 py-1">
           Cabang Vault (Branches)
         </DropdownMenuLabel>
 
@@ -109,7 +117,7 @@ export const BranchSelector: React.FC<BranchSelectorProps> = ({
                   {b.name}
                 </span>
                 {b.isDefault && (
-                  <Badge variant="secondary" className="vk-text-2xs px-1 py-0 h-4">
+                  <Badge variant="secondary" className="sidra-text-2xs px-1 py-0 h-4">
                     default
                   </Badge>
                 )}

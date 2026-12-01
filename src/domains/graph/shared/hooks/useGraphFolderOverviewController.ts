@@ -1,11 +1,11 @@
-import { useState, useMemo, useEffect } from "react";
+import { useState, useMemo, useEffect, useRef, useCallback } from "react";
 import type { Node } from "@/domains/graph/shared/utils/graph.types";
-import { useNodeStore } from "@/global/stores";
+import { useNodeStore, useVaultStore } from "@/global/stores";
 import { useWorkspaceStore } from "@/domains/workspace/shared/stores/useWorkspaceStore";
-import { useVaultStore } from "@/domains/vault/shared/stores/useVaultStore";
 import { useVaultPermission } from "@/domains/auth/shared/hooks/useVaultPermission";
-import { NoteService } from "@/domains/vault/shared/api/NoteService";
+import { resolveDomainPort } from "@/global/utils/domainPorts";
 import {
+  addNodeAction,
   updateNodeAction,
   deleteNodeAction,
 } from "@/domains/workspace/shared/api/workspaceActions";
@@ -14,13 +14,75 @@ import { BulkPublishService } from "@/domains/collaboration/shared/api/BulkPubli
 import { openGraphCanvas } from "@/domains/workspace/shared/api/graphCanvasCommands";
 import { toast } from "sonner";
 
-export function useGraphFolderOverviewController(folderNode: Node) {
+export function useGraphFolderOverviewController(
+  folderNode: Node,
+  onUpdateFolder?: (updated: Node) => void,
+) {
   const nodes = useNodeStore((s) => s.nodes);
   const openFile = useWorkspaceStore((s) => s.openFile);
   const currentVaultId = useVaultStore((s) => s.currentVaultId);
   const permissions = useVaultPermission();
   const { user, session } = useAuth();
   const isAuthenticated = Boolean(user && session);
+
+  const [descriptionDraft, setDescriptionDraft] = useState(folderNode.content);
+  const descriptionTimerRef = useRef<number | null>(null);
+  const dirtyDraftRef = useRef(false);
+  const latestDraftRef = useRef(folderNode.content);
+  const latestFolderRef = useRef(folderNode);
+  const latestOnUpdateRef = useRef(onUpdateFolder);
+  latestFolderRef.current = folderNode;
+  latestOnUpdateRef.current = onUpdateFolder;
+
+  const prevFolderIdRef = useRef(folderNode.id);
+
+  useEffect(() => {
+    if (prevFolderIdRef.current !== folderNode.id) {
+      prevFolderIdRef.current = folderNode.id;
+      if (descriptionTimerRef.current) {
+        window.clearTimeout(descriptionTimerRef.current);
+        descriptionTimerRef.current = null;
+      }
+      dirtyDraftRef.current = false;
+      latestDraftRef.current = folderNode.content;
+      setDescriptionDraft(folderNode.content);
+      return;
+    }
+    if (!dirtyDraftRef.current) {
+      latestDraftRef.current = folderNode.content;
+      setDescriptionDraft(folderNode.content);
+    }
+  }, [folderNode.id, folderNode.content]);
+
+  const flushDescriptionDraft = useCallback(() => {
+    if (!dirtyDraftRef.current) return;
+    if (descriptionTimerRef.current) {
+      window.clearTimeout(descriptionTimerRef.current);
+      descriptionTimerRef.current = null;
+    }
+    dirtyDraftRef.current = false;
+    const commit =
+      latestOnUpdateRef.current ??
+      ((updated: Node) => updateNodeAction(updated, isAuthenticated));
+    commit({ ...latestFolderRef.current, content: latestDraftRef.current });
+  }, [isAuthenticated]);
+
+  useEffect(() => () => flushDescriptionDraft(), [flushDescriptionDraft]);
+
+  const handleDescriptionChange = useCallback(
+    (value: string) => {
+      setDescriptionDraft(value);
+      latestDraftRef.current = value;
+      dirtyDraftRef.current = true;
+      if (descriptionTimerRef.current) {
+        window.clearTimeout(descriptionTimerRef.current);
+      }
+      descriptionTimerRef.current = window.setTimeout(() => {
+        flushDescriptionDraft();
+      }, 300);
+    },
+    [flushDescriptionDraft],
+  );
 
   const [selectedForPublishIds, setSelectedForPublishIds] = useState<string[] | undefined>(
     undefined,
@@ -58,9 +120,11 @@ export function useGraphFolderOverviewController(folderNode: Node) {
     let isMounted = true;
     const fetchStatuses = async () => {
       const results: Record<string, { status: string; slug: string }> = {};
+      const notesPort = await resolveDomainPort("notes");
+      if (!notesPort) return;
       for (const item of childNodes) {
         try {
-          const rec = await NoteService.findNoteInVault(currentVaultId, item.id, item.name);
+          const rec = await notesPort.findNoteInVault(currentVaultId, item.id, item.name);
           if (rec) {
             results[item.id] = { status: rec.status, slug: rec.slug };
           }
@@ -134,24 +198,29 @@ export function useGraphFolderOverviewController(folderNode: Node) {
 
   const handlePublishSingleItem = (item: Node) => {
     if (!currentVaultId) return;
-    NoteService.publishOrUpdateNote({
-      vaultId: currentVaultId,
-      nodeId: item.id,
-      title: item.name,
-      content: item.content || "",
-      status: "published",
-      frontmatter: {
-        type: "file",
-        parentId: item.parentId,
-        depth: item.depth,
-        local_node_id: item.id,
-      },
-    }).then(() => {
-      toast.success(`"${item.name}" berhasil dipublikasikan!`);
-      setPublishedMap((prev) => ({
-        ...prev,
-        [item.id]: { status: "published", slug: item.name },
-      }));
+    void resolveDomainPort("notes").then((notesPort) => {
+      if (!notesPort) return;
+      return notesPort
+        .publishOrUpdateNote({
+          vaultId: currentVaultId,
+          nodeId: item.id,
+          title: item.name,
+          content: item.content || "",
+          status: "published",
+          frontmatter: {
+            type: "file",
+            parentId: item.parentId,
+            depth: item.depth,
+            local_node_id: item.id,
+          },
+        })
+        .then(() => {
+          toast.success(`"${item.name}" berhasil dipublikasikan!`);
+          setPublishedMap((prev) => ({
+            ...prev,
+            [item.id]: { status: "published", slug: item.name },
+          }));
+        });
     });
   };
 
@@ -161,8 +230,16 @@ export function useGraphFolderOverviewController(folderNode: Node) {
   };
 
   const handleOpenInGraph = (item: Node) => {
-    useNodeStore.getState().setSelectedNode(item as any);
+    useNodeStore.getState().setSelectedNode(item);
     openGraphCanvas("graph");
+  };
+
+  const handleCreateChild = async (type: "file" | "folder") => {
+    useNodeStore.getState().setSelectedNode(folderNode);
+    const created = await addNodeAction(type, isAuthenticated);
+    if (created.type === "file") {
+      openFile(created.id, created.name, "tab");
+    }
   };
 
   const closeBulkModal = () => {
@@ -171,6 +248,10 @@ export function useGraphFolderOverviewController(folderNode: Node) {
   };
 
   return {
+    descriptionDraft,
+    handleDescriptionChange,
+    flushDescriptionDraft,
+    handleCreateChild,
     nodes,
     openFile,
     currentVaultId,

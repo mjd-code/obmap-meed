@@ -6,6 +6,7 @@ import { z } from "zod";
 import { toast } from "sonner";
 import { useAuth } from "@/domains/auth/shared/hooks/useAuth";
 import { ProfileService } from "@/domains/settings/shared/api/ProfileService";
+import { supabase } from "@/global/api/supabaseClient";
 
 export const profileSchema = z.object({
   username: z
@@ -20,6 +21,14 @@ export const profileSchema = z.object({
     .or(z.literal("")),
   display_name: z.string().min(2, "Nama minimal 2 karakter").max(100).optional(),
   bio: z.string().max(500, "Bio maksimal 500 karakter").optional(),
+  headline: z.string().max(140, "Headline maksimal 140 karakter").optional().or(z.literal("")),
+  affiliation: z.string().max(140, "Afiliasi maksimal 140 karakter").optional().or(z.literal("")),
+  orcid_id: z
+    .string()
+    .trim()
+    .regex(/^\d{4}-\d{4}-\d{4}-\d{3}[\dX]$/, "Gunakan format ORCID valid (0000-0000-0000-0000 atau akhiran X)")
+    .optional()
+    .or(z.literal("")),
   is_public: z.boolean(),
 });
 
@@ -49,20 +58,9 @@ export type UsernameAvailabilityStatus =
  */
 export function useSettingsAccountController(initialTab = "profile") {
   const navigate = useNavigate();
-  const {
-    user,
-    profile,
-    loading,
-    signOut,
-    updatePassword,
-    updateProfile,
-    deleteAccount,
-    refreshProfile,
-  } = useAuth();
+  const { user, profile, loading, signOut, updatePassword, updateProfile, deleteAccount, refreshProfile } = useAuth();
 
-  const [activeTab, setActiveTab] = useState<string>(
-    initialTab === "security" ? "security" : "profile",
-  );
+  const [activeTab, setActiveTab] = useState<string>(initialTab === "security" ? "security" : "profile");
   useEffect(() => {
     setActiveTab(initialTab === "security" ? "security" : "profile");
   }, [initialTab]);
@@ -70,13 +68,11 @@ export function useSettingsAccountController(initialTab = "profile") {
 
   // State Modal Keamanan
   const [isPasswordModalOpen, setIsPasswordModalOpen] = useState(false);
-  const [isApiKeyModalOpen, setIsApiKeyModalOpen] = useState(false);
   const [isUpdatingPassword, setIsUpdatingPassword] = useState(false);
   const [isDeletingAccount, setIsDeletingAccount] = useState(false);
 
   // State Validasi Ketersediaan Username
-  const [usernameStatus, setUsernameStatus] =
-    useState<UsernameAvailabilityStatus>("idle");
+  const [usernameStatus, setUsernameStatus] = useState<UsernameAvailabilityStatus>("idle");
   const [usernameMessage, setUsernameMessage] = useState<string | null>(null);
 
   const profileForm = useForm<ProfileFormData>({
@@ -85,6 +81,9 @@ export function useSettingsAccountController(initialTab = "profile") {
       username: profile?.username || "",
       display_name: profile?.display_name || "",
       bio: profile?.bio || "",
+      headline: profile?.headline || "",
+      affiliation: profile?.affiliation || "",
+      orcid_id: profile?.orcid_id || "",
       is_public: profile?.is_public ?? true,
     },
   });
@@ -105,6 +104,9 @@ export function useSettingsAccountController(initialTab = "profile") {
         username: profile.username || "",
         display_name: profile.display_name || "",
         bio: profile.bio || "",
+        headline: profile.headline || "",
+        affiliation: profile.affiliation || "",
+        orcid_id: profile.orcid_id || "",
         is_public: profile.is_public ?? true,
       });
     }
@@ -179,11 +181,14 @@ export function useSettingsAccountController(initialTab = "profile") {
           );
         }
 
-        // Update kolom display_name, bio, dan paksa is_public: true jika username ada
+        // Update kolom profil, identitas akademik, dan preferensi visibilitas publik user
         const { error } = await updateProfile({
           display_name: data.display_name,
           bio: data.bio,
-          is_public: Boolean(cleanUsername) ? true : Boolean(data.is_public),
+          headline: data.headline?.trim() || null,
+          affiliation: data.affiliation?.trim() || null,
+          orcid_id: data.orcid_id?.trim() || null,
+          is_public: Boolean(data.is_public),
         });
 
         if (error) throw error;
@@ -203,11 +208,21 @@ export function useSettingsAccountController(initialTab = "profile") {
     [profile?.username, refreshProfile, updateProfile, user],
   );
 
-  // Handler Ganti Password
+  // Handler Ganti Password (wajib verifikasi kata sandi saat ini)
   const handlePasswordSubmit = useCallback(
     async (data: PasswordFormData) => {
       setIsUpdatingPassword(true);
       try {
+        if (user?.email) {
+          const { error: verifyErr } = await supabase.auth.signInWithPassword({
+            email: user.email,
+            password: data.currentPassword,
+          });
+          if (verifyErr) {
+            toast.error("Kata sandi saat ini tidak sesuai");
+            return;
+          }
+        }
         const { error } = await updatePassword(data.newPassword);
         if (error) {
           toast.error(`Gagal memperbarui kata sandi: ${error.message}`);
@@ -222,7 +237,7 @@ export function useSettingsAccountController(initialTab = "profile") {
         setIsUpdatingPassword(false);
       }
     },
-    [passwordForm, updatePassword],
+    [passwordForm, updatePassword, user?.email],
   );
 
   // Handler Hapus Akun
@@ -278,8 +293,6 @@ export function useSettingsAccountController(initialTab = "profile") {
     isSavingProfile,
     isPasswordModalOpen,
     setIsPasswordModalOpen,
-    isApiKeyModalOpen,
-    setIsApiKeyModalOpen,
     isUpdatingPassword,
     isDeletingAccount,
     usernameStatus,

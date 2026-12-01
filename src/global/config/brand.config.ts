@@ -1,6 +1,6 @@
 /**
- * Single Source of Truth for product brand identity & dynamic/white-label overrides (ADR-0013).
- * Decouples UI/SEO/PWA branding from brand-agnostic technical storage (`vk-*`).
+ * Single Source of Truth for Sidra product brand identity & dynamic/white-label overrides (ADR-0013).
+ * Uses canonical `Sidra` / `.sidra` / `sidra` / `@sidra/sdk` technical defaults.
  */
 
 import { create } from 'zustand';
@@ -42,12 +42,12 @@ export const DEFAULT_BRAND_MANIFEST: BrandManifest = {
   canonicalOrigin: 'https://sidra.app',
   sdkPackageName: '@sidra/sdk',
   inviteCodePrefix: 'SIDRA',
-  vaultConfigDir: '.vk',
-  legacyVaultConfigDir: '.obmap',
-  storagePrefix: 'vk',
-  themeColor: '#7c3aed',
+  vaultConfigDir: '.sidra',
+  legacyVaultConfigDir: '.sidra',
+  storagePrefix: 'sidra',
+  themeColor: '#438D68',
   assets: {
-    logoSvg: '/safari-pinned-tab.svg',
+    logoSvg: '/logo.svg',
     faviconIco: '/favicon.ico',
     appleTouchIcon: '/apple-touch-icon.png',
     ogImage: '/og-image.png',

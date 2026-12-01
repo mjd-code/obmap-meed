@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef } from 'react';
 import type { GraphConfigState } from '@/domains/graph/shared/stores/useGraphStore';
-import type { LayoutMode, RenderNode } from '@/domains/graph/shared/utils/graph.types';
+import type { LayoutDecoration, LayoutMode, RenderNode } from '@/domains/graph/shared/utils/graph.types';
 import type { GraphTheme } from '@/domains/graph/shared/utils/theme';
 import { drawCosmicAtmosphere } from '@/domains/graph/shared/utils/cosmicAtmosphere';
 import { drawDecorations } from '@/domains/graph/shared/utils/drawDecorations';
@@ -14,9 +14,11 @@ const dashFor = (style: string | undefined, width: number): number[] => {
 };
 
 export interface UseCanvasAtmosphereOptions {
-  graphConfig: GraphConfigState;
+  graphConfig: GraphConfigState & {
+    atmosphere?: { cosmicParticles?: number; cosmicSpeed?: number };
+  };
   layoutMode: LayoutMode;
-  decorations: unknown[];
+  decorations: LayoutDecoration[];
   theme: GraphTheme;
   projection: {
     byId: Map<string, RenderNode>;
@@ -24,6 +26,7 @@ export interface UseCanvasAtmosphereOptions {
   zoomOutRendering: string;
   size: { width: number; height: number };
   zoomRef: React.MutableRefObject<number>;
+  isDenseGraph?: boolean;
 }
 
 export function useCanvasAtmosphere({
@@ -35,17 +38,23 @@ export function useCanvasAtmosphere({
   zoomOutRendering,
   size,
   zoomRef,
+  isDenseGraph = false,
 }: UseCanvasAtmosphereOptions) {
   const particleProgress = useRef(0);
   const particleStartedAt = useRef(performance.now());
   const glowPhase = useRef(0);
   const glowStartedAt = useRef(performance.now());
 
+  const atmosphereConfig = graphConfig.atmosphere;
   const particlesActive = graphConfig.links.showParticles && graphConfig.links.particles > 0;
   const glowAnimated =
     graphConfig.nodes.glow && graphConfig.nodes.glowSpeed > 0 && !prefersReducedMotion();
-  const cosmicActive = ((graphConfig as any).atmosphere?.cosmicParticles ?? 35) > 0;
-  const autoPauseRedraw = !particlesActive && !glowAnimated && !cosmicActive;
+  const cosmicActive = (atmosphereConfig?.cosmicParticles ?? 35) > 0;
+  // Dense canvases auto-pause idle redraws so continuous 60fps ambient animation
+  // never starves the main thread or background tab mounts.
+  const autoPauseRedraw = isDenseGraph
+    ? !particlesActive
+    : !particlesActive && !glowAnimated && !cosmicActive;
 
   useEffect(() => {
     glowStartedAt.current = performance.now();
@@ -57,14 +66,14 @@ export function useCanvasAtmosphere({
       zoomRef.current = globalScale;
 
       // 1. Living Canvas Atmosphere (Cosmic Dust & Nebula Grid)
-      const atmosphere = (graphConfig as any).atmosphere ?? { cosmicParticles: 35, cosmicSpeed: 1 };
+      const atmosphere = atmosphereConfig ?? { cosmicParticles: 35, cosmicSpeed: 1 };
       const canvasW = ctx.canvas?.width || size.width;
       const canvasH = ctx.canvas?.height || size.height;
-      if (atmosphere.cosmicParticles > 0 && canvasW > 0 && canvasH > 0) {
+      if ((atmosphere.cosmicParticles ?? 35) > 0 && canvasW > 0 && canvasH > 0) {
         ctx.save();
         ctx.setTransform(1, 0, 0, 1, 0, 0);
         drawCosmicAtmosphere(ctx, canvasW, canvasH, performance.now() / 1000, {
-          intensity: atmosphere.cosmicParticles,
+          intensity: atmosphere.cosmicParticles ?? 35,
           speed: atmosphere.cosmicSpeed ?? 1.0,
         });
         ctx.restore();
@@ -85,7 +94,7 @@ export function useCanvasAtmosphere({
       const levels = graphConfig.hierarchy;
       drawDecorations(
         ctx,
-        decorations as any,
+        decorations,
         theme,
         globalScale,
         {
@@ -123,7 +132,7 @@ export function useCanvasAtmosphere({
       graphConfig.hierarchy,
       projection,
       zoomOutRendering,
-      (graphConfig as any).atmosphere,
+      atmosphereConfig,
       size.width,
       size.height,
       zoomRef,

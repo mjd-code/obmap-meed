@@ -43,7 +43,7 @@ export function GraphCanvasUtilityDock({
   return (
     <div
       className={cn(
-        "pointer-events-auto absolute bottom-3 right-3 z-30 rounded-lg border border-border/70 bg-card/90 p-1 shadow-lg shadow-black/15 backdrop-blur-md sm:bottom-4 sm:right-4",
+        "pointer-events-auto absolute bottom-10 right-3 z-30 rounded-lg border border-border/70 bg-card/90 p-1 shadow-lg shadow-black/15 backdrop-blur-md sm:bottom-11 sm:right-4",
         isVertical ? "flex flex-col items-center gap-1" : "flex items-center gap-1",
         className,
       )}
@@ -77,7 +77,7 @@ export function GraphCanvasUtilityDock({
             className="w-56 p-2 rounded-lg border-border/80 bg-popover/95 backdrop-blur-md shadow-xl"
           >
             <div className="border-b border-border/40 pb-1.5 px-1 mb-1">
-              <p className="vk-text-xs font-semibold">Hierarchy Depths</p>
+              <p className="sidra-text-xs font-semibold">Hierarchy Depths</p>
             </div>
             <GraphLevelLegend depths={depths} hierarchy={hierarchy} />
           </PopoverContent>

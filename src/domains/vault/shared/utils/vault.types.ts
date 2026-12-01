@@ -10,7 +10,8 @@
  */
 
 import type { GraphService } from '@/domains/graph/shared/api/GraphService';
-import type { VaultHistory } from '@/domains/vault/shared/api/VaultHistory';
+import type { GraphNode, GraphLink } from '@/domains/graph/shared/api/RelationshipMapper';
+import type { VaultHistory, HistoryState } from '@/domains/vault/shared/api/VaultHistory';
 import type { FileSystemService } from '@/domains/vault/shared/api/FileSystemService';
 
 export interface Vault {
@@ -31,8 +32,8 @@ export interface Vault {
   lastModified: number;
   graphConfig?: VaultGraphConfig | null;
   backupConfig?: BackupConfig | null;
-  settings?: Record<string, any>;
-  workspaceLayout?: any;
+  settings?: Record<string, unknown>;
+  workspaceLayout?: unknown;
 }
 
 export type VaultLocation = 'folder' | 'cloud';
@@ -49,22 +50,39 @@ export interface VaultMetadata {
   cloudId?: string; // UUID from Supabase when synced to cloud
 }
 
+export type LegacyVaultMetadataFields = {
+  storageStrategy?: LegacyStorageStrategy;
+  type?: string;
+  location?: VaultLocation;
+};
+
 export interface BackupConfig {
   timeIntervalMinutes: number;
   changeThreshold: number;
   maxSnapshots: number;
 }
 
-export interface VaultGraphConfig {
-  nodes?: any;
-  links?: any;
-  topology?: any;
-  forces?: any;
-  schema?: any;
-  [key: string]: any;
+export interface BackupSnapshot {
+  id: string;
+  vaultId: string;
+  timestamp: number;
+  nodes: GraphNode[];
+  links: GraphLink[];
+  nodeCount: number;
+  linkCount: number;
+  description: string;
 }
 
-/** Vault identity inside the derived `.vault-config.json` export. */
+export interface VaultGraphConfig {
+  nodes?: unknown;
+  links?: unknown;
+  topology?: unknown;
+  forces?: unknown;
+  schema?: unknown;
+  [key: string]: unknown;
+}
+
+/** Vault identity snapshot inside `.sidra/` bundle metadata. */
 export interface VaultConfigIdentity {
   id: string;
   name: string;
@@ -76,26 +94,26 @@ export interface VaultConfigIdentity {
 /** Derived, read-never config snapshot for one vault. */
 export interface VaultConfigSnapshot {
   vault: VaultConfigIdentity;
-  settings: Record<string, any>;
+  settings: Record<string, unknown>;
   graph: VaultGraphConfig | null;
-  workspace: any | null;
+  workspace: unknown | null;
   backup?: BackupConfig | null;
 }
 
 export interface VaultData {
-  metadata: VaultMetadata;
+  metadata: VaultMetadata & LegacyVaultMetadataFields;
   graphData: {
-    nodes: any[];
-    links: any[];
+    nodes: GraphNode[];
+    links: GraphLink[];
   };
   history: {
-    past: any[];
-    future: any[];
+    past: HistoryState[];
+    future: HistoryState[];
   };
   graphConfig?: VaultGraphConfig;
   backupConfig?: BackupConfig;
-  settings?: Record<string, any>;
-  workspaceLayout?: any;
+  settings?: Record<string, unknown>;
+  workspaceLayout?: unknown;
 }
 
 export const VAULT_LOCATION_LABELS: Record<VaultLocation, string> = {

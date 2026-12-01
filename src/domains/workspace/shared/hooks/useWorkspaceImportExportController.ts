@@ -7,6 +7,10 @@ import {
   type GraphNode,
   type DuplicateStrategy,
 } from "@/domains/vault/shared/api/ImportExportService";
+import { getVaultManager } from "@/domains/vault/shared/api/VaultManagerSingleton";
+import { useVaultStore } from "@/global/stores";
+import { unifiedConfigEngine } from "@/domains/settings/shared/api/UnifiedConfigEngine";
+import { workspaceStateService } from "@/domains/workspace/shared/api/WorkspaceStateService";
 
 export interface ImportExportNode {
   id: string;
@@ -16,7 +20,7 @@ export interface ImportExportNode {
   parentId: string | null;
   depth: number;
   tags: string[];
-  mediaType?: "image" | "audio" | "video" | "pdf";
+  mediaType?: "image" | "audio" | "video" | "pdf" | "epub";
   mimeType?: string;
   dataUrl?: string;
   wikilinks?: string[];
@@ -39,6 +43,7 @@ export function useWorkspaceImportExportController({
   nodes,
   onImportComplete,
 }: Pick<ImportExportPanelProps, "nodes" | "onImportComplete">) {
+  const currentVaultId = useVaultStore((s) => s.currentVaultId);
   const [isImporting, setIsImporting] = useState(false);
   const [importProgress, setImportProgress] = useState(0);
   const [lastResult, setLastResult] = useState<ImportResult | null>(null);
@@ -67,11 +72,31 @@ export function useWorkspaceImportExportController({
 
       try {
         setImportProgress(30);
+        const vault = currentVaultId ? getVaultManager().getVault(currentVaultId) : null;
         const result = await importExportService.importFiles(
           files,
           nodesRef.current as GraphNode[],
           duplicateStrategy,
+          {
+            vaultId: currentVaultId ?? undefined,
+            directoryHandle: vault?.directoryHandle,
+          },
         );
+        if (currentVaultId && result.sidraBundleRestored) {
+          if (result.sidraBundleRestored.hasConfig) {
+            await unifiedConfigEngine.hydrateVault(
+              currentVaultId,
+              vault?.name ?? "Sidra Vault",
+              vault?.directoryHandle,
+            );
+          }
+          if (result.sidraBundleRestored.hasWorkspaceState) {
+            await workspaceStateService.hydrateVault(
+              currentVaultId,
+              vault?.directoryHandle,
+            );
+          }
+        }
         setImportProgress(100);
         setLastResult(result);
 
@@ -110,7 +135,7 @@ export function useWorkspaceImportExportController({
         if (mediaInputRef.current) mediaInputRef.current.value = "";
       }
     },
-    [duplicateStrategy, onImportComplete],
+    [currentVaultId, duplicateStrategy, onImportComplete],
   );
 
   const handleExport = useCallback(
@@ -118,6 +143,8 @@ export function useWorkspaceImportExportController({
       const options: ExportOptions = {
         type,
         includeMedia,
+        vaultId: type === "vault" ? (currentVaultId ?? undefined) : undefined,
+        includeSidraBundle: type === "vault",
         nodeIds:
           type === "folder" || type === "files"
             ? Array.from(selectedExportNodes)
@@ -155,7 +182,7 @@ export function useWorkspaceImportExportController({
         );
       }
     },
-    [includeMedia, nodes, selectedExportNodes],
+    [currentVaultId, includeMedia, nodes, selectedExportNodes],
   );
 
   const toggleNodeSelection = useCallback((nodeId: string) => {
@@ -169,6 +196,13 @@ export function useWorkspaceImportExportController({
       return next;
     });
   }, []);
+
+  const handleClippedNodeImport = useCallback(
+    (clippedNode: ImportExportNode) => {
+      onImportComplete([clippedNode], []);
+    },
+    [onImportComplete],
+  );
 
   const folders = useMemo(
     () => nodes.filter((n) => n.type === "folder"),
@@ -199,6 +233,7 @@ export function useWorkspaceImportExportController({
     files,
     media,
     handleFileImport,
+    handleClippedNodeImport,
     handleExport,
     toggleNodeSelection,
   };

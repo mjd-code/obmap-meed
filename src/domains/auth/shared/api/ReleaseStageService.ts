@@ -1,17 +1,17 @@
 import { supabase } from "@/global/api/supabaseClient";
+import { isMissingColumnOrSchemaError } from "@/global/api/supabaseSchemaFallback";
 import type { Json } from "@/global/api/supabaseTypes";
 import type { PartnerInvitationRecord } from "@/types/admin";
 import type { AccountLifecycleStatus, ReleaseStage } from "@/types/collaboration";
 import { getBrandConfig } from "@/global/config/brand.config";
 import {
-  LEGACY_OBMAP_KEYS,
-  VK_STORAGE_KEYS,
+  SIDRA_STORAGE_KEYS,
   readMigratedLocalStorageItem,
   removeBothLocalStorageKeys,
 } from "@/global/utils/storageKeyMigrator";
 
 const STAGE_CACHE_TTL_MS = 60_000;
-const LOCAL_STAGE_OVERRIDE_KEY = VK_STORAGE_KEYS.LS_RELEASE_STAGE_OVERRIDE;
+const LOCAL_STAGE_OVERRIDE_KEY = SIDRA_STORAGE_KEYS.LS_RELEASE_STAGE_OVERRIDE;
 
 export interface StageGateResult {
   allowed: boolean;
@@ -60,7 +60,7 @@ export class ReleaseStageService {
 
   /**
    * Pure deterministic Layer-1 workspace gate evaluator (ADR-0009).
-   * Blocks `pending_approval` and `suspended` accounts from `/app` and `/vaults`
+   * Blocks `pending_approval` and `suspended` accounts from `/editor` and `/profile`
    * unless the actor holds global `superadmin`.
    */
   static canAccessWorkspaceByStage(params: {
@@ -98,10 +98,7 @@ export class ReleaseStageService {
   /** Reads active release stage from `platform_settings` with local override & safe default. */
   static async getActiveStage(): Promise<ReleaseStage> {
     if (typeof localStorage !== "undefined") {
-      const localOverride = readMigratedLocalStorageItem(
-        LOCAL_STAGE_OVERRIDE_KEY,
-        LEGACY_OBMAP_KEYS.LS_RELEASE_STAGE_OVERRIDE,
-      );
+      const localOverride = readMigratedLocalStorageItem(LOCAL_STAGE_OVERRIDE_KEY);
       if (isValidReleaseStage(localOverride)) {
         return localOverride;
       }
@@ -121,6 +118,9 @@ export class ReleaseStageService {
       if (!error && data && isValidReleaseStage(data.value)) {
         cachedStage = { value: data.value, fetchedAt: Date.now() };
         return data.value;
+      }
+      if (error && isMissingColumnOrSchemaError(error)) {
+        cachedStage = { value: "stage_1_partner", fetchedAt: Date.now() };
       }
     } catch {
       // Offline/local dev fallback below
@@ -152,10 +152,7 @@ export class ReleaseStageService {
 
     cachedStage = { value: stage, fetchedAt: Date.now() };
     if (typeof localStorage !== "undefined") {
-      removeBothLocalStorageKeys(
-        LOCAL_STAGE_OVERRIDE_KEY,
-        LEGACY_OBMAP_KEYS.LS_RELEASE_STAGE_OVERRIDE,
-      );
+      removeBothLocalStorageKeys(LOCAL_STAGE_OVERRIDE_KEY);
     }
 
     await supabase.from("audit_logs").insert({

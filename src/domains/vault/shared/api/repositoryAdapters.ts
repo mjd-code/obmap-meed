@@ -6,6 +6,7 @@
  * user's account.
  */
 
+import type { GraphLink, GraphNode } from "@/domains/graph/shared/api/RelationshipMapper";
 import type {
   VaultCapabilities,
   VaultRecord,
@@ -113,7 +114,10 @@ export class IndexedDbVaultRepository implements VaultRepository {
         nodeCount: record.nodes.length,
         linkCount: record.links.length,
       },
-      graphData: { nodes: record.nodes as any[], links: record.links as any[] },
+      graphData: {
+        nodes: record.nodes as GraphNode[],
+        links: record.links as GraphLink[],
+      },
       history: existing?.history ?? { past: [], future: [] },
       graphConfig: existing?.graphConfig,
       backupConfig: existing?.backupConfig,
@@ -222,7 +226,7 @@ export class CloudVaultRepository implements VaultRepository {
     const { error } = await cloudVaultService.createVault(
       record.name,
       undefined,
-      { nodes: record.nodes as any[], links: record.links as any[] },
+      { nodes: record.nodes, links: record.links },
       record.id,
     );
     if (error) throw error;

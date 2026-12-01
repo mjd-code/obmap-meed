@@ -18,6 +18,8 @@ import {
   mergeHierarchyColorConfig,
   type HierarchyColorConfig,
 } from '@/domains/graph/shared/utils/hierarchyColors';
+import { unifiedConfigEngine } from '@/domains/settings/shared/api/UnifiedConfigEngine';
+import { globalGraphInteractionStore } from '@/domains/graph/shared/stores/useGraphInteractionStore';
 
 export type { HierarchyColorConfig };
 
@@ -96,6 +98,7 @@ export interface TopologyConfig {
   showHierarchy: boolean;
   showBacklinks: boolean;
   showTags: boolean;
+  hideOrphanNodes?: boolean;
   tagThreshold: number;
   styles: {
     hierarchy: LinkStyle;
@@ -170,12 +173,12 @@ export const defaultNodeConfig: NodeConfig = {
   labelField: 'name',
   showLabels: true,
   labelSize: 12,
-  labelColor: 'hsl(0, 0%, 100%)',
+  labelColor: '',
   labelFontStyle: 'normal',
   labelBox: true,
   labelPosition: 'auto',
   labelBackground: true,
-  labelBackgroundColor: 'hsl(0, 0%, 0%)',
+  labelBackgroundColor: '',
 };
 
 export const defaultLinkConfig: LinkConfig = {
@@ -201,6 +204,7 @@ export const defaultTopologyConfig: TopologyConfig = {
   showHierarchy: true,
   showBacklinks: true,
   showTags: true,
+  hideOrphanNodes: false,
   tagThreshold: 1,
   styles: {
     hierarchy: {
@@ -243,7 +247,7 @@ export const defaultForceConfig: ForceConfig = {
   cooldownTime: 15000,
 };
 
-export const GRAPH_CONFIG_VERSION = 2;
+export const GRAPH_CONFIG_VERSION = 3;
 
 export const defaultGraphConfig: GraphConfigState = {
   version: GRAPH_CONFIG_VERSION,
@@ -261,10 +265,26 @@ export const defaultGraphConfig: GraphConfigState = {
  */
 export function mergeGraphConfig(partial?: Partial<GraphConfigState> | null): GraphConfigState {
   const p = (partial ?? {}) as Partial<GraphConfigState>;
+  const rawNodes = { ...defaultNodeConfig, ...(p.nodes ?? {}) };
+  const isLegacyUnsetLabelColors =
+    (p.version ?? 0) < 3 &&
+    rawNodes.labelColor === 'hsl(0, 0%, 100%)' &&
+    rawNodes.labelBackgroundColor === 'hsl(0, 0%, 0%)';
+  if (isLegacyUnsetLabelColors) {
+    rawNodes.labelColor = '';
+    rawNodes.labelBackgroundColor = '';
+  } else {
+    if ((p.version ?? 0) < 3 && rawNodes.labelColor === 'hsl(0, 0%, 100%)') {
+      rawNodes.labelColor = '';
+    }
+    if ((p.version ?? 0) < 3 && rawNodes.labelBackgroundColor === 'hsl(0, 0%, 0%)') {
+      rawNodes.labelBackgroundColor = '';
+    }
+  }
   return {
     version: GRAPH_CONFIG_VERSION,
     atmosphere: mergeAtmosphereConfig(p.atmosphere),
-    nodes: { ...defaultNodeConfig, ...(p.nodes ?? {}) },
+    nodes: rawNodes,
     links: { ...defaultLinkConfig, ...(p.links ?? {}) },
     forces: { ...defaultForceConfig, ...(p.forces ?? {}) },
     hierarchy: mergeHierarchyColorConfig(p.hierarchy),
@@ -583,3 +603,50 @@ export const useGraphStore = create<GraphState>()(
     { name: 'GraphStore' }
   )
 );
+
+let lastProjectedGraphModeSignature: string | null = null;
+
+unifiedConfigEngine.registerGraphBridge((payload) => {
+  const current = useGraphStore.getState().config;
+  const needsConfigUpdate =
+    current.links.branchLineStyle !== payload.branchLineStyle ||
+    current.links.curvature !== payload.curvature ||
+    Boolean(current.topology.hideOrphanNodes) !== payload.hideOrphanNodes ||
+    current.forces.chargeStrength !== payload.forces.chargeStrength ||
+    current.forces.linkDistance !== payload.forces.linkDistance ||
+    current.forces.velocityDecay !== payload.forces.velocityDecay ||
+    current.forces.alphaDecay !== payload.forces.alphaDecay;
+
+  if (needsConfigUpdate) {
+    useGraphStore.getState().setConfig({
+      ...current,
+      links: {
+        ...current.links,
+        branchLineStyle: payload.branchLineStyle,
+        curvature: payload.curvature,
+      },
+      topology: {
+        ...current.topology,
+        hideOrphanNodes: payload.hideOrphanNodes,
+      },
+      forces: {
+        ...current.forces,
+        chargeStrength: payload.forces.chargeStrength,
+        linkDistance: payload.forces.linkDistance,
+        velocityDecay: payload.forces.velocityDecay,
+        alphaDecay: payload.forces.alphaDecay,
+      },
+    });
+  }
+
+  const currentLayoutMode = globalGraphInteractionStore.getState().layoutMode;
+  if (
+    lastProjectedGraphModeSignature !== payload.modeSignature ||
+    (currentLayoutMode === 'free-force' && payload.layoutMode !== 'free-force')
+  ) {
+    lastProjectedGraphModeSignature = payload.modeSignature;
+    if (currentLayoutMode !== payload.layoutMode) {
+      globalGraphInteractionStore.getState().setLayoutMode(payload.layoutMode);
+    }
+  }
+});

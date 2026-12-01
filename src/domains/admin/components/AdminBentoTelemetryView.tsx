@@ -99,7 +99,7 @@ export const BentoTelemetryView: React.FC<Props> = ({ nodes }) => {
                   <div className="space-y-1">
                     <div className="text-sm font-semibold flex items-center gap-2">
                       {node.name}
-                      <Badge variant="outline" className="vk-text-2xs">
+                      <Badge variant="outline" className="sidra-text-2xs">
                         {node.category}
                       </Badge>
                     </div>

@@ -3,13 +3,14 @@ import type { Node } from "@/domains/graph/shared/utils/graph.types";
 import { BulkPublishModal } from "@/domains/collaboration/components/CollabBulkPublishModal";
 import { Button } from "@/global/ui/button";
 import { Input } from "@/global/ui/input";
-import { Textarea } from "@/global/ui/textarea";
 import { Badge } from "@/global/ui/badge";
 import { Checkbox } from "@/global/ui/checkbox";
-import { Folder, FileText, Image, Globe, Search, CheckCircle, Check, X, Layers } from "lucide-react";
+import { Folder, FileText, Image, CheckCircle, Check, X } from "lucide-react";
 import { cn } from "@/global/utils";
 import { useGraphFolderOverviewController } from "@/domains/graph/shared/hooks/useGraphFolderOverviewController";
 import { GraphFolderItemActionsMenu } from "@/domains/graph/components/GraphFolderItemActionsMenu";
+import { GraphFolderEmptyState } from "@/domains/graph/components/GraphFolderEmptyState";
+import { GraphFolderStatsHeader } from "@/domains/graph/components/GraphFolderStatsHeader";
 
 interface FolderOverviewEditorProps {
   folderNode: Node;
@@ -21,7 +22,15 @@ export const FolderOverviewEditor: React.FC<FolderOverviewEditorProps> = ({
   folderNode,
   onUpdateFolder,
 }) => {
-  const ctrl = useGraphFolderOverviewController(folderNode);
+  const ctrl = useGraphFolderOverviewController(folderNode, onUpdateFolder);
+
+  const renderEmptyState = () => (
+    <GraphFolderEmptyState
+      searchQuery={ctrl.searchQuery}
+      onCreateFile={() => ctrl.handleCreateChild("file")}
+      onCreateFolder={() => ctrl.handleCreateChild("folder")}
+    />
+  );
 
   const renderItemActions = (item: Node) => (
     <GraphFolderItemActionsMenu
@@ -38,11 +47,11 @@ export const FolderOverviewEditor: React.FC<FolderOverviewEditorProps> = ({
 
   const renderStatusBadge = (itemId: string) =>
     ctrl.publishedMap[itemId]?.status === "published" ? (
-      <Badge className="bg-success/15 text-success border border-success/30 vk-text-2xs px-1.5 py-0 gap-1 h-4">
+      <Badge className="bg-success/15 text-success border border-success/30 sidra-text-2xs px-1.5 py-0 gap-1 h-4">
         <CheckCircle className="w-2.5 h-2.5" /> Terbit
       </Badge>
     ) : (
-      <Badge variant="outline" className="vk-text-2xs px-1.5 py-0 text-muted-foreground h-4">Draf</Badge>
+      <Badge variant="outline" className="sidra-text-2xs px-1.5 py-0 text-muted-foreground h-4">Draf</Badge>
     );
 
   const renderNodeTitle = (item: Node) => {
@@ -86,88 +95,20 @@ export const FolderOverviewEditor: React.FC<FolderOverviewEditorProps> = ({
 
   return (
     <div className="w-full max-w-full min-w-0 flex flex-col gap-4 sm:gap-5 py-1 overflow-x-hidden">
-      {/* Header Statistik & Deskripsi Folder */}
-      <div className="w-full max-w-full min-w-0 rounded-lg border border-border/40 bg-muted/15 p-3 sm:p-3.5 space-y-2 sm:space-y-2.5 overflow-hidden">
-        <div className="flex flex-wrap items-center gap-1.5 sm:gap-2 vk-text-xs sm:text-xs">
-          <Badge variant="outline" className="gap-1.5 font-medium bg-background/50 px-2.5 py-0.5">
-            <Layers className="w-3.5 h-3.5 text-primary" />
-            Total: {ctrl.stats.total} item
-          </Badge>
-          <Badge variant="outline" className="gap-1.5 font-medium bg-background/50 px-2.5 py-0.5">
-            <FileText className="w-3.5 h-3.5 text-info" />
-            {ctrl.stats.notes} Catatan
-          </Badge>
-          <Badge variant="outline" className="gap-1.5 font-medium bg-background/50 px-2.5 py-0.5">
-            <Folder className="w-3.5 h-3.5 text-warning" />
-            {ctrl.stats.subfolders} Subfolder
-          </Badge>
-          {ctrl.stats.media > 0 && (
-            <Badge variant="outline" className="gap-1.5 font-medium bg-background/50 px-2.5 py-0.5">
-              <Image className="w-3.5 h-3.5 text-success" />
-              {ctrl.stats.media} Media
-            </Badge>
-          )}
-        </div>
-
-        <Textarea
-          value={folderNode.content}
-          onChange={(e) => onUpdateFolder({ ...folderNode, content: e.target.value })}
-          placeholder="Tambahkan catatan atau deskripsi ringkas tentang folder ini..."
-          className="w-full min-h-[50px] sm:min-h-[56px] max-h-[140px] bg-background/40 border-border/30 text-xs leading-relaxed placeholder:text-muted-foreground/40 focus-visible:ring-1 focus-visible:ring-offset-0 focus:outline-none resize-y rounded-md"
-        />
-      </div>
-
-      {/* Toolbar Pencarian & Publikasi */}
-      <div className="w-full max-w-full min-w-0 flex flex-col md:flex-row md:items-center justify-between gap-2.5 sm:gap-3">
-        <div className="relative flex-1 w-full md:max-w-xs">
-          <Search className="absolute left-2.5 top-2.5 h-3.5 w-3.5 text-muted-foreground/60" />
-          <Input
-            value={ctrl.searchQuery}
-            onChange={(e) => ctrl.setSearchQuery(e.target.value)}
-            placeholder="Cari file atau catatan dalam folder..."
-            className="h-8 pl-8 text-xs bg-muted/20 border-border/40 focus-visible:ring-1 focus-visible:ring-offset-0 w-full"
-          />
-        </div>
-
-        {ctrl.canPublish && (
-          <Button
-            size="sm"
-            variant="secondary"
-            onClick={ctrl.handlePublishSelectedOnly}
-            className="h-7 text-xs font-medium gap-1.5 flex-1 sm:flex-initial"
-          >
-            <Globe className="w-3.5 h-3.5 shrink-0" />
-            <span className="truncate">Publikasikan Terpilih ({ctrl.selectedIds.size})</span>
-          </Button>
-        )}
-      </div>
-
-      {ctrl.selectedIds.size > 0 && (
-        <div className="sticky top-2 z-20 w-full max-w-full min-w-0 flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-2 p-2.5 sm:px-3.5 sm:py-2 rounded-lg bg-primary text-primary-foreground shadow-md animate-in fade-in slide-in-from-top-1 duration-150">
-          <span className="text-xs font-medium">{ctrl.selectedIds.size} item dipilih</span>
-          <div className="flex items-center gap-2 justify-end w-full sm:w-auto">
-            {ctrl.canPublish && (
-              <Button
-                size="sm"
-                variant="secondary"
-                onClick={() => ctrl.handlePublishFolderRecursive(folderNode)}
-                className="h-7 text-xs font-medium gap-1.5 flex-1 sm:flex-initial"
-              >
-                <Globe className="w-3.5 h-3.5 shrink-0" />
-                <span className="truncate">Publikasikan Terpilih</span>
-              </Button>
-            )}
-            <Button
-              size="sm"
-              variant="ghost"
-              onClick={ctrl.clearSelection}
-              className="h-7 text-xs text-primary-foreground/80 hover:text-primary-foreground hover:bg-primary/80 shrink-0"
-            >
-              Batal
-            </Button>
-          </div>
-        </div>
-      )}
+      <GraphFolderStatsHeader
+        folderNode={folderNode}
+        stats={ctrl.stats}
+        descriptionDraft={ctrl.descriptionDraft}
+        searchQuery={ctrl.searchQuery}
+        selectedCount={ctrl.selectedIds.size}
+        canPublish={ctrl.canPublish}
+        onDescriptionChange={ctrl.handleDescriptionChange}
+        onDescriptionBlur={ctrl.flushDescriptionDraft}
+        onSearchChange={ctrl.setSearchQuery}
+        onPublishFolder={ctrl.handlePublishFolderRecursive}
+        onPublishSelected={ctrl.handlePublishSelectedOnly}
+        onClearSelection={ctrl.clearSelection}
+      />
 
       {/* Tampilan Mobile */}
       <div className="block md:hidden w-full max-w-full min-w-0 rounded-lg border border-border/60 overflow-hidden bg-background">
@@ -184,11 +125,7 @@ export const FolderOverviewEditor: React.FC<FolderOverviewEditorProps> = ({
 
         <div className="divide-y divide-border/20 w-full max-w-full">
           {ctrl.filteredChildren.length === 0 ? (
-            <div className="py-8 text-center text-xs text-muted-foreground">
-              {ctrl.searchQuery
-                ? "Tidak ada file yang cocok dengan pencarian."
-                : "Folder ini masih kosong."}
-            </div>
+            renderEmptyState()
           ) : (
             ctrl.filteredChildren.map((item) => (
               <div
@@ -206,7 +143,7 @@ export const FolderOverviewEditor: React.FC<FolderOverviewEditorProps> = ({
                 <div className="flex-1 min-w-0 max-w-full flex flex-col gap-1 overflow-hidden">
                   {renderNodeTitle(item)}
                   <div className="flex items-center gap-1.5 min-w-0 flex-wrap">
-                    <Badge variant="secondary" className="vk-text-2xs uppercase py-0 px-1 h-4">
+                    <Badge variant="secondary" className="sidra-text-2xs uppercase py-0 px-1 h-4">
                       {item.type}
                     </Badge>
                     {renderStatusBadge(item.id)}
@@ -243,11 +180,7 @@ export const FolderOverviewEditor: React.FC<FolderOverviewEditorProps> = ({
             <tbody className="divide-y divide-border/20">
               {ctrl.filteredChildren.length === 0 ? (
                 <tr>
-                  <td colSpan={5} className="py-8 text-center text-muted-foreground">
-                    {ctrl.searchQuery
-                      ? "Tidak ada file yang cocok dengan pencarian."
-                      : "Folder ini masih kosong."}
-                  </td>
+                  <td colSpan={5}>{renderEmptyState()}</td>
                 </tr>
               ) : (
                 ctrl.filteredChildren.map((item) => (
@@ -269,7 +202,7 @@ export const FolderOverviewEditor: React.FC<FolderOverviewEditorProps> = ({
                       {renderNodeTitle(item)}
                     </td>
                     <td className="w-20 px-3 py-2 shrink-0">
-                      <Badge variant="secondary" className="vk-text-2xs uppercase py-0 px-1.5 h-4">
+                      <Badge variant="secondary" className="sidra-text-2xs uppercase py-0 px-1.5 h-4">
                         {item.type}
                       </Badge>
                     </td>
@@ -290,8 +223,8 @@ export const FolderOverviewEditor: React.FC<FolderOverviewEditorProps> = ({
         onOpenChange={(isOpen) => {
           if (!isOpen) ctrl.closeBulkModal();
         }}
-        folderNode={ctrl.bulkModalFolder as any}
-        allNodes={ctrl.nodes as any}
+        folderNode={ctrl.bulkModalFolder as React.ComponentProps<typeof BulkPublishModal>["folderNode"]}
+        allNodes={ctrl.nodes as React.ComponentProps<typeof BulkPublishModal>["allNodes"]}
         currentVaultId={ctrl.currentVaultId}
         selectedNodeIds={ctrl.selectedForPublishIds}
       />

@@ -1,5 +1,5 @@
 /**
- * Configuration vault types — the ".obmap" settings layer.
+ * Configuration vault types — the ".sidra" settings layer.
  *
  * Every settings area of the app registers one ConfigSection here. The service
  * then handles persistence (local + cloud + folder export) uniformly, so new
@@ -51,15 +51,15 @@ export interface ConfigSection<T = unknown> {
   /** 'user' follows the account, 'vault' is stored per vault. */
   scope: ConfigScope;
   /** Current value from the live store. */
-  read: () => T;
+  read(): T;
   /** Apply a stored value back into the live store. */
-  write: (value: T) => void;
+  write(value: T): void;
   /** Restore built-in defaults. */
   reset?: () => void;
   /** Notify the service when the live store changes. */
   subscribe: (cb: () => void) => () => void;
   /** Upgrade a payload saved by an older version of the app. */
-  migrate?: (data: unknown, fromVersion: number) => T;
+  migrate?(data: unknown, fromVersion: number): T;
 }
 
 export interface SectionRecord {

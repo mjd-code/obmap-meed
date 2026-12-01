@@ -18,7 +18,7 @@ export function VaultLocationBadge({
 }) {
   return (
     <div className="flex items-center gap-1.5">
-      <Badge variant="secondary" className="h-5 gap-1 vk-text-2xs">
+      <Badge variant="secondary" className="h-5 gap-1 sidra-text-2xs">
         {location === "folder" ? (
           <HardDrive className="h-3 w-3" />
         ) : (
@@ -29,7 +29,7 @@ export function VaultLocationBadge({
       {cloudSync && (
         <Badge
           variant="outline"
-          className="h-5 gap-1 vk-text-2xs text-info"
+          className="h-5 gap-1 sidra-text-2xs text-info"
         >
           <Cloud className="h-3 w-3" />
           Synced
@@ -70,7 +70,7 @@ export function VaultStorageControls({
         />
       </div>
 
-      <p className="vk-text-xs text-muted-foreground">
+      <p className="sidra-text-xs text-muted-foreground">
         {location === "folder"
           ? "Notes are Markdown files in your folder."
           : "Notes live in your account."}

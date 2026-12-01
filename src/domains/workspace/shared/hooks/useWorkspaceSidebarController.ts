@@ -1,14 +1,16 @@
 import { useState, useCallback, useRef, useEffect, useMemo } from "react";
 import { toast } from "sonner";
 import {
-  SETTINGS_SECTIONS,
-  isSettingsSectionId,
-  type SettingsSectionId,
-} from "@/domains/settings/shared/utils/settingsNavigation";
+  getSubSettingDefinition,
+  resolveSettingsSelection,
+  type SettingsSelection,
+} from "@/domains/settings/shared/utils/settingsCatalog";
+import { useSettingsHubStore } from "@/domains/settings/shared/stores/useSettingsHubStore";
 import type { RibbonTool } from "@/domains/workspace/components/WorkspaceIconRibbon";
 import { useWorkspaceStore } from "@/domains/workspace/shared/stores/useWorkspaceStore";
 import { useUIStore } from "@/global/stores";
 import { useFolderNavigation } from "@/domains/workspace/shared/hooks/useFolderNavigation";
+import { buildSidebarUploadNodes } from "@/domains/workspace/shared/utils/sidebarUploadHelper";
 
 export interface SidebarNode {
   id: string;
@@ -18,7 +20,7 @@ export interface SidebarNode {
   parentId: string | null;
   depth: number;
   tags: string[];
-  mediaType?: "image" | "audio" | "video" | "pdf";
+  mediaType?: "image" | "audio" | "video" | "pdf" | "epub";
   mimeType?: string;
   dataUrl?: string;
 }
@@ -26,6 +28,8 @@ export interface SidebarNode {
 export interface SidebarPanelProps {
   activeTool: RibbonTool | null;
   side?: "left" | "right";
+  pinned?: boolean;
+  onTogglePin?: () => void;
   onClose: () => void;
   nodes?: SidebarNode[];
   selectedNode?: SidebarNode | null;
@@ -49,20 +53,24 @@ export interface SidebarPanelProps {
   onCloseVault?: () => void;
   graphConfigTrigger?: React.ReactNode;
   onImportComplete?: (importedNodes: SidebarNode[], updatedNodes?: SidebarNode[]) => void;
+  onSelectDockPanel?: (panelId: string) => void;
 }
 
 const MIN_WIDTH = 200;
 const MAX_WIDTH = 450;
 const DEFAULT_WIDTH = 260;
 
-export const SIDEBAR_PANEL_TITLES: Record<RibbonTool, string> = {
+export const SIDEBAR_PANEL_TITLES: Record<string, string> = {
   files: "File Explorer",
-  vcs: "Version Control",
+  vcs: "Version History",
   settings: "Settings",
+  backlinks: "Backlinks",
+  outline: "Document Outline",
 };
 
 interface UseWorkspaceSidebarControllerParams {
   side?: "left" | "right";
+  pinned?: boolean;
   nodes: SidebarNode[];
   selectedNode: SidebarNode | null;
   onNodeSelect: (node: SidebarNode) => void;
@@ -76,6 +84,7 @@ interface UseWorkspaceSidebarControllerParams {
  */
 export function useWorkspaceSidebarController({
   side = "left",
+  pinned,
   nodes,
   selectedNode,
   onNodeSelect,
@@ -89,14 +98,17 @@ export function useWorkspaceSidebarController({
   });
   const setExpandedFolderIds = useUIStore((state) => state.setExpandedFolderIds);
   const setRightSidebarOpen = useUIStore((state) => state.setRightSidebarOpen);
+  const storeSettingsSelection = useSettingsHubStore((state) => state.selection);
+  const selectCatalogSettings = useSettingsHubStore((state) => state.selectSettings);
   const { expandedFolders } = useFolderNavigation();
 
-  const [lastSettingsSection, setLastSettingsSection] =
-    useState<SettingsSectionId>("account");
-  const activeSettingsSection: SettingsSectionId =
-    isSettingsSectionId(activeLeafSettingsSection)
-      ? activeLeafSettingsSection
-      : lastSettingsSection;
+  const settingsSelection: SettingsSelection = useMemo(() => {
+    if (!activeLeafSettingsSection) return storeSettingsSelection;
+    if (storeSettingsSelection.subSettingId === activeLeafSettingsSection) {
+      return storeSettingsSelection;
+    }
+    return resolveSettingsSelection(activeLeafSettingsSection);
+  }, [activeLeafSettingsSection, storeSettingsSelection]);
   const [settingsSearch, setSettingsSearch] = useState("");
   const [width, setWidth] = useState(DEFAULT_WIDTH);
   const [isResizing, setIsResizing] = useState(false);
@@ -106,44 +118,29 @@ export function useWorkspaceSidebarController({
   const panelRef = useRef<HTMLDivElement>(null);
   const fileUploadInputRef = useRef<HTMLInputElement>(null);
 
-  const folderCount = useMemo(
-    () => nodes.filter((n) => n.type === "folder").length,
-    [nodes],
-  );
-  const fileCount = useMemo(
-    () => nodes.filter((n) => n.type === "file").length,
-    [nodes],
-  );
-
-  const filteredSections = useMemo(() => {
-    const q = settingsSearch.trim().toLowerCase();
-    if (!q) return null;
-    return SETTINGS_SECTIONS.filter(
-      (s) =>
-        s.label.toLowerCase().includes(q) ||
-        s.description.toLowerCase().includes(q) ||
-        s.group.toLowerCase().includes(q),
-    );
-  }, [settingsSearch]);
+  const folderCount = useMemo(() => nodes.filter((n) => n.type === "folder").length, [nodes]);
+  const fileCount = useMemo(() => nodes.filter((n) => n.type === "file").length, [nodes]);
 
   const handleOpenSettings = useCallback(() => {
     openView({
       type: "settings",
-      title: "Settings",
-      settingsSection: activeSettingsSection,
+      title: "Workspace Settings",
+      settingsSection: settingsSelection.subSettingId,
     });
     setRightSidebarOpen(true);
-  }, [setRightSidebarOpen, openView, activeSettingsSection]);
+  }, [setRightSidebarOpen, openView, settingsSelection.subSettingId]);
 
-  const selectSettingsSection = useCallback(
-    (section: SettingsSectionId, label: string) => {
-      setLastSettingsSection(section);
-      openView({ type: "settings", title: label, settingsSection: section });
-      if (typeof window !== "undefined" && window.innerWidth < 768) {
+  const selectSettingsCatalogItem = useCallback(
+    (sel: SettingsSelection) => {
+      const next = selectCatalogSettings(sel.subSettingId, sel.sectionId);
+      const subDef = getSubSettingDefinition(next.subSettingId);
+      openView({ type: "settings", title: subDef.label, settingsSection: next.subSettingId });
+      const isRightPinned = pinned ?? useUIStore.getState().rightSidebarPinned;
+      if (typeof window !== "undefined" && window.innerWidth < 768 && !isRightPinned) {
         setRightSidebarOpen(false);
       }
     },
-    [openView, setRightSidebarOpen],
+    [openView, pinned, selectCatalogSettings, setRightSidebarOpen],
   );
 
   const handleResizeStart = useCallback((e: React.MouseEvent) => {
@@ -197,65 +194,10 @@ export function useWorkspaceSidebarController({
       const files = e.target.files;
       if (!files || files.length === 0) return;
 
-      let targetParentId: string | null = null;
-      let targetDepth = 0;
-
-      if (selectedNode) {
-        if (selectedNode.type === "folder") {
-          targetParentId = selectedNode.id;
-          targetDepth = selectedNode.depth + 1;
-        } else if (selectedNode.parentId) {
-          targetParentId = selectedNode.parentId;
-          const parentFolder = nodes.find((n) => n.id === selectedNode.parentId);
-          targetDepth = parentFolder ? parentFolder.depth + 1 : 0;
-        }
-      }
-
-      const newNodes: SidebarNode[] = [];
-
-      for (let i = 0; i < files.length; i++) {
-        const file = files[i];
-        const lowerName = file.name.toLowerCase();
-
-        let mediaType: "image" | "audio" | "pdf" = "image";
-        if (file.type.startsWith("audio/") || lowerName.match(/\.(mp3|wav|ogg|m4a|aac|flac)$/)) {
-          mediaType = "audio";
-        } else if (file.type === "application/pdf" || lowerName.endsWith(".pdf")) {
-          mediaType = "pdf";
-        } else if (
-          file.type.startsWith("image/") ||
-          lowerName.match(/\.(png|jpg|jpeg|gif|webp|svg|bmp)$/)
-        ) {
-          mediaType = "image";
-        }
-
-        const dataUrl = await new Promise<string>((resolve, reject) => {
-          const reader = new FileReader();
-          reader.onload = () => resolve(reader.result as string);
-          reader.onerror = reject;
-          reader.readAsDataURL(file);
-        });
-
-        const newNode: SidebarNode = {
-          id: `media-${Date.now()}-${Math.random().toString(36).substring(2, 9)}`,
-          name: file.name,
-          content: `Uploaded ${file.name} (${(file.size / 1024).toFixed(1)} KB)`,
-          type: "media",
-          parentId: targetParentId,
-          depth: targetDepth,
-          tags: [mediaType],
-          mediaType,
-          mimeType: file.type || (mediaType === "pdf" ? "application/pdf" : undefined),
-          dataUrl,
-        };
-
-        newNodes.push(newNode);
-      }
-
+      const newNodes = await buildSidebarUploadNodes(files, nodes, selectedNode);
       if (newNodes.length > 0 && onImportComplete) {
         onImportComplete(newNodes);
         toast.success(`Berhasil mengunggah ${newNodes.length} file`);
-
         const lastNode = newNodes[newNodes.length - 1];
         onNodeSelect(lastNode);
         onNodeOpen?.(lastNode);
@@ -278,13 +220,12 @@ export function useWorkspaceSidebarController({
     expandedFolders,
     folderCount,
     fileCount,
-    activeSettingsSection,
+    settingsSelection,
     settingsSearch,
     setSettingsSearch,
-    filteredSections,
     uploadAcceptFilter,
     handleOpenSettings,
-    selectSettingsSection,
+    selectSettingsCatalogItem,
     handleResizeStart,
     expandAll,
     collapseAll,

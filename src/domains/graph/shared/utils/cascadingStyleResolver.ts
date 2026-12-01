@@ -1,7 +1,7 @@
 /**
  * 4-Level Cascading Style Inheritance Engine & WCAG AA Contrast Guard (XMIND-STEP-03).
  *
- * Level 1: Skeleton & Global `--ob-*` Theme
+ * Level 1: Skeleton & Global `--sidra-*` Theme
  * Level 2: Topic Role Style (central, main, subtopic, floating, summary)
  * Level 3: Smart Branch HSL Inheritance (depth gradation + branchColorOverrides)
  * Level 4: Local Node Override (`styleOverride` / `nodeStyleOverrides`) + WCAG AA >= 4.5:1 guard
@@ -52,8 +52,8 @@ export interface SkeletonPreset {
 }
 
 export const SKELETON_PRESETS: Record<SkeletonPresetId, SkeletonPreset> = {
-  'obmap-midnight': {
-    id: 'obmap-midnight',
+  'sidra-midnight': {
+    id: 'sidra-midnight',
     label: `${getBrandConfig().name} Midnight`,
     isDark: true,
     canvasBg: '#0B1120',
@@ -238,12 +238,12 @@ const FONT_WEIGHT_MAP: Record<NonNullable<NodeStyleOverride['fontWeight']>, '500
 };
 
 export function resolveSkeletonPreset(
-  presetId?: SkeletonPresetId | 'vk-midnight' | string,
+  presetId?: SkeletonPresetId | string,
   canvasBackground?: string,
 ): SkeletonPreset {
-  if (presetId === 'vk-midnight' || presetId === 'obmap-midnight') {
+  if (presetId === 'sidra-midnight') {
     return {
-      ...SKELETON_PRESETS['obmap-midnight'],
+      ...SKELETON_PRESETS['sidra-midnight'],
       label: `${getBrandConfig().name} Midnight`,
     };
   }
@@ -253,7 +253,7 @@ export function resolveSkeletonPreset(
   const dark = canvasBackground ? isDarkSurface(canvasBackground) : true;
   if (dark) {
     return {
-      ...SKELETON_PRESETS['obmap-midnight'],
+      ...SKELETON_PRESETS['sidra-midnight'],
       label: `${getBrandConfig().name} Midnight`,
     };
   }

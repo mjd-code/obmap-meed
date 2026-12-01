@@ -48,7 +48,7 @@ export const FirstTimeSetupWizard: React.FC<Props> = ({ onClaimed }) => {
           <div className="p-3.5 rounded-lg border bg-muted/30 space-y-2">
             <div className="flex items-center justify-between text-xs text-muted-foreground">
               <span>Akun Yang Sedang Login:</span>
-              <Badge variant="outline" className="vk-text-2xs bg-background">
+              <Badge variant="outline" className="sidra-text-2xs bg-background">
                 Sesi Aktif
               </Badge>
             </div>

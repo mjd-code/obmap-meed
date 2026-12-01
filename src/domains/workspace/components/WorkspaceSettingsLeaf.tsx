@@ -1,19 +1,20 @@
 import { SettingsHub } from "@/domains/settings/components/SettingsHub";
-import { isSettingsSectionId, type SettingsSectionId } from "@/domains/settings/shared/utils/settingsNavigation";
-import { useWorkspaceStore } from "@/domains/workspace/shared/stores/useWorkspaceStore";
+import {
+  resolveSettingsSelection,
+  type SettingsSubId,
+} from "@/domains/settings/shared/utils/settingsCatalog";
 import type { LeafViewProps } from "@/domains/workspace/components/WorkspaceViewRegistry";
+import { useWorkspaceStore } from "@/domains/workspace/shared/stores/useWorkspaceStore";
 
 export default function SettingsLeaf({ leaf }: LeafViewProps) {
-  const section = isSettingsSectionId(leaf.view.settingsSection)
-    ? leaf.view.settingsSection
-    : "account";
+  const active: SettingsSubId = resolveSettingsSelection(leaf.view.settingsSection).subSettingId;
 
-  const handleSectionChange = (newSec: SettingsSectionId) => {
+  const handleSectionChange = (newSec: SettingsSubId) => {
     useWorkspaceStore.getState().setLeafView(leaf.id, {
       ...leaf.view,
       settingsSection: newSec,
     });
   };
 
-  return <SettingsHub active={section} onSectionChange={handleSectionChange} />;
+  return <SettingsHub mode="workspace_tab" active={active} onSectionChange={handleSectionChange} />;
 }

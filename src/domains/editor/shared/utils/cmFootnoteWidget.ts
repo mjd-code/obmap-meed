@@ -18,6 +18,7 @@ class FootnoteSuperscriptWidget extends WidgetType {
   toDOM(view: EditorView): HTMLElement {
     const sup = document.createElement("sup");
     sup.className = "cm-footnote-superscript";
+    sup.setAttribute("data-footnote-label", this.label);
     sup.textContent = `[${this.label}]`;
     sup.title = `Klik untuk mengedit catatan kaki [^${this.label}]`;
 
@@ -47,7 +48,7 @@ class FootnoteSuperscriptWidget extends WidgetType {
   }
 }
 
-const INLINE_FOOTNOTE_REGEX = /\[\^([a-zA-Z0-9_\u4e00-\u9fa5-]+)\](?!\:)/g;
+const INLINE_FOOTNOTE_REGEX = /\[\^([a-zA-Z0-9_\u4e00-\u9fa5-]+)\](?!:)/g;
 
 export function footnoteLivePreview() {
   return ViewPlugin.fromClass(

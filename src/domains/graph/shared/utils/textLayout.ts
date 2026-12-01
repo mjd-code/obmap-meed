@@ -129,9 +129,23 @@ export function wrapText(
   return lines.length ? lines : [''];
 }
 
+export function clearTextMeasureCache(): void {
+  widthCache.clear();
+}
+
+export function resolveGraphFontFamily(): string {
+  if (typeof document === 'undefined') {
+    return "'Inter', system-ui, sans-serif";
+  }
+  const inline = document.documentElement.style.getPropertyValue('--sidra-font-graph').trim();
+  if (inline) return inline;
+  const computed = getComputedStyle(document.documentElement).getPropertyValue('--sidra-font-graph').trim();
+  return computed || "'Inter', system-ui, sans-serif";
+}
+
 export const CARD_FONT_SIZE = 12;
 export const cardFont = (size = CARD_FONT_SIZE, weight = '500') =>
-  `${weight} ${size}px 'IBM Plex Sans', system-ui, sans-serif`;
+  `${weight} ${size}px ${resolveGraphFontFamily()}`;
 
 export type CardLayout = RichNodeMetric;
 

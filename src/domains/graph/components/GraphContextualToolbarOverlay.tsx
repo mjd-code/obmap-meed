@@ -13,6 +13,8 @@ export interface GraphContextualToolbarOverlayProps {
   isVisible?: boolean;
   selectedNode: Node | null;
   toolbarCoords: { x: number; y: number } | null;
+  containerWidth?: number;
+  containerHeight?: number;
   canvasMode?: CanvasMode;
   graphConfig: GraphConfigState;
   currentNodeStyle?: NodeStyleOverride;
@@ -43,6 +45,8 @@ export function GraphContextualToolbarOverlay({
   isVisible = true,
   selectedNode,
   toolbarCoords,
+  containerWidth,
+  containerHeight,
   canvasMode = 'mindmap',
   graphConfig,
   currentNodeStyle,
@@ -74,6 +78,8 @@ export function GraphContextualToolbarOverlay({
     <ContextualToolbar
       x={toolbarCoords.x}
       y={toolbarCoords.y}
+      containerWidth={containerWidth}
+      containerHeight={containerHeight}
       node={selectedNode}
       canvasMode={canvasMode}
       graphConfig={graphConfig}

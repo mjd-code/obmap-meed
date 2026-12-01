@@ -54,6 +54,12 @@ export function usePublicReaderInteractiveGraphController({
   const currentLayout = useGraphInteractionStore((s) => s.layoutMode);
   const setLayoutMode = useGraphInteractionStore((s) => s.setLayoutMode);
 
+  useEffect(() => {
+    if (currentLayout === "free-force") {
+      setLayoutMode("mindmap");
+    }
+  }, [currentLayout, setLayoutMode]);
+
   const slugToNoteMap = useMemo(() => {
     const map = new Map<string, NoteRecord>();
     for (const note of publishedNotes) {
@@ -93,10 +99,14 @@ export function usePublicReaderInteractiveGraphController({
       nodes: graphData.nodes.map((node) => {
         const degree = degreeMap.get(node.id) || 0;
         const isDimmed = neighborNodeIds ? !neighborNodeIds.has(node.id) : false;
+        const explicitVal = (node as { val?: number }).val;
 
         return {
           ...node,
-          val: Math.max(3, Math.min(16, 4 + degree * 1.5)),
+          val:
+            typeof explicitVal === "number" && Number.isFinite(explicitVal)
+              ? explicitVal
+              : Math.max(3, Math.min(16, 4 + degree * 1.5)),
           dimmed: isDimmed,
         } as Node;
       }),

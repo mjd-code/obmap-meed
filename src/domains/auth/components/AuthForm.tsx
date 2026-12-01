@@ -69,21 +69,24 @@ export function AuthForm({ initialMode = "login", onSuccess }: AuthFormProps) {
 
       <CardContent>
         {mode === "login" && (
-          <form onSubmit={loginForm.handleSubmit(handleLogin)} className="space-y-4">
+          <form noValidate onSubmit={loginForm.handleSubmit(handleLogin)} className="space-y-4">
             <div className="space-y-2">
               <Label htmlFor="email">Email</Label>
               <div className="relative">
-                <Mail className="absolute left-3 top-3 h-4 w-4 text-muted-foreground" />
+                <Mail className="absolute left-3 top-3 h-4 w-4 text-muted-foreground" aria-hidden="true" />
                 <Input
                   id="email"
                   type="email"
+                  autoComplete="email"
                   placeholder="nama@email.com"
                   className="pl-9"
+                  aria-invalid={Boolean(loginForm.formState.errors.email)}
+                  aria-describedby={loginForm.formState.errors.email ? "login-email-error" : undefined}
                   {...loginForm.register("email")}
                 />
               </div>
               {loginForm.formState.errors.email && (
-                <p className="text-xs text-destructive">{loginForm.formState.errors.email.message}</p>
+                <p id="login-email-error" role="alert" className="text-xs text-destructive">{loginForm.formState.errors.email.message}</p>
               )}
             </div>
 
@@ -99,24 +102,28 @@ export function AuthForm({ initialMode = "login", onSuccess }: AuthFormProps) {
                 </button>
               </div>
               <div className="relative">
-                <Lock className="absolute left-3 top-3 h-4 w-4 text-muted-foreground" />
+                <Lock className="absolute left-3 top-3 h-4 w-4 text-muted-foreground" aria-hidden="true" />
                 <Input
                   id="password"
                   type={showPassword ? "text" : "password"}
+                  autoComplete="current-password"
                   placeholder="••••••••"
                   className="pl-9 pr-9"
+                  aria-invalid={Boolean(loginForm.formState.errors.password)}
+                  aria-describedby={loginForm.formState.errors.password ? "login-password-error" : undefined}
                   {...loginForm.register("password")}
                 />
                 <button
                   type="button"
                   onClick={toggleShowPassword}
+                  aria-label={showPassword ? "Sembunyikan kata sandi" : "Tampilkan kata sandi"}
                   className="absolute right-3 top-3 text-muted-foreground hover:text-foreground"
                 >
-                  {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+                  {showPassword ? <EyeOff className="h-4 w-4" aria-hidden="true" /> : <Eye className="h-4 w-4" aria-hidden="true" />}
                 </button>
               </div>
               {loginForm.formState.errors.password && (
-                <p className="text-xs text-destructive">
+                <p id="login-password-error" role="alert" className="text-xs text-destructive">
                   {loginForm.formState.errors.password.message}
                 </p>
               )}
@@ -144,21 +151,24 @@ export function AuthForm({ initialMode = "login", onSuccess }: AuthFormProps) {
         )}
 
         {mode === "reset" && (
-          <form onSubmit={resetForm.handleSubmit(handleReset)} className="space-y-4">
+          <form noValidate onSubmit={resetForm.handleSubmit(handleReset)} className="space-y-4">
             <div className="space-y-2">
               <Label htmlFor="reset-email">Email</Label>
               <div className="relative">
-                <Mail className="absolute left-3 top-3 h-4 w-4 text-muted-foreground" />
+                <Mail className="absolute left-3 top-3 h-4 w-4 text-muted-foreground" aria-hidden="true" />
                 <Input
                   id="reset-email"
                   type="email"
+                  autoComplete="email"
                   placeholder="nama@email.com"
                   className="pl-9"
+                  aria-invalid={Boolean(resetForm.formState.errors.email)}
+                  aria-describedby={resetForm.formState.errors.email ? "reset-email-error" : undefined}
                   {...resetForm.register("email")}
                 />
               </div>
               {resetForm.formState.errors.email && (
-                <p className="text-xs text-destructive">{resetForm.formState.errors.email.message}</p>
+                <p id="reset-email-error" role="alert" className="text-xs text-destructive">{resetForm.formState.errors.email.message}</p>
               )}
             </div>
 
@@ -170,10 +180,22 @@ export function AuthForm({ initialMode = "login", onSuccess }: AuthFormProps) {
         )}
 
         {mode === "update-password" && (
-          <form onSubmit={updatePasswordForm.handleSubmit(handleUpdatePassword)} className="space-y-4">
+          <form noValidate onSubmit={updatePasswordForm.handleSubmit(handleUpdatePassword)} className="space-y-4">
             <div className="space-y-2">
               <Label htmlFor="new-password">Kata Sandi Baru</Label>
-              <Input id="new-password" type="password" {...updatePasswordForm.register("password")} />
+              <Input
+                id="new-password"
+                type="password"
+                autoComplete="new-password"
+                aria-invalid={Boolean(updatePasswordForm.formState.errors.password)}
+                aria-describedby={updatePasswordForm.formState.errors.password ? "update-password-error" : undefined}
+                {...updatePasswordForm.register("password")}
+              />
+              {updatePasswordForm.formState.errors.password && (
+                <p id="update-password-error" role="alert" className="text-xs text-destructive">
+                  {updatePasswordForm.formState.errors.password.message}
+                </p>
+              )}
               <PasswordStrengthIndicator password={updatePasswordForm.watch("password") || ""} />
             </div>
 
@@ -182,8 +204,16 @@ export function AuthForm({ initialMode = "login", onSuccess }: AuthFormProps) {
               <Input
                 id="confirm-password"
                 type="password"
+                autoComplete="new-password"
+                aria-invalid={Boolean(updatePasswordForm.formState.errors.confirmPassword)}
+                aria-describedby={updatePasswordForm.formState.errors.confirmPassword ? "confirm-password-error" : undefined}
                 {...updatePasswordForm.register("confirmPassword")}
               />
+              {updatePasswordForm.formState.errors.confirmPassword && (
+                <p id="confirm-password-error" role="alert" className="text-xs text-destructive">
+                  {updatePasswordForm.formState.errors.confirmPassword.message}
+                </p>
+              )}
             </div>
 
             <Button type="submit" className="w-full" disabled={isLoading}>
@@ -205,7 +235,7 @@ export function AuthForm({ initialMode = "login", onSuccess }: AuthFormProps) {
             </div>
 
             <Button variant="outline" type="button" className="w-full" onClick={() => signInWithGoogle()}>
-              <svg className="mr-2 h-4 w-4" viewBox="0 0 24 24">
+              <svg aria-hidden="true" className="mr-2 h-4 w-4" viewBox="0 0 24 24">
                 <path fill="#4285F4" d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z" />
                 <path fill="#34A853" d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z" />
                 <path fill="#FBBC05" d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.06H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.94l2.85-2.22.81-.63z" />
@@ -221,7 +251,7 @@ export function AuthForm({ initialMode = "login", onSuccess }: AuthFormProps) {
         {mode === "login" && (
           <p className="text-sm text-muted-foreground">
             Belum punya akun?{" "}
-            <button onClick={() => setMode("register")} className="text-primary font-medium hover:underline">
+            <button type="button" onClick={() => setMode("register")} className="text-primary font-medium hover:underline">
               Daftar
             </button>
           </p>
@@ -229,13 +259,13 @@ export function AuthForm({ initialMode = "login", onSuccess }: AuthFormProps) {
         {mode === "register" && (
           <p className="text-sm text-muted-foreground">
             Sudah punya akun?{" "}
-            <button onClick={() => setMode("login")} className="text-primary font-medium hover:underline">
+            <button type="button" onClick={() => setMode("login")} className="text-primary font-medium hover:underline">
               Masuk
             </button>
           </p>
         )}
         {(mode === "reset" || mode === "update-password") && (
-          <button onClick={() => setMode("login")} className="text-sm text-primary hover:underline">
+          <button type="button" onClick={() => setMode("login")} className="text-sm text-primary hover:underline">
             Kembali ke halaman masuk
           </button>
         )}

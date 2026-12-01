@@ -35,6 +35,123 @@ export interface RouteRelationshipParams {
   obstacles: ObstacleBox[];
   clearance?: number;
   curvatureOffset?: LayoutPoint;
+  spatialGrid?: ObstacleSpatialGrid;
+}
+
+export const DENSE_ROUTING_MAX_NODES = 150;
+export const DENSE_ROUTING_MAX_EDGES = 250;
+
+export interface ObstacleSpatialGrid {
+  readonly cellSize: number;
+  readonly clearance: number;
+  readonly obstacles: ObstacleBox[];
+  queryAABB: (
+    minX: number,
+    minY: number,
+    maxX: number,
+    maxY: number,
+    clearance: number,
+    excludeIds?: Set<string>,
+  ) => ObstacleBox[];
+}
+
+function cellHash(cx: number, cy: number): number {
+  return (cx + 1048576) * 2097152 + (cy + 1048576);
+}
+
+/**
+ * Builds a uniform 2D spatial grid over obstacle AABBs (expanded by `clearance`)
+ * for O(1) average-case broad-phase curve intersection queries.
+ */
+export function createObstacleSpatialGrid(
+  obstacles: ObstacleBox[],
+  clearance = 24,
+  cellSize = 180,
+): ObstacleSpatialGrid {
+  const cells = new Map<number, number[]>();
+  const halfW = new Float64Array(obstacles.length);
+  const halfH = new Float64Array(obstacles.length);
+
+  for (let idx = 0; idx < obstacles.length; idx += 1) {
+    const box = obstacles[idx];
+    const hw = box.width / 2 + clearance;
+    const hh = box.height / 2 + clearance;
+    halfW[idx] = hw;
+    halfH[idx] = hh;
+
+    const minCx = Math.floor((box.x - hw) / cellSize);
+    const maxCx = Math.floor((box.x + hw) / cellSize);
+    const minCy = Math.floor((box.y - hh) / cellSize);
+    const maxCy = Math.floor((box.y + hh) / cellSize);
+
+    for (let cx = minCx; cx <= maxCx; cx += 1) {
+      for (let cy = minCy; cy <= maxCy; cy += 1) {
+        const key = cellHash(cx, cy);
+        let bucket = cells.get(key);
+        if (!bucket) {
+          bucket = [];
+          cells.set(key, bucket);
+        }
+        bucket.push(idx);
+      }
+    }
+  }
+
+  const seenStamp = new Int32Array(obstacles.length);
+  let currentStamp = 0;
+
+  return {
+    cellSize,
+    clearance,
+    obstacles,
+    queryAABB(minX, minY, maxX, maxY, queryClearance, excludeIds) {
+      if (obstacles.length === 0) return [];
+      const extraPad = Math.max(0, queryClearance - clearance);
+      const qMinX = minX - extraPad;
+      const qMaxX = maxX + extraPad;
+      const qMinY = minY - extraPad;
+      const qMaxY = maxY + extraPad;
+
+      const minCx = Math.floor(qMinX / cellSize);
+      const maxCx = Math.floor(qMaxX / cellSize);
+      const minCy = Math.floor(qMinY / cellSize);
+      const maxCy = Math.floor(qMaxY / cellSize);
+
+      currentStamp += 1;
+      if (currentStamp >= 0x7fffffff) {
+        seenStamp.fill(0);
+        currentStamp = 1;
+      }
+      const stamp = currentStamp;
+      const out: ObstacleBox[] = [];
+
+      for (let cx = minCx; cx <= maxCx; cx += 1) {
+        for (let cy = minCy; cy <= maxCy; cy += 1) {
+          const bucket = cells.get(cellHash(cx, cy));
+          if (!bucket) continue;
+          for (let b = 0; b < bucket.length; b += 1) {
+            const idx = bucket[b];
+            if (seenStamp[idx] === stamp) continue;
+            seenStamp[idx] = stamp;
+            const box = obstacles[idx];
+            if (excludeIds?.has(box.id)) continue;
+            const hw = box.width / 2 + queryClearance;
+            const hh = box.height / 2 + queryClearance;
+            if (
+              box.x + hw >= minX &&
+              box.x - hw <= maxX &&
+              box.y + hh >= minY &&
+              box.y - hh <= maxY
+            ) {
+              out.push(box);
+            }
+          }
+        }
+      }
+
+      return out;
+    },
+  };
 }
 
 export function cubicPoint(p0: number, p1: number, p2: number, p3: number, t: number): number {
@@ -49,6 +166,7 @@ export function cubicTangent(p0: number, p1: number, p2: number, p3: number, t: 
 
 /**
  * Checks whether a cubic Bezier curve enters any obstacle box expanded by `clearance`.
+ * Uses conservative Bezier control-polygon AABB broad-phase + optional spatial grid early-exit.
  */
 export function findCurveObstacleHits(
   p0: LayoutPoint,
@@ -59,17 +177,47 @@ export function findCurveObstacleHits(
   excludeIds: Set<string>,
   clearance = 24,
   samples = 24,
+  spatialGrid?: ObstacleSpatialGrid,
 ): ObstacleBox[] {
-  const hits = new Map<string, ObstacleBox>();
   if (obstacles.length === 0) return [];
 
+  const minX = Math.min(p0.x, c1.x, c2.x, p3.x);
+  const maxX = Math.max(p0.x, c1.x, c2.x, p3.x);
+  const minY = Math.min(p0.y, c1.y, c2.y, p3.y);
+  const maxY = Math.max(p0.y, c1.y, c2.y, p3.y);
+
+  let candidates: ObstacleBox[];
+  if (spatialGrid) {
+    candidates = spatialGrid.queryAABB(minX, minY, maxX, maxY, clearance, excludeIds);
+  } else {
+    candidates = [];
+    for (let j = 0; j < obstacles.length; j += 1) {
+      const box = obstacles[j];
+      if (excludeIds.has(box.id)) continue;
+      const hw = box.width / 2 + clearance;
+      const hh = box.height / 2 + clearance;
+      if (
+        box.x + hw >= minX &&
+        box.x - hw <= maxX &&
+        box.y + hh >= minY &&
+        box.y - hh <= maxY
+      ) {
+        candidates.push(box);
+      }
+    }
+  }
+
+  if (candidates.length === 0) return [];
+
+  const hits = new Map<string, ObstacleBox>();
   for (let i = 1; i < samples; i += 1) {
     const t = 0.08 + ((0.92 - 0.08) * i) / samples;
     const x = cubicPoint(p0.x, c1.x, c2.x, p3.x, t);
     const y = cubicPoint(p0.y, c1.y, c2.y, p3.y, t);
 
-    for (const box of obstacles) {
-      if (excludeIds.has(box.id) || hits.has(box.id)) continue;
+    for (let j = 0; j < candidates.length; j += 1) {
+      const box = candidates[j];
+      if (hits.has(box.id)) continue;
       const halfW = box.width / 2 + clearance;
       const halfH = box.height / 2 + clearance;
       if (
@@ -115,6 +263,120 @@ function buildGeometry(
 }
 
 /**
+ * Lightweight O(1) direct cubic Bezier arc used when adaptive degradation activates
+ * on dense canvases (`N > 150` or `E > 250`).
+ */
+export function buildDirectBezierRelationship(
+  source: ObstacleBox,
+  target: ObstacleBox,
+  curvatureOffset?: LayoutPoint,
+): RoutedRelationshipGeometry {
+  const dx = target.x - source.x;
+  const dy = target.y - source.y;
+  const dist = Math.hypot(dx, dy) || 1;
+  const nx = -dy / dist;
+  const ny = dx / dist;
+  const naturalDeflection = Math.min(60, dist * 0.18);
+  const offX = curvatureOffset ? curvatureOffset.x : nx * naturalDeflection;
+  const offY = curvatureOffset ? curvatureOffset.y : ny * naturalDeflection;
+  const handleAnchor: LayoutPoint = {
+    x: (source.x + target.x) / 2 + offX,
+    y: (source.y + target.y) / 2 + offY,
+  };
+  const p0 = anchorOnCard(source, { width: source.width, height: source.height }, handleAnchor);
+  const p3 = anchorOnCard(target, { width: target.width, height: target.height }, handleAnchor);
+  const c1 = {
+    x: p0.x + (p3.x - p0.x) * 0.25 + offX,
+    y: p0.y + (p3.y - p0.y) * 0.25 + offY,
+  };
+  const c2 = {
+    x: p0.x + (p3.x - p0.x) * 0.75 + offX,
+    y: p0.y + (p3.y - p0.y) * 0.75 + offY,
+  };
+  return buildGeometry(p0, c1, c2, p3, []);
+}
+
+export interface BatchRouteEdgeInput {
+  key: string;
+  sourceId: string;
+  targetId: string;
+  curvatureOffset?: LayoutPoint;
+}
+
+export interface BatchRouteRelationshipsParams {
+  edges: BatchRouteEdgeInput[];
+  obstacles: ObstacleBox[];
+  endpointById: Map<string, ObstacleBox>;
+  clearance?: number;
+  maxObstacleNodes?: number;
+  maxObstacleEdges?: number;
+}
+
+export interface BatchRouteRelationshipsResult {
+  map: Map<string, RoutedRelationshipGeometry>;
+  degraded: boolean;
+  routedCount: number;
+  totalRelationshipEdges: number;
+}
+
+/**
+ * Batch relationship router with spatial-grid broad-phase and Adaptive Degradation Guard.
+ * Switches automatically to lightweight direct Bezier geometry when `N > 150` or `E > 250`.
+ */
+export function routeRelationshipsBatch({
+  edges,
+  obstacles,
+  endpointById,
+  clearance = 24,
+  maxObstacleNodes = DENSE_ROUTING_MAX_NODES,
+  maxObstacleEdges = DENSE_ROUTING_MAX_EDGES,
+}: BatchRouteRelationshipsParams): BatchRouteRelationshipsResult {
+  const map = new Map<string, RoutedRelationshipGeometry>();
+  const totalRelationshipEdges = edges.length;
+  if (totalRelationshipEdges === 0) {
+    return { map, degraded: false, routedCount: 0, totalRelationshipEdges: 0 };
+  }
+
+  const degraded =
+    obstacles.length > maxObstacleNodes || totalRelationshipEdges > maxObstacleEdges;
+
+  if (degraded) {
+    for (let i = 0; i < edges.length; i += 1) {
+      const edge = edges[i];
+      const sourceBox = endpointById.get(edge.sourceId);
+      const targetBox = endpointById.get(edge.targetId);
+      if (!sourceBox || !targetBox) continue;
+      map.set(
+        edge.key,
+        buildDirectBezierRelationship(sourceBox, targetBox, edge.curvatureOffset),
+      );
+    }
+    return { map, degraded: true, routedCount: map.size, totalRelationshipEdges };
+  }
+
+  const spatialGrid = createObstacleSpatialGrid(obstacles, clearance);
+  for (let i = 0; i < edges.length; i += 1) {
+    const edge = edges[i];
+    const sourceBox = endpointById.get(edge.sourceId);
+    const targetBox = endpointById.get(edge.targetId);
+    if (!sourceBox || !targetBox) continue;
+    map.set(
+      edge.key,
+      routeObstacleAvoidingRelationship({
+        source: sourceBox,
+        target: targetBox,
+        obstacles,
+        clearance,
+        curvatureOffset: edge.curvatureOffset,
+        spatialGrid,
+      }),
+    );
+  }
+
+  return { map, degraded: false, routedCount: map.size, totalRelationshipEdges };
+}
+
+/**
  * Computes a deterministic obstacle-avoiding cubic Bezier route between `source` and `target`.
  */
 export function routeObstacleAvoidingRelationship({
@@ -123,6 +385,7 @@ export function routeObstacleAvoidingRelationship({
   obstacles,
   clearance = 24,
   curvatureOffset,
+  spatialGrid,
 }: RouteRelationshipParams): RoutedRelationshipGeometry {
   const dx = target.x - source.x;
   const dy = target.y - source.y;
@@ -167,6 +430,8 @@ export function routeObstacleAvoidingRelationship({
     obstacles,
     excludeIds,
     clearance,
+    24,
+    spatialGrid,
   );
 
   // Respect explicit user curvatureOffset or return when gentle natural arch is already clear
@@ -182,6 +447,8 @@ export function routeObstacleAvoidingRelationship({
           obstacles,
           excludeIds,
           clearance,
+          24,
+          spatialGrid,
         );
     const avoided = chordHits
       .filter(
@@ -220,6 +487,8 @@ export function routeObstacleAvoidingRelationship({
       obstacles,
       excludeIds,
       clearance,
+      24,
+      spatialGrid,
     );
     if (hits.length === 0) {
       return buildGeometry(

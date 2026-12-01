@@ -20,6 +20,13 @@ interface PublicBreadcrumbsProps {
   onSelectNode: (note: NoteRecord) => void;
 }
 
+interface PublicNoteFrontmatter {
+  local_node_id?: string;
+  type?: string;
+  is_folder?: boolean;
+  parentId?: string | null;
+}
+
 export const PublicBreadcrumbs: React.FC<PublicBreadcrumbsProps> = ({
   vaultName,
   notes,
@@ -42,7 +49,7 @@ export const PublicBreadcrumbs: React.FC<PublicBreadcrumbsProps> = ({
 
     const localIdToNote = new Map<string, NoteRecord>();
     for (const n of notes) {
-      const fm = (n.frontmatter as Record<string, any>) || {};
+      const fm = (n.frontmatter as PublicNoteFrontmatter | null) || {};
       const lid = fm.local_node_id || n.id;
       localIdToNote.set(lid, n);
       localIdToNote.set(n.id, n);
@@ -54,7 +61,7 @@ export const PublicBreadcrumbs: React.FC<PublicBreadcrumbsProps> = ({
 
     while (curr && !visited.has(curr.id)) {
       visited.add(curr.id);
-      const fm = (curr.frontmatter as Record<string, any>) || {};
+      const fm = (curr.frontmatter as PublicNoteFrontmatter | null) || {};
       const isFolder = fm.type === "folder" || fm.is_folder === true;
 
       path.unshift({
@@ -125,7 +132,7 @@ export const PublicBreadcrumbs: React.FC<PublicBreadcrumbsProps> = ({
       </nav>
 
       {/* Gradien Pudar Overflow di Ujung Kanan */}
-      <div className="pointer-events-none absolute right-0 top-0 bottom-0 w-8 bg-gradient-to-l from-background via-background/60 to-transparent" />
+      <div className="pointer-events-none absolute right-0 top-0 bottom-0 w-8 bg-gradient-to-l from-card/95 via-card/60 to-transparent" />
     </div>
   );
 };

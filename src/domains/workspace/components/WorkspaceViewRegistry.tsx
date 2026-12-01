@@ -1,28 +1,34 @@
 /**
- * Maps a leaf view type to the component that renders it.
- * Views are lazy so a leaf only pulls in the code it needs.
+ * Maps a leaf view type to its registered component via `viewRegistry` (ADR-0021)
+ * with isolated per-surface error boundary protection.
  */
 
-import { lazy, Suspense, type ComponentType } from 'react';
-import type { ViewType, WorkspaceLeaf } from '@/domains/workspace/shared/utils/workspace.types';
+import { Suspense } from 'react';
+import {
+  useChromeRegistryVersion,
+  viewRegistry,
+  type LeafViewProps,
+} from '@/domains/workspace/shared/api/WorkspaceChromeRegistries';
+import { ChromeSurfaceErrorBoundary } from '@/domains/workspace/components/ChromeSurfaceErrorBoundary';
 
-export type LeafViewProps = { leaf: WorkspaceLeaf; isActive?: boolean };
-
-const registry: Record<ViewType, ComponentType<LeafViewProps>> = {
-  markdown: lazy(() => import('@/domains/workspace/components/WorkspaceMarkdownLeaf')),
-  graph: lazy(() => import('@/domains/workspace/components/WorkspaceGraphLeaf')),
-  backlinks: lazy(() => import('@/domains/workspace/components/WorkspaceBacklinksLeaf')),
-  settings: lazy(() => import('@/domains/workspace/components/WorkspaceSettingsLeaf')),
-  empty: lazy(() => import('@/domains/workspace/components/WorkspaceEmptyLeaf')),
-};
+export type { LeafViewProps };
 
 export function LeafView({ leaf, isActive = true }: LeafViewProps) {
-  const Component = registry[leaf.view.type] ?? registry.empty;
+  useChromeRegistryVersion();
+  const descriptor = viewRegistry.getView(leaf.view.type);
+  const Component = descriptor.Component;
+
   return (
-    <Suspense
-      fallback={<div className="h-full flex items-center justify-center text-sm text-muted-foreground">Loading…</div>}
-    >
-      <Component leaf={leaf} isActive={isActive} />
-    </Suspense>
+    <ChromeSurfaceErrorBoundary surface="view" itemId={leaf.view.type}>
+      <Suspense
+        fallback={
+          <div className="h-full flex items-center justify-center text-sm text-muted-foreground">
+            Loading…
+          </div>
+        }
+      >
+        <Component leaf={leaf} isActive={isActive} />
+      </Suspense>
+    </ChromeSurfaceErrorBoundary>
   );
 }

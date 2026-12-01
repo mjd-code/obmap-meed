@@ -9,7 +9,7 @@
  */
 
 import { extractWikilinks } from '@/domains/metadata/shared/utils/markdown-parser';
-import type { Node } from '@/domains/graph/shared/utils/graph.types';
+import type { Node } from '@/global/types/graph.types';
 
 export interface HeadingCache {
   heading: string;
@@ -17,9 +17,24 @@ export interface HeadingCache {
   line: number;
 }
 
+import { parseDeepAnchor, type ParsedDeepAnchor } from '@/domains/vault/shared/utils/mediaDeepAnchors';
+import type { MediaKind } from '@/global/types/graph.types';
+
+export interface AnchorCacheEntry {
+  target: string;
+  fragment: string;
+  kind: MediaKind | 'heading';
+  raw: string;
+  parsed: ParsedDeepAnchor;
+}
+
 export interface CachedMetadata {
   /** Resolved-by-name wikilink targets (raw target text, no alias). */
   links: string[];
+  /** Deep fragment anchors extracted from `[[target#fragment]]` wikilinks (`5A`). */
+  anchors?: AnchorCacheEntry[];
+  /** Companion media target declared in frontmatter `companion_for`. */
+  companionFor?: string;
   /** Tags from body hashtags + frontmatter `tags`. */
   tags: string[];
   frontmatter: Record<string, unknown>;
@@ -126,13 +141,42 @@ export function parseNoteMetadata(content: string): CachedMetadata {
     }
   });
 
+  const rawLinks = extractWikilinks(body);
   const links = Array.from(
-    new Set(extractWikilinks(body).map((link) => link.target.split('#')[0].trim()))
+    new Set(rawLinks.map((link) => link.target.split('#')[0].trim()))
   ).filter(Boolean);
+  const anchors: AnchorCacheEntry[] = rawLinks
+    .filter((link) => link.target.includes('#'))
+    .map((link) => {
+      const hashIdx = link.target.indexOf('#');
+      const target = link.target.slice(0, hashIdx).trim();
+      const parsed = parseDeepAnchor(link.target.slice(hashIdx));
+      if (!target || !parsed) return null;
+      return {
+        target,
+        fragment: parsed.rawFragment,
+        kind: parsed.kind,
+        raw: link.target,
+        parsed,
+      };
+    })
+    .filter((entry): entry is AnchorCacheEntry => entry !== null);
+  const companionFor =
+    typeof frontmatter.companion_for === 'string' && frontmatter.companion_for.trim()
+      ? frontmatter.companion_for.trim()
+      : undefined;
 
   const words = body.trim() ? body.trim().split(/\s+/).length : 0;
 
-  return { links, tags: Array.from(tags), frontmatter, headings, wordCount: words };
+  return {
+    links,
+    anchors,
+    ...(companionFor ? { companionFor } : {}),
+    tags: Array.from(tags),
+    frontmatter,
+    headings,
+    wordCount: words,
+  };
 }
 
 /** Merge parsed metadata into a node (tags union, wikilinks from content). */
@@ -161,6 +205,7 @@ class MetadataCacheImpl {
 
   private version = 0;
   private listeners = new Set<() => void>();
+  private pendingNotify = false;
 
   getVersion() {
     return this.version;
@@ -176,6 +221,20 @@ class MetadataCacheImpl {
   private notify() {
     this.version += 1;
     this.listeners.forEach((listener) => listener());
+  }
+
+  private scheduleNotify() {
+    if (this.pendingNotify) return;
+    this.pendingNotify = true;
+    const scheduledVersion = this.version;
+    queueMicrotask(() => {
+      if (!this.pendingNotify || this.version !== scheduledVersion) {
+        this.pendingNotify = false;
+        return;
+      }
+      this.pendingNotify = false;
+      this.notify();
+    });
   }
 
   getFileCache(nodeId: string): CachedMetadata | null {
@@ -203,7 +262,7 @@ class MetadataCacheImpl {
    * Re-index the vault. Returns nodes enriched with derived tags/wikilinks
    * (same array identity when nothing changed).
    */
-  index(nodes: Node[]): Node[] {
+  index(nodes: Node[], options?: { deferNotify?: boolean }): Node[] {
     let changed = false;
     const live = new Set<string>();
 
@@ -235,7 +294,13 @@ class MetadataCacheImpl {
     });
 
     this.rebuildLinkMaps(enriched);
-    if (changed) this.notify();
+    if (changed) {
+      if (options?.deferNotify) {
+        this.scheduleNotify();
+      } else {
+        this.notify();
+      }
+    }
     return changed ? enriched : nodes;
   }
 
@@ -284,6 +349,7 @@ class MetadataCacheImpl {
   }
 
   clear() {
+    this.pendingNotify = false;
     this.entries.clear();
     this.backlinksMap.clear();
     this.tagCounts.clear();

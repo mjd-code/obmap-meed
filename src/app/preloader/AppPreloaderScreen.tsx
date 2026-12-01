@@ -12,7 +12,6 @@ import {
   CheckCircle2, 
   Clock, 
   HardDrive, 
-  Sparkles, 
   ChevronDown, 
   ChevronUp, 
   Sliders, 
@@ -20,6 +19,9 @@ import {
   Cpu
 } from 'lucide-react';
 import { getBrandConfig, useBrandConfig } from '@/global/config/brand.config';
+import { SidraBrandMark } from '@/global/components/SidraBrandMark';
+import { SidraLoader } from '@/global/components/SidraLoader';
+import { useSidraLoaderStyle } from '@/global/hooks/useSidraLoaderStyle';
 
 const CATEGORY_COLORS: Record<ModuleCategory, string> = {
   system: 'bg-success/10 text-success border-success/20',
@@ -44,6 +46,7 @@ interface AppPreloaderScreenProps {
 
 export const AppPreloaderScreen: React.FC<AppPreloaderScreenProps> = ({ onLoaded }) => {
   const brand = useBrandConfig();
+  const loaderStyle = useSidraLoaderStyle();
   const [isExpanded, setIsExpanded] = useState<boolean>(false);
   const [state, setState] = useState<PreloadProgressState>(() => ({
     currentIndex: 0,
@@ -79,6 +82,8 @@ export const AppPreloaderScreen: React.FC<AppPreloaderScreenProps> = ({ onLoaded
     };
   }, [onLoaded]);
 
+  const showProgressionCard = loaderStyle === 'progression' || isExpanded;
+
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-background/95 backdrop-blur-xl p-4 sm:p-6 md:p-8 select-none font-sans text-foreground overflow-y-auto">
       {/* Ambient background glow ring */}
@@ -90,72 +95,87 @@ export const AppPreloaderScreen: React.FC<AppPreloaderScreenProps> = ({ onLoaded
           isExpanded ? 'max-w-2xl p-5 sm:p-7 gap-5' : 'max-w-md sm:max-w-lg p-6 sm:p-8 gap-6'
         }`}
       >
-        {/* ================================================================= */}
-        {/* 1. HEADER (Simple, Modern, Clean) */}
-        {/* ================================================================= */}
-        <div className="flex items-center justify-between gap-3">
-          <div className="flex items-center gap-3.5 min-w-0">
-            {/* Pulsing Branded Icon */}
-            <div className="relative flex h-11 w-11 sm:h-12 sm:w-12 shrink-0 items-center justify-center rounded-2xl bg-primary/10 border border-primary/20 text-primary">
-              <Sparkles className="h-5 w-5 sm:h-6 sm:w-6 animate-pulse motion-reduce:animate-none" />
-              <div className="absolute inset-0 rounded-2xl bg-primary/20 animate-ping motion-reduce:animate-none opacity-25" />
+        {!showProgressionCard ? (
+          <div className="flex flex-col items-center text-center gap-4 py-2">
+            <SidraLoader mode="lottie" size={148} progress={state.overallPercent} />
+            <div className="space-y-1">
+              <h1 className="text-lg sm:text-xl font-bold tracking-tight text-foreground">{brand.name}</h1>
+              <p className="text-xs text-muted-foreground truncate max-w-xs">{state.currentMessage}</p>
             </div>
-
-            <div className="min-w-0">
-              <h1 className="text-base sm:text-lg font-bold tracking-tight text-foreground truncate">
-                {brand.name}
-              </h1>
-              <p className="text-xs text-muted-foreground truncate">
-                {brand.tagline}
-              </p>
+            <div className="flex items-center gap-2 font-mono text-xs text-muted-foreground">
+              <span className="text-sm font-bold tabular-nums text-primary">{state.overallPercent.toFixed(0)}%</span>
+              <span>·</span>
+              <span>{state.currentModuleName}</span>
             </div>
           </div>
+        ) : (
+          <>
+            {/* ================================================================= */}
+            {/* 1. HEADER (Simple, Modern, Clean) */}
+            {/* ================================================================= */}
+            <div className="flex items-center justify-between gap-3">
+              <div className="flex items-center gap-3.5 min-w-0">
+                <div className="relative flex h-11 w-11 sm:h-12 sm:w-12 shrink-0 items-center justify-center rounded-2xl bg-primary/10 border border-primary/20">
+                  <SidraBrandMark size={26} />
+                </div>
 
-          {/* Large Percent Badge */}
-          <div className="flex flex-col items-end shrink-0">
-            <span className="text-2xl sm:text-3xl font-extrabold tabular-nums tracking-tight text-primary font-mono">
-              {state.overallPercent.toFixed(0)}%
-            </span>
-            <span className="vk-text-2xs sm:vk-text-xs text-muted-foreground font-mono">
-              {state.currentIndex} / {state.totalModules} Modul
-            </span>
-          </div>
-        </div>
+                <div className="min-w-0">
+                  <h1 className="text-base sm:text-lg font-bold tracking-tight text-foreground truncate">
+                    {brand.name}
+                  </h1>
+                  <p className="text-xs text-muted-foreground truncate">
+                    {brand.tagline}
+                  </p>
+                </div>
+              </div>
 
-        {/* ================================================================= */}
-        {/* 2. PROGRESS BAR & ACTIVE STATUS */}
-        {/* ================================================================= */}
-        <div className="space-y-2.5">
-          {/* Friendly Status Message */}
-          <div className="flex items-center justify-between gap-2 text-xs">
-            <span className="font-medium text-foreground truncate max-w-[85%]">
-              {state.currentMessage}
-            </span>
-            <span className="text-muted-foreground font-mono vk-text-xs tabular-nums shrink-0">
-              {state.overallPercent.toFixed(1)}%
-            </span>
-          </div>
-
-          {/* Master Shimmer Progress Bar */}
-          <div className="relative h-2.5 sm:h-3 w-full overflow-hidden rounded-full bg-secondary/80 p-0.5 border border-border/40">
-            <div
-              className="h-full rounded-full bg-gradient-to-r from-primary via-accent to-primary transition-all duration-150 ease-out motion-reduce:transition-none relative overflow-hidden"
-              style={{ width: `${state.overallPercent}%` }}
-            >
-              <div className="absolute inset-0 bg-white/20 animate-[shimmer_2s_infinite] motion-reduce:animate-none -skew-x-12" />
+              {/* Large Percent Badge */}
+              <div className="flex flex-col items-end shrink-0">
+                <span className="text-2xl sm:text-3xl font-extrabold tabular-nums tracking-tight text-primary font-mono">
+                  {state.overallPercent.toFixed(0)}%
+                </span>
+                <span className="sidra-text-2xs sm:sidra-text-xs text-muted-foreground font-mono">
+                  {state.currentIndex} / {state.totalModules} Modul
+                </span>
+              </div>
             </div>
-          </div>
 
-          <div className="flex items-center justify-between vk-text-xs text-muted-foreground">
-            <span className="flex items-center gap-1.5 truncate">
-              <span className="h-1.5 w-1.5 rounded-full bg-primary animate-ping motion-reduce:animate-none" />
-              <span className="truncate">{state.currentModuleName}</span>
-            </span>
-            <Badge variant="outline" className={`vk-text-2xs uppercase px-1.5 py-0 tracking-wider ${CATEGORY_COLORS[state.currentCategory]}`}>
-              {state.currentCategory}
-            </Badge>
-          </div>
-        </div>
+            {/* ================================================================= */}
+            {/* 2. PROGRESS BAR & ACTIVE STATUS */}
+            {/* ================================================================= */}
+            <div className="space-y-2.5">
+              {/* Friendly Status Message */}
+              <div className="flex items-center justify-between gap-2 text-xs">
+                <span className="font-medium text-foreground truncate max-w-[85%]">
+                  {state.currentMessage}
+                </span>
+                <span className="text-muted-foreground font-mono sidra-text-xs tabular-nums shrink-0">
+                  {state.overallPercent.toFixed(1)}%
+                </span>
+              </div>
+
+              {/* Master Shimmer Progress Bar */}
+              <div className="relative h-2.5 sm:h-3 w-full overflow-hidden rounded-full bg-secondary/80 p-0.5 border border-border/40">
+                <div
+                  className="h-full rounded-full bg-gradient-to-r from-primary via-accent to-primary transition-all duration-150 ease-out motion-reduce:transition-none relative overflow-hidden"
+                  style={{ width: `${state.overallPercent}%` }}
+                >
+                  <div className="absolute inset-0 bg-white/20 animate-[shimmer_2s_infinite] motion-reduce:animate-none -skew-x-12" />
+                </div>
+              </div>
+
+              <div className="flex items-center justify-between sidra-text-xs text-muted-foreground">
+                <span className="flex items-center gap-1.5 truncate">
+                  <span className="h-1.5 w-1.5 rounded-full bg-primary animate-ping motion-reduce:animate-none" />
+                  <span className="truncate">{state.currentModuleName}</span>
+                </span>
+                <Badge variant="outline" className={`sidra-text-2xs uppercase px-1.5 py-0 tracking-wider ${CATEGORY_COLORS[state.currentCategory]}`}>
+                  {state.currentCategory}
+                </Badge>
+              </div>
+            </div>
+          </>
+        )}
 
         {/* ================================================================= */}
         {/* 3. OPTIONAL EXPANDED DIAGNOSTICS VIEW */}
@@ -169,7 +189,7 @@ export const AppPreloaderScreen: React.FC<AppPreloaderScreenProps> = ({ onLoaded
                   <Cpu className="h-3.5 w-3.5 text-primary" />
                   {STAGE_LABELS[state.currentStage]}
                 </span>
-                <span className="font-mono vk-text-xs tabular-nums text-foreground">
+                <span className="font-mono sidra-text-xs tabular-nums text-foreground">
                   {state.currentModulePercent}%
                 </span>
               </div>
@@ -186,12 +206,12 @@ export const AppPreloaderScreen: React.FC<AppPreloaderScreenProps> = ({ onLoaded
               <div className="rounded-xl border border-border/60 bg-background/60 p-3 space-y-1">
                 <div className="flex items-center gap-1.5 text-muted-foreground">
                   <Clock className="h-3.5 w-3.5 text-warning" />
-                  <span className="font-medium vk-text-xs">Modul Terlama (Latency)</span>
+                  <span className="font-medium sidra-text-xs">Modul Terlama (Latency)</span>
                 </div>
                 <p className="font-semibold text-foreground truncate text-xs">
                   {state.slowestModule ? state.slowestModule.name : '—'}
                 </p>
-                <p className="vk-text-xs text-muted-foreground font-mono">
+                <p className="sidra-text-xs text-muted-foreground font-mono">
                   {state.slowestModule ? `${state.slowestModule.durationMs} ms` : 'Mengukur...'}
                 </p>
               </div>
@@ -199,12 +219,12 @@ export const AppPreloaderScreen: React.FC<AppPreloaderScreenProps> = ({ onLoaded
               <div className="rounded-xl border border-border/60 bg-background/60 p-3 space-y-1">
                 <div className="flex items-center gap-1.5 text-muted-foreground">
                   <HardDrive className="h-3.5 w-3.5 text-accent" />
-                  <span className="font-medium vk-text-xs">Modul Terberat (Size)</span>
+                  <span className="font-medium sidra-text-xs">Modul Terberat (Size)</span>
                 </div>
                 <p className="font-semibold text-foreground truncate text-xs">
                   {state.heaviestModule ? state.heaviestModule.name : '—'}
                 </p>
-                <p className="vk-text-xs text-muted-foreground font-mono">
+                <p className="sidra-text-xs text-muted-foreground font-mono">
                   {state.heaviestModule?.sizeKb ? `${state.heaviestModule.sizeKb} KB` : 'Mengukur...'}
                 </p>
               </div>
@@ -212,7 +232,7 @@ export const AppPreloaderScreen: React.FC<AppPreloaderScreenProps> = ({ onLoaded
 
             {/* Loaded Modules Live Log */}
             <div className="space-y-1.5">
-              <div className="flex items-center justify-between vk-text-xs text-muted-foreground font-medium uppercase tracking-wider">
+              <div className="flex items-center justify-between sidra-text-xs text-muted-foreground font-medium uppercase tracking-wider">
                 <span className="flex items-center gap-1.5">
                   <Layers className="h-3.5 w-3.5" /> Riwayat Modul Terproses ({state.completed.length})
                 </span>
@@ -222,13 +242,13 @@ export const AppPreloaderScreen: React.FC<AppPreloaderScreenProps> = ({ onLoaded
                   {state.completed.slice().reverse().map((item) => (
                     <div
                       key={item.id}
-                      className="flex items-center justify-between vk-text-xs py-1 px-2 rounded-lg hover:bg-muted/40 transition-colors"
+                      className="flex items-center justify-between sidra-text-xs py-1 px-2 rounded-lg hover:bg-muted/40 transition-colors"
                     >
                       <div className="flex items-center gap-2 truncate pr-2">
                         <CheckCircle2 className="h-3.5 w-3.5 text-success shrink-0" />
                         <span className="truncate text-foreground font-medium">{item.name}</span>
                       </div>
-                      <div className="flex items-center gap-2 shrink-0 font-mono text-muted-foreground vk-text-2xs">
+                      <div className="flex items-center gap-2 shrink-0 font-mono text-muted-foreground sidra-text-2xs">
                         {item.sizeKb ? <span>{item.sizeKb} KB</span> : null}
                         <span className="text-foreground font-semibold">{item.durationMs} ms</span>
                       </div>
@@ -244,7 +264,7 @@ export const AppPreloaderScreen: React.FC<AppPreloaderScreenProps> = ({ onLoaded
         {/* 4. FOOTER CONTROLS (Toggle Mode Diagnostik) */}
         {/* ================================================================= */}
         <div className="flex items-center justify-between pt-1 border-t border-border/40 text-xs">
-          <span className="vk-text-xs text-muted-foreground">
+          <span className="sidra-text-xs text-muted-foreground">
             {state.isComplete ? 'Memasuki Workspace...' : 'Mempersiapkan memori RAM...'}
           </span>
 

@@ -7,6 +7,7 @@
  */
 
 import { supabase } from "@/global/api/supabaseClient";
+import { registerDomainPort } from "@/global/utils/domainPorts";
 import { vaultSyncService } from "@/domains/vault/shared/api/VaultSyncService";
 import { getVaultManager } from "@/domains/vault/shared/api/VaultManagerSingleton";
 
@@ -23,6 +24,7 @@ export class SyncCoordinator {
   private started = false;
   private runPromise: Promise<CoordinatorResult | undefined> | null = null;
   private rerun = false;
+  private lastSignedInUserId: string | null = null;
 
   /** Wire the global triggers once (called from the app bootstrap). */
   start(): void {
@@ -30,8 +32,16 @@ export class SyncCoordinator {
     this.started = true;
 
     supabase.auth.onAuthStateChange((event, session) => {
-      // Only a fresh sign-in pulls; token refreshes must not.
-      if (event === "SIGNED_IN" && session) void this.requestSync("login");
+      if (event === "SIGNED_OUT") {
+        this.lastSignedInUserId = null;
+        return;
+      }
+      // Only a genuinely new sign-in triggers a pull; ignore duplicate visibility-return SIGNED_IN or token refreshes.
+      const userId = session?.user?.id ?? null;
+      if (event === "SIGNED_IN" && userId && userId !== this.lastSignedInUserId) {
+        this.lastSignedInUserId = userId;
+        void this.requestSync("login");
+      }
     });
 
     window.addEventListener("online", () => void this.requestSync("online"));
@@ -76,3 +86,7 @@ export class SyncCoordinator {
 }
 
 export const syncCoordinator = new SyncCoordinator();
+
+registerDomainPort("syncCoordinator", {
+  requestSync: (reason) => syncCoordinator.requestSync(reason),
+});

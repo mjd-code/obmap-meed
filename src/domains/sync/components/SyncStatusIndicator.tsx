@@ -97,7 +97,7 @@ export function SyncStatusIndicator({
               disabled={isSyncing}
               className={
                 compact
-                  ? "h-5 gap-1 rounded px-1.5 vk-text-xs text-muted-foreground hover:bg-muted hover:text-foreground"
+                  ? "h-5 gap-1 rounded px-1.5 sidra-text-xs text-muted-foreground hover:bg-muted hover:text-foreground"
                   : "flex h-auto items-center gap-2 rounded-full bg-primary/10 px-3 py-1.5 text-sm text-primary hover:bg-primary/20"
               }
             >

@@ -11,6 +11,7 @@ import {
   Sigma,
 } from "lucide-react";
 import { Button } from "@/global/ui/button";
+import { ConfirmDestructiveDialog } from "@/global/ui/ConfirmDestructiveDialog";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -34,6 +35,8 @@ const MINDMAP_STRUCTURES: { mode: MindmapLayoutMode; label: string }[] = [
 interface ContextualToolbarProps extends Omit<GraphNodeContextStyleMenuProps, "canvasMode" | "onAddBoundary" | "onAddSummary"> {
   x: number;
   y: number;
+  containerWidth?: number;
+  containerHeight?: number;
   canvasMode?: CanvasMode;
   isFocused: boolean;
   onAddSub: (type: "file" | "folder") => void;
@@ -48,6 +51,8 @@ interface ContextualToolbarProps extends Omit<GraphNodeContextStyleMenuProps, "c
 export function ContextualToolbar({
   x,
   y,
+  containerWidth,
+  containerHeight,
   canvasMode = "mindmap",
   isFocused,
   onAddSub,
@@ -61,16 +66,14 @@ export function ContextualToolbar({
 }: ContextualToolbarProps) {
   // Default expanded saat dibuka melalui klik kanan / double tap
   const [isExpanded, setIsExpanded] = useState(true);
+  const [confirmDeleteOpen, setConfirmDeleteOpen] = useState(false);
   const toolbarWidth = isExpanded ? (canvasMode === "graph" ? 210 : 304) : 36;
-  
-  // Clamping koordinat toolbar agar tidak terpotong tepi layar
-  const clampedX = typeof window !== "undefined"
-    ? Math.max(toolbarWidth / 2 + 12, Math.min(window.innerWidth - toolbarWidth / 2 - 12, x))
-    : x;
+  const maxW = containerWidth && containerWidth > 0 ? containerWidth : (typeof window !== "undefined" ? window.innerWidth : 1024);
+  const maxH = containerHeight && containerHeight > 0 ? containerHeight : (typeof window !== "undefined" ? window.innerHeight : 768);
 
-  const clampedY = typeof window !== "undefined"
-    ? Math.max(50, Math.min(window.innerHeight - 20, y - 18))
-    : y - 18;
+  // Clamping koordinat toolbar terhadap batas kontainer panel (bukan viewport global)
+  const clampedX = Math.max(toolbarWidth / 2 + 12, Math.min(maxW - toolbarWidth / 2 - 12, x));
+  const clampedY = Math.max(50, Math.min(maxH - 20, y - 18));
 
   const handleToggle = () => {
     if (isExpanded && onClose) {
@@ -99,7 +102,8 @@ export function ContextualToolbar({
           isExpanded ? "bg-accent/70 rotate-90 text-primary" : "hover:bg-accent/50 text-muted-foreground"
         }`}
         onClick={handleToggle}
-        title={isExpanded ? "Close Actions" : "Node Actions"}
+        title={isExpanded ? "Tutup Aksi Node" : "Aksi Node"}
+        aria-label={isExpanded ? "Tutup Aksi Node" : "Aksi Node"}
       >
         {isExpanded ? <X className="h-3.5 w-3.5" /> : <Settings2 className="h-3.5 w-3.5" />}
       </Button>
@@ -167,7 +171,8 @@ export function ContextualToolbar({
                 variant="ghost"
                 size="sm"
                 className="h-7 w-7 rounded-full p-0 hover:bg-accent/50 text-foreground"
-                title="Add Child Node"
+                title="Tambah Sub-node"
+                aria-label="Tambah Sub-node"
               >
                 <Plus className="h-3.5 w-3.5" />
               </Button>
@@ -196,7 +201,8 @@ export function ContextualToolbar({
               isFocused ? "text-primary bg-primary/10" : "text-muted-foreground"
             }`}
             onClick={onToggleFocus}
-            title={isFocused ? "Unfocus (Show All)" : "Focus Subtree"}
+            title={isFocused ? "Tampilkan Semua" : "Fokus Subtree"}
+            aria-label={isFocused ? "Tampilkan Semua" : "Fokus Subtree"}
           >
             <BoxSelectIcon className="h-3.5 w-3.5" />
           </Button>
@@ -208,13 +214,25 @@ export function ContextualToolbar({
             variant="ghost"
             size="sm"
             className="h-7 w-7 rounded-full p-0 text-destructive/80 hover:text-destructive hover:bg-destructive/10"
-            onClick={onDelete}
-            title="Delete Node"
+            onClick={() => setConfirmDeleteOpen(true)}
+            title="Hapus Node"
+            aria-label="Hapus Node"
           >
             <Trash2 className="h-3.5 w-3.5" />
           </Button>
         </div>
       )}
+
+      <ConfirmDestructiveDialog
+        open={confirmDeleteOpen}
+        onOpenChange={setConfirmDeleteOpen}
+        title="Hapus Node dari Graf?"
+        description="Node beserta cabang turunannya di dalam vault akan dihapus. Pastikan tindakan ini sesuai."
+        confirmLabel="Ya, Hapus"
+        onConfirm={() => {
+          onDelete();
+        }}
+      />
     </div>
   );
 }

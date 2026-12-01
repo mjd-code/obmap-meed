@@ -288,8 +288,9 @@ export class VaultMemberService {
       });
 
       return { success: true };
-    } catch (err: any) {
-      return { success: false, error: err?.message || "Terjadi kesalahan sistem" };
+    } catch (err: unknown) {
+      const message = err instanceof Error ? err.message : undefined;
+      return { success: false, error: message || "Terjadi kesalahan sistem" };
     }
   }
 

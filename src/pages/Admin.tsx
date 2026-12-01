@@ -19,14 +19,14 @@ import {
   Layers,
   ArrowLeft,
   RefreshCw,
-  Loader2,
   Database,
 } from "lucide-react";
+import { SidraLoader } from "@/global/components/SidraLoader";
 import { useBrandConfig } from "@/global/config/brand.config";
 
 export const AdminPage: React.FC = () => {
   const brand = useBrandConfig();
-  const { isAuthorized, needsSetup, loading: guardLoading } = useSuperadminGuard();
+  const { isAuthorized, needsSetup, loading: guardLoading, recheck } = useSuperadminGuard();
   const navigate = useNavigate();
 
   const [users, setUsers] = useState<UserWithRole[]>([]);
@@ -59,17 +59,21 @@ export const AdminPage: React.FC = () => {
   if (guardLoading) {
     return (
       <div className="min-h-screen flex items-center justify-center bg-background">
-        <div className="text-center space-y-3">
-          <Loader2 className="w-8 h-8 animate-spin text-primary mx-auto" />
-          <p className="text-sm text-muted-foreground">Memverifikasi hak akses Superadmin...</p>
-        </div>
+        <SidraLoader size={92} label="Memverifikasi hak akses Superadmin..." />
       </div>
     );
   }
 
   // Jika sistem belum memiliki Superadmin perdana, tampilkan Setup Wizard
   if (needsSetup) {
-    return <FirstTimeSetupWizard onClaimed={loadAllAdminData} />;
+    return (
+      <FirstTimeSetupWizard
+        onClaimed={async () => {
+          await recheck();
+          await loadAllAdminData();
+        }}
+      />
+    );
   }
 
   if (!isAuthorized) {
@@ -79,12 +83,12 @@ export const AdminPage: React.FC = () => {
   return (
     <div className="min-h-screen bg-background text-foreground flex flex-col">
       {/* Top Navbar Cockpit */}
-      <header className="border-b bg-card sticky top-0 z-30 px-4 sm:px-8 py-3 flex items-center justify-between">
+      <header className="border-b bg-card sticky top-0 z-30 px-4 sm:px-8 py-3 flex flex-wrap items-center justify-between gap-2">
         <div className="flex items-center gap-3">
           <Button
             variant="ghost"
             size="sm"
-            onClick={() => navigate("/app")}
+            onClick={() => navigate("/editor")}
             className="text-xs gap-1.5 h-8"
           >
             <ArrowLeft className="h-3.5 w-3.5" />
@@ -97,14 +101,14 @@ export const AdminPage: React.FC = () => {
             </div>
             <div>
               <h1 className="text-sm font-bold tracking-tight leading-none">Superadmin Cockpit</h1>
-              <p className="vk-text-xs text-muted-foreground mt-0.5">{brand.name} Knowledge Ecosystem</p>
+              <p className="sidra-text-xs text-muted-foreground mt-0.5">{brand.name} Knowledge Ecosystem</p>
             </div>
           </div>
         </div>
 
         <div className="flex items-center gap-2.5">
           {/* Badge Ping Supabase Cloud */}
-          <Badge variant="outline" className="hidden sm:flex vk-text-xs items-center gap-1.5 py-1 px-2.5">
+          <Badge variant="outline" className="hidden sm:flex sidra-text-xs items-center gap-1.5 py-1 px-2.5">
             <Database className="w-3 h-3 text-success" />
             <span>Supabase Cloud:</span>
             <span className="font-mono text-success font-semibold">{metrics?.dbPingMs ?? "..."} ms</span>
@@ -126,7 +130,7 @@ export const AdminPage: React.FC = () => {
       {/* Main Container dengan Tabs Navigation */}
       <main className="flex-1 max-w-7xl w-full mx-auto p-4 sm:p-8">
         <Tabs defaultValue="users" className="space-y-6">
-          <TabsList className="grid grid-cols-4 w-full sm:w-[580px]">
+          <TabsList className="grid grid-cols-2 sm:grid-cols-4 h-auto w-full sm:w-[580px]">
             <TabsTrigger value="users" className="text-xs gap-1.5">
               <Users className="h-3.5 w-3.5" />
               Pengguna

@@ -31,7 +31,7 @@ export function GraphLabelPositionControl({
   return (
     <div className="space-y-1.5">
       {compact ? (
-        <span className="vk-text-xs font-medium text-muted-foreground">
+        <span className="sidra-text-xs font-medium text-muted-foreground">
           Posisi Teks (With Text)
         </span>
       ) : (
@@ -50,7 +50,7 @@ export function GraphLabelPositionControl({
               type="button"
               aria-pressed={isActive}
               onClick={() => onChange(opt.id)}
-              className={`py-1 px-1.5 vk-text-xs font-medium rounded transition-all truncate ${
+              className={`py-1 px-1.5 sidra-text-xs font-medium rounded transition-all truncate ${
                 isActive
                   ? 'bg-background text-foreground shadow-xs font-semibold'
                   : 'text-muted-foreground hover:text-foreground'
@@ -61,7 +61,7 @@ export function GraphLabelPositionControl({
           );
         })}
       </div>
-      <p className="vk-text-2xs text-muted-foreground">{activeOption.hint}</p>
+      <p className="sidra-text-2xs text-muted-foreground">{activeOption.hint}</p>
     </div>
   );
 }

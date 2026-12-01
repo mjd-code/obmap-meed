@@ -9,8 +9,13 @@ export default defineConfig({
     globals: true,
     setupFiles: ["./src/test/setup.ts"],
     include: ["src/**/*.{test,spec}.{ts,tsx}"],
+    // Central cold archive (_archive/) is frozen/legacy reference and excluded from active Vitest runs.
+    exclude: ["_archive/**"],
   },
   resolve: {
-    alias: { "@": path.resolve(__dirname, "./src") },
+    alias: {
+      "@": path.resolve(__dirname, "./src"),
+      "@sidra/sdk": path.resolve(__dirname, "./src/sdk"),
+    },
   },
 });

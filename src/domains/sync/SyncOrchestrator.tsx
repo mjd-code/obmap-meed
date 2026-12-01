@@ -2,9 +2,6 @@ import React from 'react';
 import { AutoSaveIndicator } from '@/domains/sync/components/SyncAutoSaveIndicator';
 import { SyncStatusIndicator } from '@/domains/sync/components/SyncStatusIndicator';
 import { useVaultStore } from '@/domains/vault/shared/stores/useVaultStore';
-export { syncCoordinator } from '@/domains/sync/shared/api/SyncCoordinator';
-export { SyncEngine } from '@/domains/sync/shared/api/SyncEngine';
-export { useOfflineStore } from '@/domains/sync/shared/stores/useOfflineStore';
 
 /**
  * SyncOrchestrator: Entry point tunggal sinkronisasi data & status offline/cloud

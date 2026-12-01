@@ -142,14 +142,15 @@ export class AutoHydrationService {
         migratedNotesCount,
         migratedLinksCount,
       };
-    } catch (err: any) {
+    } catch (err: unknown) {
       console.error(`[AutoHydration] Terjadi kesalahan:`, err);
+      const message = err instanceof Error ? err.message : undefined;
       return {
         vaultId,
         alreadyHydrated: false,
         migratedNotesCount: 0,
         migratedLinksCount: 0,
-        error: err?.message || "Kesalahan hidrasi tidak diketahui.",
+        error: message || "Kesalahan hidrasi tidak diketahui.",
       };
     }
   }

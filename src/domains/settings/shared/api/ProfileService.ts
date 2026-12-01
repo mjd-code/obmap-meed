@@ -4,7 +4,9 @@
  */
 
 import { supabase } from "@/global/api/supabaseClient";
-import { RESERVED_SLUGS, normalizePublicHandle } from "@/domains/community/shared/utils/reservedSlugs";
+import { isMissingColumnOrSchemaError } from "@/global/api/supabaseSchemaFallback";
+import { registerDomainPort } from "@/global/utils/domainPorts";
+import { RESERVED_SLUGS, normalizePublicHandle } from "@/global/utils/reservedSlugs";
 
 export interface UsernameAvailabilityResult {
   available: boolean;
@@ -34,6 +36,9 @@ export interface PublicProfileSummary {
   full_name: string | null;
   avatar_url: string | null;
   bio: string | null;
+  affiliation?: string | null;
+  orcid_id?: string | null;
+  headline?: string | null;
   is_public: boolean;
   account_status: string;
 }
@@ -46,6 +51,14 @@ export interface ActiveRedirectSummary {
 }
 
 const UUID_REGEX = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+let publicProfileRpcAvailable: boolean | null = null;
+let extendedProfileColsAvailable: boolean | null = null;
+
+export function resetProfileSchemaCache(): void {
+  publicProfileRpcAvailable = null;
+  extendedProfileColsAvailable = null;
+}
 
 function isMissingRpcError(error: { code?: string; message?: string } | null | undefined): boolean {
   if (!error) return false;
@@ -120,13 +133,14 @@ export class ProfileService {
     const normalized = isUuid ? raw : normalizePublicHandle(raw);
     if (!normalized) return { profile: null };
 
-    if (typeof supabase.rpc === "function") {
+    if (typeof supabase.rpc === "function" && publicProfileRpcAvailable !== false) {
       const { data: rpcData, error: rpcError } = await supabase.rpc(
         "get_public_profile_by_handle",
         { p_handle: normalized }
       );
 
       if (!rpcError) {
+        publicProfileRpcAvailable = true;
         const row = Array.isArray(rpcData) ? rpcData[0] : rpcData;
         if (!row) return { profile: null };
         return {
@@ -137,54 +151,73 @@ export class ProfileService {
             full_name: row.full_name ?? row.display_name ?? null,
             avatar_url: row.avatar_url ?? null,
             bio: row.bio ?? null,
+            affiliation: (row as { affiliation?: string | null }).affiliation ?? null,
+            orcid_id: (row as { orcid_id?: string | null }).orcid_id ?? null,
+            headline: (row as { headline?: string | null }).headline ?? null,
             is_public: row.is_public ?? true,
             account_status: row.account_status ?? "approved",
           },
         };
       }
 
-      if (!isMissingRpcError(rpcError)) {
+      if (isMissingRpcError(rpcError)) {
+        publicProfileRpcAvailable = false;
+      } else {
         return { profile: null, error: rpcError.message };
       }
     }
 
     // Fallback untuk database lama atau unit test mock tanpa RPC
-    const baseQuery = supabase
-      .from("profiles")
-      .select("user_id, username, display_name, full_name, avatar_url, bio, is_public, account_status");
+    let fallbackError: { code?: string; message?: string } | null = null;
+    if (extendedProfileColsAvailable !== false) {
+      const baseQuery = supabase
+        .from("profiles")
+        .select(
+          "user_id, username, display_name, full_name, avatar_url, bio, affiliation, orcid_id, headline, is_public, account_status",
+        );
 
-    const { data, error } = await (isUuid
-      ? baseQuery.eq("user_id", normalized).maybeSingle()
-      : baseQuery.ilike("username", normalized).maybeSingle());
+      const { data, error } = await (isUuid
+        ? baseQuery.eq("user_id", normalized).maybeSingle()
+        : baseQuery.ilike("username", normalized).maybeSingle());
 
-    if (!error) {
-      if (!data) return { profile: null };
-      const row = data as {
-        user_id: string;
-        username?: string | null;
-        display_name?: string | null;
-        full_name?: string | null;
-        avatar_url?: string | null;
-        bio?: string | null;
-        is_public?: boolean;
-        account_status?: string;
-      };
-      return {
-        profile: {
-          user_id: row.user_id,
-          username: row.username ?? null,
-          display_name: row.display_name ?? null,
-          full_name: row.full_name ?? row.display_name ?? null,
-          avatar_url: row.avatar_url ?? null,
-          bio: row.bio ?? null,
-          is_public: typeof row.is_public === "boolean" ? row.is_public : true,
-          account_status: row.account_status ?? "approved",
-        },
-      };
+      if (!error) {
+        extendedProfileColsAvailable = true;
+        if (!data) return { profile: null };
+        const row = data as {
+          user_id: string;
+          username?: string | null;
+          display_name?: string | null;
+          full_name?: string | null;
+          avatar_url?: string | null;
+          bio?: string | null;
+          affiliation?: string | null;
+          orcid_id?: string | null;
+          headline?: string | null;
+          is_public?: boolean;
+          account_status?: string;
+        };
+        return {
+          profile: {
+            user_id: row.user_id,
+            username: row.username ?? null,
+            display_name: row.display_name ?? null,
+            full_name: row.full_name ?? row.display_name ?? null,
+            avatar_url: row.avatar_url ?? null,
+            bio: row.bio ?? null,
+            affiliation: row.affiliation ?? null,
+            orcid_id: row.orcid_id ?? null,
+            headline: row.headline ?? null,
+            is_public: typeof row.is_public === "boolean" ? row.is_public : true,
+            account_status: row.account_status ?? "approved",
+          },
+        };
+      }
+      fallbackError = error;
     }
 
-    // Fallback sekunder jika skema profiles belum memiliki kolom full_name / account_status
-    if (/column .* does not exist/i.test(error.message || "")) {
+    // Fallback sekunder jika skema profiles belum memiliki kolom Fase 4A / account_status
+    if (extendedProfileColsAvailable === false || isMissingColumnOrSchemaError(fallbackError)) {
+      extendedProfileColsAvailable = false;
       const minQuery = supabase
         .from("profiles")
         .select("user_id, username, display_name, avatar_url");
@@ -204,13 +237,16 @@ export class ProfileService {
           full_name: minData.display_name ?? null,
           avatar_url: minData.avatar_url ?? null,
           bio: null,
+          affiliation: null,
+          orcid_id: null,
+          headline: null,
           is_public: true,
           account_status: "approved",
         },
       };
     }
 
-    return { profile: null, error: error.message };
+    return { profile: null, error: fallbackError?.message };
   }
 
   static async getPublicProfileByHandle(
@@ -474,3 +510,8 @@ export class ProfileService {
     return null;
   }
 }
+
+registerDomainPort("usernameAvailability", {
+  checkUsernameAvailability: (candidateUsername, currentUserId) =>
+    ProfileService.checkUsernameAvailability(candidateUsername, currentUserId),
+});

@@ -56,11 +56,11 @@ export const LivingGraphView: React.FC<Props> = ({ nodes }) => {
                     </span>
                     <span className="text-sm font-semibold text-foreground">{node.name}</span>
                   </div>
-                  <div className="vk-text-xs text-muted-foreground mt-1 line-clamp-1">
+                  <div className="sidra-text-xs text-muted-foreground mt-1 line-clamp-1">
                     {node.description}
                   </div>
                 </div>
-                <Badge variant="secondary" className="vk-text-2xs shrink-0 font-mono">
+                <Badge variant="secondary" className="sidra-text-2xs shrink-0 font-mono">
                   {node.latencyMs}ms
                 </Badge>
               </button>
@@ -68,7 +68,7 @@ export const LivingGraphView: React.FC<Props> = ({ nodes }) => {
           })}
         </div>
 
-        <div className="mt-4 pt-3 border-t flex items-center justify-between vk-text-xs text-muted-foreground">
+        <div className="mt-4 pt-3 border-t flex items-center justify-between sidra-text-xs text-muted-foreground">
           <span>Status denyut hijau menandakan verifikasi zero-trust RLS & ping realtime optimal.</span>
           <span className="font-mono">Uptime: 99.96%</span>
         </div>
@@ -80,7 +80,7 @@ export const LivingGraphView: React.FC<Props> = ({ nodes }) => {
           <div>
             <div className="p-4 border-b">
               <div className="flex items-center justify-between">
-                <Badge variant="outline" className="uppercase vk-text-2xs tracking-wider">
+                <Badge variant="outline" className="uppercase sidra-text-2xs tracking-wider">
                   {activeNode.category}
                 </Badge>
                 <Badge className="bg-success/10 text-success border-success/20 text-xs">
@@ -133,7 +133,7 @@ export const LivingGraphView: React.FC<Props> = ({ nodes }) => {
             </CardContent>
           </div>
 
-          <div className="p-4 border-t bg-muted/10 vk-text-xs text-muted-foreground">
+          <div className="p-4 border-t bg-muted/10 sidra-text-xs text-muted-foreground">
             ID Internal: <code className="font-mono text-foreground">{activeNode.id}</code>
           </div>
         </Card>

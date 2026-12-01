@@ -10,6 +10,10 @@ export type AccountLifecycleStatus = 'pending_approval' | 'approved' | 'suspende
 
 export type NoteStatus = 'draft' | 'in_review' | 'published' | 'archived';
 
+export type NoteNodeType = 'folder' | 'file' | 'media' | 'pdf';
+
+export type PublishedWorkScope = 'vault' | 'folder' | 'note';
+
 export interface UserRoleRecord {
   id: string;
   user_id: string;
@@ -38,6 +42,11 @@ export interface NoteRecord {
   status: NoteStatus;
   version: number;
   author_id: string;
+  local_node_id?: string | null;
+  node_type?: NoteNodeType | null;
+  parent_note_id?: string | null;
+  parent_local_id?: string | null;
+  depth?: number | null;
   published_at?: string | null;
   created_at: string;
   updated_at: string;

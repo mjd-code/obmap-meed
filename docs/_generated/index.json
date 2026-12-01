@@ -1,0 +1,754 @@
+{
+  "version": "0.5.8",
+  "generatedAt": "2026-12-01",
+  "count": 76,
+  "docs": [
+    {
+      "path": "docs/1-product/brand.md",
+      "layer": "L1",
+      "title": "Brand System — Bidara Emblem, Loader & Default Theme",
+      "status": "done",
+      "updated": "2026-11-24",
+      "summary": "Kanonikal emblem Bidara (`sidra-loader.svg`), generator aset `public/`, `SidraLoader` (`lottie` default vs `progression`), dan palet bawaan Sidra Midnight / Daylight Paper.",
+      "bytes": 1244
+    },
+    {
+      "path": "docs/1-product/glossary.md",
+      "layer": "L1",
+      "title": "Glosarium Kanonik Sidra (v2 — 5-Layer Taxonomy)",
+      "status": "done",
+      "updated": "2026-11-23",
+      "summary": "Kamus istilah baku 5-lapis ortogonal Sidra untuk produk, 4-Scope Config, Interface Profiles, Companion Notes, Epistemic Rigor, & istilah pensiun.",
+      "bytes": 9033
+    },
+    {
+      "path": "docs/1-product/product.md",
+      "layer": "L1",
+      "title": "Product Constitution v2 — Filosofi, Ontologi 5-Lapis, Kontrak Mode & Positioning Sidra",
+      "status": "done",
+      "updated": "2026-11-23",
+      "summary": "Konstitusi produk Sidra v2 — prinsip inti, taksonomi 5-lapis ortogonal, Interface Profile Scope A, 4 mode, 5 persona, Companion .md Notes, dan 3 Anti-Bloat Guardrails.",
+      "bytes": 11977
+    },
+    {
+      "path": "docs/1-product/roadmap.md",
+      "layer": "L1",
+      "title": "Sidra Master Roadmap, Progresi Versi & Sistem Pengkodean Fase 0–7",
+      "status": "partial",
+      "updated": "2026-12-01",
+      "summary": "Peta induk komprehensif progresi versi, Fase 0-7 (<Angka><Huruf>), prasyarat teknis, dan status seluruh 23 spec dari v0.0.0 hingga GA v1.0.0 (AI & Billing di Fase 7).",
+      "bytes": 25387,
+      "depends_on": [
+        "docs/1-product/product.md",
+        "docs/3-architecture/overview.md",
+        "docs/3-architecture/data-and-security.md"
+      ]
+    },
+    {
+      "path": "docs/2-specs/_template.md",
+      "layer": "L1",
+      "title": "Template Spesifikasi Fitur Sidra",
+      "status": "idea",
+      "updated": "2026-11-20",
+      "summary": "Ringkasan satu kalimat tujuan fitur ini di Sidra.",
+      "bytes": 690
+    },
+    {
+      "path": "docs/2-specs/achievements-and-badges.md",
+      "layer": "L1",
+      "title": "Honest Epistemic Achievements, Community Trophies & Topic Flairs (Fase 5G)",
+      "status": "planned",
+      "updated": "2026-11-24",
+      "summary": "Penghargaan epistemik anti-vanity ala GitHub-Reddit (12 tiered Achievement Badges, Community Trophies, Earned Topic Flairs, Provenance Modal, RPC server, & opt-in privacy) pada Fase 5G (v0.5.9).",
+      "bytes": 3994,
+      "depends_on": [
+        "docs/2-specs/profile.md",
+        "docs/2-specs/explore.md",
+        "docs/2-specs/share-access-versions.md"
+      ]
+    },
+    {
+      "path": "docs/2-specs/ai.md",
+      "layer": "L1",
+      "title": "Native BYO-AI, Local AI & Citation RAG (Fase 7A)",
+      "status": "idea",
+      "updated": "2026-11-24",
+      "summary": "Integrasi AI lokal-pertama (Ollama, WebLLM), BYO-AI Keys, Local RAG + Whisper/OCR di atas Scope C derived_media_index, Zotero .bib/@citekey, & 3 persona epistemik pada Fase 7A (v0.9.0).",
+      "bytes": 3108,
+      "depends_on": [
+        "docs/2-specs/media-and-annotations.md",
+        "docs/2-specs/learning-tools.md"
+      ]
+    },
+    {
+      "path": "docs/2-specs/auth-and-roles.md",
+      "layer": "L1",
+      "title": "Auth, RBAC Policy Engine & 3-Stage Release Gate",
+      "status": "done",
+      "updated": "2026-11-24",
+      "summary": "Autentikasi Supabase, Two-Layer RBAC PolicyEngine simetris dengan Postgres RLS (6 peran kolaborasi 5E & Study roles 6A), 3-stage release gate, dan administrasi /admin.",
+      "bytes": 3132
+    },
+    {
+      "path": "docs/2-specs/billing.md",
+      "layer": "L1",
+      "title": "Dynamic Plans, Quotas & Billing (Fase 7B / Final Stage)",
+      "status": "planned",
+      "updated": "2026-11-24",
+      "summary": "Paket, entitlements, dan kuota server-side dinamis di DB (/admin) pada Fase 7B (v0.9.5) dengan Xendit/Midtrans lalu Stripe, serta non-destructive downgrade (Teamspaces di 6A).",
+      "bytes": 2429
+    },
+    {
+      "path": "docs/2-specs/canvas-and-views.md",
+      "layer": "L1",
+      "title": "Unified Canvas View & Explorer Views (Table, Cards, Tree)",
+      "status": "done",
+      "updated": "2026-11-24",
+      "summary": "Melebur Graph, Mindmap, dan Explorer ke 1 Canvas2D + Explorer Views, plus modernisasi vault_canvas_views 2-Column Live Preview parity dengan GraphFloatingDock (5D).",
+      "bytes": 3289
+    },
+    {
+      "path": "docs/2-specs/dashboard.md",
+      "layer": "L1",
+      "title": "Owner Dashboard & Vault Portfolio Hub (/profile)",
+      "status": "partial",
+      "updated": "2026-11-24",
+      "summary": "Kokpit pemilik di /profile & /@:username, Mode Starters, serta komponen bersama <VaultPortfolioGrid /> untuk Profile & Workspace Settings vault_overview (5D, 5F).",
+      "bytes": 4208
+    },
+    {
+      "path": "docs/2-specs/editor.md",
+      "layer": "L1",
+      "title": "CodeMirror 6 Editor, Isolated YAML & Mode-Aware Workbench",
+      "status": "partial",
+      "updated": "2026-11-24",
+      "summary": "Workbench Reading-First, CM6 Live/Source, Obsidian table, Aa Reading & Writing tergabung (5D), dan lazy-load vendor-cm6 (5F).",
+      "bytes": 5989
+    },
+    {
+      "path": "docs/2-specs/explore.md",
+      "layer": "L1",
+      "title": "Explore Directory, Public Formats & Safe Forking (/explore)",
+      "status": "partial",
+      "updated": "2026-11-24",
+      "summary": "Direktori /explore berbasis Public Format, Topic Hub, Typed Citations, Sparks, Hierarchical PublicReader (5E), Topic Flair pills (5G), & Scoped Fork preserving tree (4D, 5E).",
+      "bytes": 4681,
+      "depends_on": [
+        "docs/2-specs/profile.md",
+        "docs/2-specs/share-access-versions.md"
+      ]
+    },
+    {
+      "path": "docs/2-specs/graph-engine.md",
+      "layer": "L1",
+      "title": "Deterministic Graph & Visual Engine (Canvas2D Core)",
+      "status": "done",
+      "updated": "2026-11-22",
+      "summary": "Mesin Canvas2D tunggal di balik Canvas View yang memisahkan Free-Force D3 vs solver deterministik komposit, Hierarchical Store Bridge, dan .sidra/mindmap-layout.json.",
+      "bytes": 3889
+    },
+    {
+      "path": "docs/2-specs/learning-tools.md",
+      "layer": "L1",
+      "title": "Self-Directed Learning Rigor, Spaced Repetition (Scope C) & Epistemic Templates",
+      "status": "partial",
+      "updated": "2026-11-24",
+      "summary": "Perangkat belajar otodidak & ketajaman epistemik non-blocking (Quick Recall, Vitality Decay Scope C, Active Slots, MVP Path, Re-Entry, Rabbit-Hole, 6 Epistemic Templates, & Wikipedia Importer) pada Fase 5 (5B SHIPPED v0.5.1, 5C SHIPPED v0.5.2, 5H–5I menyusul).",
+      "bytes": 4546,
+      "depends_on": [
+        "docs/2-specs/study-mode.md",
+        "docs/2-specs/sidra-config.md",
+        "docs/2-specs/templates-and-i18n.md"
+      ]
+    },
+    {
+      "path": "docs/2-specs/media-and-annotations.md",
+      "layer": "L1",
+      "title": "Multi-Format Media Viewers, Companion Notes & Deep Anchors",
+      "status": "done",
+      "updated": "2026-11-23",
+      "summary": "Arsitektur 4-lapis untuk PDF, EPUB, Audio, Video, dan Gambar dengan file asli utuh, Companion .md Note, deep anchors, derived index Scope C, dan lazy viewer pada Fase 5A (v0.5.0).",
+      "bytes": 3608,
+      "depends_on": [
+        "docs/2-specs/vault-storage.md",
+        "docs/2-specs/sidra-config.md"
+      ]
+    },
+    {
+      "path": "docs/2-specs/onboarding.md",
+      "layer": "L1",
+      "title": "Landing Live Sandbox (< 65KB), < 90s Onboarding & Opt-In Workspace Setup",
+      "status": "partial",
+      "updated": "2026-11-24",
+      "summary": "Landing Live Sandbox (< 65KB gzip), Local-First Start, 5-Persona Onboarding, plus Opt-In FirstVaultSetupFlow (Quick + Full Setup) terlokalisasi EN/ID (3C, 5D, 5F).",
+      "bytes": 3712
+    },
+    {
+      "path": "docs/2-specs/profile.md",
+      "layer": "L1",
+      "title": "Canonical Scholar Profile & Honest Unified Hub (/@:username & /profile)",
+      "status": "partial",
+      "updated": "2026-11-24",
+      "summary": "Rute /:username & /@:username (Works, Vaults, Network Constellation/Citations, Private My Learning), batas Public Profile vs Personal Profile Settings (5F), & Pinned Achievements/Flairs (5G).",
+      "bytes": 5787,
+      "depends_on": [
+        "docs/2-specs/share-access-versions.md",
+        "docs/2-specs/study-mode.md"
+      ]
+    },
+    {
+      "path": "docs/2-specs/sdk-and-themes.md",
+      "layer": "L1",
+      "title": "@sidra/sdk v1, Core Plugins Purity & Appearance Engine v2",
+      "status": "done",
+      "updated": "2026-11-24",
+      "summary": "Ekstensibilitas @sidra/sdk v1 (11 Domain Facades, Extension Safe Mode di vault_advanced 5D, Verified SDK 6B), token 3-tier --sidra-*, Font Engine, & Color Tokens WCAG.",
+      "bytes": 3360
+    },
+    {
+      "path": "docs/2-specs/settings-hub.md",
+      "layer": "L1",
+      "title": "Workspace Settings & Opt-In Workspace Setup (Setup 1 · Personal 8 · Vault 7)",
+      "status": "done",
+      "updated": "2026-11-24",
+      "summary": "Workspace Settings kanonik (Setup 1: workspace_setup · Personal 8 · Vault 7 dengan unified Share & Publish), Opt-In Workspace Setup (Quick + Full + 4-Surface Preview), simetri personal_advanced/vault_advanced, & modernisasi sub-settings UI/UX (5D).",
+      "bytes": 6856
+    },
+    {
+      "path": "docs/2-specs/share-access-versions.md",
+      "layer": "L1",
+      "title": "Share, Access & Essential VCS (Vault, Folder & Note Sovereignty)",
+      "status": "done",
+      "updated": "2026-11-24",
+      "summary": "Notion-style 2-tab Share Popover & compact ShareModal (Share · Publish), Page History & Visual Diff (This Note · Vault & Proposals), Hierarchical Folder Publishing SQL, & Privacy Safety Gate (4D, 5E).",
+      "bytes": 5711,
+      "depends_on": [
+        "docs/2-specs/sidra-config.md"
+      ]
+    },
+    {
+      "path": "docs/2-specs/sidra-config.md",
+      "layer": "L1",
+      "title": "4-Scope Config Separation & Central Vault Manifest (.sidra/config.json v4)",
+      "status": "done",
+      "updated": "2026-11-24",
+      "summary": "Pemisahan 4 Scope Konfigurasi (UserPrefs Scope A <-> Vault Manifest v4 Scope B <-> Scope C <-> RLS), simetri PortableJsonConfigEditor & scoped reset aman (5D).",
+      "bytes": 4198
+    },
+    {
+      "path": "docs/2-specs/study-mode.md",
+      "layer": "L1",
+      "title": "Study Mode — Author Curriculum & Learner LMS (formerly Academy)",
+      "status": "done",
+      "updated": "2026-11-23",
+      "summary": "Mode Study (Priority #4) memisahkan tegas Author View (kurikulum & conditioning rules) vs Learner View (sequential gate, checkpoint kuis, KMR, & learner_progress terpisah dari .md kursus).",
+      "bytes": 3412
+    },
+    {
+      "path": "docs/2-specs/sync.md",
+      "layer": "L1",
+      "title": "Cloud Sync, Offline Queue & PWA",
+      "status": "done",
+      "updated": "2026-11-22",
+      "summary": "Sinkronisasi cloud Supabase, antrean mutasi offline, perbaikan shortcut PWA, dan kewajiban test suite khusus domain sync.",
+      "bytes": 2393
+    },
+    {
+      "path": "docs/2-specs/templates-and-i18n.md",
+      "layer": "L1",
+      "title": "Unified Templates (2-Level), 100% EN/ID i18n & HelpHint UX",
+      "status": "partial",
+      "updated": "2026-11-24",
+      "summary": "Sistem template 2-level, kamus i18n EN/ID per-domain (~2.000+ kunci) dengan 100% cakupan UI + HardcodedUiStringGuard, pembersihan istilah pensiun, & HelpHint (2B, 3A, 5F).",
+      "bytes": 3402
+    },
+    {
+      "path": "docs/2-specs/vault-storage.md",
+      "layer": "L1",
+      "title": "Vault Storage & Local-First Drivers",
+      "status": "done",
+      "updated": "2026-11-24",
+      "summary": "Isolasi driver penyimpanan multi-strategi (FS Access, IndexedDB, Cloud, Export/Import) dengan kedaulatan plaintext .md, .sidra/, & sinkronisasi node_type hierarkis (5E).",
+      "bytes": 3887
+    },
+    {
+      "path": "docs/2-specs/workspace-chrome.md",
+      "layer": "L1",
+      "title": "Composable Workspace Chrome & Dynamic UI Registries",
+      "status": "done",
+      "updated": "2026-11-24",
+      "summary": "Arsitektur shell /editor berbasis 6 UI Registry, Zone Placement Contract 5 zona, WorkspaceLayoutPopover, & responsivitas 3-breakpoint WCAG 2.2 AA (0C, 1B, 5D).",
+      "bytes": 4178
+    },
+    {
+      "path": "docs/2-specs/workspace-modes.md",
+      "layer": "L1",
+      "title": "Workspace Modes & Behavioral Contracts (Freeform -> Atlas -> Studio -> Study)",
+      "status": "done",
+      "updated": "2026-11-23",
+      "summary": "Kontrak perilaku nyata 4 Workspace Modes (Freeform -> Atlas -> Studio -> Study), impact preview, serta pemisahan Vault Storage Selector dari Mode.",
+      "bytes": 3950
+    },
+    {
+      "path": "docs/3-architecture/data-and-security.md",
+      "layer": "L1",
+      "title": "Skema Data, SQL Baseline, 4-Scope Storage & Keamanan Sidra",
+      "status": "partial",
+      "updated": "2026-11-24",
+      "summary": "Baseline SQL v0.0.0, migrasi Fase 4A/5E/5G (Hierarchy Publishing & Epistemic Achievements), RLS simetris, createSignedUrl, dan isolasi 4-Scope.",
+      "bytes": 6069,
+      "depends_on": [
+        "0026",
+        "0027",
+        "0031",
+        "0032",
+        "0033",
+        "0034"
+      ]
+    },
+    {
+      "path": "docs/3-architecture/decisions/0001-domain-driven-design-restructuring.md",
+      "layer": "L1",
+      "title": "ADR-0001: Restrukturisasi Bounded Domains Modular",
+      "status": "done",
+      "updated": "2026-11-20",
+      "summary": "Memecah kode aplikasi menjadi bounded domains terisolasi dengan pola Orchestrator, View, dan shared/{api,hooks,stores,utils}.",
+      "bytes": 1096
+    },
+    {
+      "path": "docs/3-architecture/decisions/0002-codemirror-6-markdown-editor.md",
+      "layer": "L1",
+      "title": "ADR-0002: Pemilihan CodeMirror 6 & Isolasi YAML Frontmatter",
+      "status": "done",
+      "updated": "2026-11-20",
+      "summary": "Menggunakan CodeMirror 6 untuk editor Markdown dan memisahkan penyuntingan YAML ke EditorPropertiesPanel.tsx.",
+      "bytes": 944
+    },
+    {
+      "path": "docs/3-architecture/decisions/0003-deterministic-layout-solvers-vs-force.md",
+      "layer": "L1",
+      "title": "ADR-0003: Solver Deterministik vs Simulasi Free-Force",
+      "status": "done",
+      "updated": "2026-11-20",
+      "summary": "Membatasi simulasi D3 kontinu hanya untuk Free-Force; diagram terstruktur memakai solver deterministik dengan fx/fy terkunci.",
+      "bytes": 1042
+    },
+    {
+      "path": "docs/3-architecture/decisions/0004-multi-strategy-storage-isolation.md",
+      "layer": "L1",
+      "title": "ADR-0004: Isolasi Strategi Penyimpanan Multi-Driver (FS / IDB / Cloud)",
+      "status": "done",
+      "updated": "2026-11-20",
+      "summary": "Memisahkan driver File System Access API, IndexedDB, dan Cloud Supabase di balik IVaultStorageDriver untuk kedaulatan local-first.",
+      "bytes": 987
+    },
+    {
+      "path": "docs/3-architecture/decisions/0005-in-browser-vcs-for-markdown-collaboration.md",
+      "layer": "L1",
+      "title": "ADR-0005: Essential VCS In-Browser Bebas Friksi Git CLI",
+      "status": "done",
+      "updated": "2026-11-20",
+      "summary": "Menyediakan Snapshot, Visual Diff, Branch, Fork, dan Knowledge Merge Request langsung di browser tanpa menuntut Git CLI.",
+      "bytes": 906
+    },
+    {
+      "path": "docs/3-architecture/decisions/0006-reactive-state-and-headless-controller-governance.md",
+      "layer": "L1",
+      "title": "ADR-0006: Tata Kelola Headless Controller & Hierarchical Store Bridge",
+      "status": "done",
+      "updated": "2026-11-20",
+      "summary": "Memisahkan komponen >300 baris menjadi Orchestrator, Pure View, dan use<Feature>Controller serta memakai Write-Through Leaf Store Bridge.",
+      "bytes": 969
+    },
+    {
+      "path": "docs/3-architecture/decisions/0007-community-domain-and-canonical-root-routing.md",
+      "layer": "L1",
+      "title": "ADR-0007: Domain community & Hard Cutover Root /:username",
+      "status": "done",
+      "updated": "2026-11-20",
+      "summary": "Memindahkan public reader ke domain community dengan hard cutover rute kanonik /:username dan /@:username plus RESERVED_SLUGS 3 lapis.",
+      "bytes": 977
+    },
+    {
+      "path": "docs/3-architecture/decisions/0008-dashboard-domain-and-derived-frontmatter-views.md",
+      "layer": "L1",
+      "title": "ADR-0008: Domain dashboard (/profile & /@:username) & Derived Knowledge Views",
+      "status": "done",
+      "updated": "2026-11-22",
+      "summary": "Mengimplementasikan domain dashboard terintegrasi ke Unified Profile Hub (/@:username & /profile) dengan Instagram Creator Model, Core Presets < 90s, dan Derived Views murni dari .md + YAML.",
+      "bytes": 1529
+    },
+    {
+      "path": "docs/3-architecture/decisions/0009-release-stage-gate-rbac-and-dynamic-billing.md",
+      "layer": "L1",
+      "title": "ADR-0009: ReleaseStageGate, Symmetric RBAC & Dynamic Billing",
+      "status": "partial",
+      "updated": "2026-11-20",
+      "summary": "Menggunakan ReleaseStageGate 3 tahap, evaluator PolicyEngine simetris RLS, dan rencana kuota/tarif DB dinamis (Xendit/Midtrans -> Stripe).",
+      "bytes": 997
+    },
+    {
+      "path": "docs/3-architecture/decisions/0010-visibility-state-machine-licensing-and-citations.md",
+      "layer": "L1",
+      "title": "ADR-0010: State Machine Visibilitas, CC BY-SA 4.0 & Sitasi Lintas-Vault",
+      "status": "partial",
+      "updated": "2026-11-20",
+      "summary": "Menetapkan 4 state visibilitas (public_listed, public_unlisted, shared, private), lisensi default CC BY-SA 4.0, dan Publish/Access AS & WITH.",
+      "bytes": 959
+    },
+    {
+      "path": "docs/3-architecture/decisions/0011-six-layer-cascading-config-and-unified-theme-engine.md",
+      "layer": "L1",
+      "title": "ADR-0011: 6-Layer Cascading Config & Unified Theme Engine",
+      "status": "deprecated",
+      "updated": "2026-11-23",
+      "summary": "Resolusi konfigurasi 6 lapis & token tema lintas DOM/CM6/Canvas2D; disempurnakan penuh oleh ADR-0020 (Token --sidra-*) dan ADR-0026 (4-Scope Config).",
+      "bytes": 970,
+      "superseded_by": [
+        "0020",
+        "0026"
+      ]
+    },
+    {
+      "path": "docs/3-architecture/decisions/0012-sandboxed-plugin-sdk-and-extension-points.md",
+      "layer": "L1",
+      "title": "ADR-0012: @sidra/sdk Ber-Sandbox & 12 Extension Points",
+      "status": "done",
+      "updated": "2026-11-22",
+      "summary": "Menstandarkan @sidra/sdk berbasis Web Worker / Iframe CSP dengan manifest izin eksplisit dan 12 extension points.",
+      "bytes": 1048
+    },
+    {
+      "path": "docs/3-architecture/decisions/0013-brand-agnostic-infrastructure-and-dynamic-branding.md",
+      "layer": "L1",
+      "title": "ADR-0013: Brand Manifest Terpusat & Rebranding CLI Aman",
+      "status": "done",
+      "updated": "2026-11-20",
+      "summary": "Memusatkan identitas merek Sidra pada brand.config.ts dengan override env/runtime dan alat CLI scripts/rebrand.ts ber-denylist.",
+      "bytes": 870
+    },
+    {
+      "path": "docs/3-architecture/decisions/0014-layered-docs-v2-and-script-generation.md",
+      "layer": "L1",
+      "title": "ADR-0014: Dokumentasi 4 Lapis (L0-L3) & Generasi Otomatis",
+      "status": "done",
+      "updated": "2026-11-20",
+      "summary": "Mengganti 68 dokumen v1 yang membengkak dengan arsitektur 4 lapis L0-L3, batas KB ketat, dan skrip generator/validator otomatis.",
+      "bytes": 990
+    },
+    {
+      "path": "docs/3-architecture/decisions/0015-git-branch-workflow-retiring-prototype-snapshots.md",
+      "layer": "L1",
+      "title": "ADR-0015: Git-Branch Workflow Menggantikan Mockup & Snapshot Terpisah",
+      "status": "done",
+      "updated": "2026-11-20",
+      "summary": "Menghentikan sistem mockup terpisah di src/prototype/ dan menggantinya dengan workflow Git branch (feat/*, exp/*, fix/*) + worktree.",
+      "bytes": 1042
+    },
+    {
+      "path": "docs/3-architecture/decisions/0016-local-first-clean-git-v0-and-automated-semver.md",
+      "layer": "L1",
+      "title": "ADR-0016: Clean Local Git v0.0.0, Author Tunggal & Automated SemVer",
+      "status": "done",
+      "updated": "2026-11-20",
+      "summary": "Memulai branch main bersih dari v0.0.0 dengan author sidra-dev, hook commit-msg, backup .bundle, dan otomasi npm run release.",
+      "bytes": 994
+    },
+    {
+      "path": "docs/3-architecture/decisions/0017-unified-sidra-identity-config-json-and-sql-baseline.md",
+      "layer": "L1",
+      "title": "ADR-0017: Kesatuan Identitas Sidra, .sidra/config.json & SQL Squash v0.0.0",
+      "status": "done",
+      "updated": "2026-11-20",
+      "summary": "Menyeragamkan seluruh nama paket, storage, CSS scope, SDK, dan path konfigurasi ke Sidra serta men-squash 7 SQL menjadi 1 baseline.",
+      "bytes": 1076
+    },
+    {
+      "path": "docs/3-architecture/decisions/0018-unified-settings-hub-breadcrumb-and-deep-explorer.md",
+      "layer": "L1",
+      "title": "ADR-0018: Single Adaptive SettingsHub Dual Navigator & Deep Explorer",
+      "status": "deprecated",
+      "updated": "2026-11-24",
+      "summary": "Menyatukan pengaturan ke SettingsHub adaptif (Dual Navigator) dan Deep Explorer 4 lensa; disupersede oleh ADR-0025 (Canvas + Explorer Views) & ADR-0028 (Essentials/Advanced).",
+      "bytes": 1009,
+      "superseded_by": [
+        "0025",
+        "0028",
+        "0033"
+      ]
+    },
+    {
+      "path": "docs/3-architecture/decisions/0019-unified-sidra-bundle-and-config-schema-v3.md",
+      "layer": "L1",
+      "title": "ADR-0019: Unified .sidra/ Portable Bundle & Config Schema v3",
+      "status": "deprecated",
+      "updated": "2026-11-23",
+      "summary": "Menyatukan 3 jalur konfigurasi menjadi UnifiedConfigEngine Schema v3 (Zod) & bundel .sidra/; disupersede penuh ke 4-Scope Manifest v4 oleh ADR-0026.",
+      "bytes": 945,
+      "superseded_by": [
+        "0026"
+      ]
+    },
+    {
+      "path": "docs/3-architecture/decisions/0020-sidra-design-tokens-font-engine-and-theme-studio.md",
+      "layer": "L1",
+      "title": "ADR-0020: Token --sidra-*, Universal Font Engine & Theme Studio",
+      "status": "done",
+      "updated": "2026-11-22",
+      "summary": "Membakukan token desain 3-tier --sidra-*, Font Engine offline/impor lokal berbasis FontFace API, Custom Theme Studio WCAG, dan CSS Tokenizer Sanitizer multi-snippet.",
+      "bytes": 2789
+    },
+    {
+      "path": "docs/3-architecture/decisions/0021-composable-workspace-chrome-and-ui-registries.md",
+      "layer": "L1",
+      "title": "ADR-0021: Composable Workspace Chrome & 6 Dynamic UI Registries",
+      "status": "done",
+      "updated": "2026-11-22",
+      "summary": "Mengganti shell workspace statis dengan 6 UI Registry dinamis agar TopBar, Ribbon, Multi-Tab Docks, Middlebar, dan StatusBar dapat dibentuk ulang sepenuhnya.",
+      "bytes": 2548
+    },
+    {
+      "path": "docs/3-architecture/decisions/0022-domain-api-facades-3-tier-runtime-and-core-absorption.md",
+      "layer": "L1",
+      "title": "ADR-0022: Domain API Facades, 3-Tier Runtime & Core Absorption",
+      "status": "done",
+      "updated": "2026-11-22",
+      "summary": "Menstandarkan @sidra/sdk v1 berbasis Domain API Facades (app.*), runtime keamanan 3-tier, Safe Mode, dan alur Core Absorption plugin komunitas ke internal.",
+      "bytes": 2966
+    },
+    {
+      "path": "docs/3-architecture/decisions/0023-five-layer-orthogonal-taxonomy-and-lens-retirement.md",
+      "layer": "L1",
+      "title": "ADR-0023: 5-Layer Orthogonal Taxonomy & Retirement of Overloaded Lens",
+      "status": "done",
+      "updated": "2026-11-22",
+      "summary": "Menetapkan 5 lapisan konseptual ortogonal (Data, Mode, View, Canvas Layout, Public Format) serta memensiunkan istilah Lens serba-guna dan Academy sebagai nama mode.",
+      "bytes": 2671
+    },
+    {
+      "path": "docs/3-architecture/decisions/0024-behavioral-workspace-mode-contracts-and-priority-order.md",
+      "layer": "L1",
+      "title": "ADR-0024: Behavioral Workspace Mode Contracts & Implementation Priority",
+      "status": "done",
+      "updated": "2026-11-22",
+      "summary": "Mengunci kontrak perilaku nyata 4 Workspace Modes dengan prioritas Freeform -> Atlas -> Studio -> Study serta pemisahan tegas Author View vs Learner View pada Study Mode.",
+      "bytes": 2632
+    },
+    {
+      "path": "docs/3-architecture/decisions/0025-unified-canvas-and-explorer-views-architecture.md",
+      "layer": "L1",
+      "title": "ADR-0025: Unified Canvas View & Explorer Views (Retiring Deep Explorer SVG)",
+      "status": "done",
+      "updated": "2026-11-22",
+      "summary": "Melebur Graph, Mindmap, dan Deep Explorer menjadi satu Canvas2D interaktif plus Explorer Views (Table, Cards, Tree) serta menghapus SVG statis dan mutasi config semu.",
+      "bytes": 2378
+    },
+    {
+      "path": "docs/3-architecture/decisions/0026-four-scope-config-separation-and-manifest-v4.md",
+      "layer": "L1",
+      "title": "ADR-0026: 4-Scope Config Separation, Vault Manifest v4 & SDK Boundary Cleanup",
+      "status": "done",
+      "updated": "2026-11-22",
+      "summary": "Memisahkan User Preferences dari Vault Manifest .sidra/config.json v4, memindahkan plugin KV ke SidraAssetsDB, memensiunkan ConfigService/pluginRegistry lama, dan mengamankan Fork.",
+      "bytes": 2466
+    },
+    {
+      "path": "docs/3-architecture/decisions/0027-honest-profile-explore-and-study-lms-entity-ontology.md",
+      "layer": "L1",
+      "title": "ADR-0027: Honest Profile, Explore & Study LMS Entity Ontology",
+      "status": "partial",
+      "updated": "2026-11-22",
+      "summary": "Memisahkan tegas Vault, Published Work, Courses Taught, My Learning, dan Citations (Cited By vs References) serta menghapus metrik/SVG palsu dari Profile & Explore.",
+      "bytes": 2502
+    },
+    {
+      "path": "docs/3-architecture/decisions/0028-progressive-ux-english-first-i18n-helphint-and-templates.md",
+      "layer": "L1",
+      "title": "ADR-0028: Progressive UX, English-First i18n (en/id), HelpHint & Unified Templates",
+      "status": "done",
+      "updated": "2026-11-23",
+      "summary": "Menetapkan Progressive Settings Hub (Essentials vs Advanced), sistem HelpHint kontekstual, Unified 2-Level Templates, <65KB Sandbox, dan UI English-first dengan toggle EN/ID.",
+      "bytes": 2936
+    },
+    {
+      "path": "docs/3-architecture/decisions/0029-anti-watermelon-governance-coupling-and-bundle-budgets.md",
+      "layer": "L1",
+      "title": "ADR-0029: Anti-Watermelon Governance, Coupling Ceilings & Bundle Budgets",
+      "status": "done",
+      "updated": "2026-11-22",
+      "summary": "Menegakkan Anti-Watermelon Gate di docs:check, kewajiban 100% domain test floor, batas 300 LOC view, reduksi siklus coupling domain, dan anggaran ukuran bundle produksi.",
+      "bytes": 2437
+    },
+    {
+      "path": "docs/3-architecture/decisions/0030-interface-profiles-compact-chrome-and-omnibar.md",
+      "layer": "L1",
+      "title": "ADR-0030: Interface Profiles (Scope A), Compact Chrome & Omnibar",
+      "status": "done",
+      "updated": "2026-11-23",
+      "summary": "Menambah lapisan Interface Profile di Scope A (Minimal, Balanced, Pro, Custom), Compact Editor Chrome, Hover Preview, Omnibar Ctrl/Cmd+K, 5-Persona Onboarding, dan 3 Anti-Bloat Guardrails.",
+      "bytes": 2695
+    },
+    {
+      "path": "docs/3-architecture/decisions/0031-multiformat-companion-annotations-and-self-directed-learning.md",
+      "layer": "L1",
+      "title": "ADR-0031: Multi-Format Companion Notes, Typed Citations & Self-Directed Learning",
+      "status": "planned",
+      "updated": "2026-11-23",
+      "summary": "Arsitektur 4-lapis media non-Markdown via Companion .md Note, Typed Semantic Citations & Topic Hub (Fase 4), Spaced Repetition Scope C, serta Web/Wikipedia Importer (Fase 5).",
+      "bytes": 2911
+    },
+    {
+      "path": "docs/3-architecture/decisions/0032-epistemic-rigor-evidence-gated-mastery-and-upstream-sync.md",
+      "layer": "L1",
+      "title": "ADR-0032: Epistemic Rigor, Evidence-Gated Mastery, Contextual Sparks & Upstream Sync",
+      "status": "planned",
+      "updated": "2026-11-23",
+      "summary": "Adopsi selektif lapisan ketajaman epistemik, Evidence-Gated Mastery SQL/RLS, Contextual Sparks (spark_intent), Scoped Upstream Sync, Vitality Scope C, dan 6 template .md.",
+      "bytes": 3724,
+      "depends_on": [
+        "0023",
+        "0024",
+        "0026",
+        "0027",
+        "0029",
+        "0030",
+        "0031"
+      ]
+    },
+    {
+      "path": "docs/3-architecture/decisions/0033-settings-philosophy-zone-contracts-and-hierarchical-publishing.md",
+      "layer": "L1",
+      "title": "ADR-0033: Workspace Settings Taxonomy, Zone Contracts & Hierarchical Publishing",
+      "status": "partial",
+      "updated": "2026-11-24",
+      "summary": "Struktur kanonik Workspace Settings (Setup 1 · Personal 8 · Vault 8), Opt-In Workspace Setup, Chrome Zone Contract, & Hierarchical Folder Publishing (5D-5E).",
+      "bytes": 3127
+    },
+    {
+      "path": "docs/3-architecture/decisions/0034-honest-epistemic-achievements-badges-and-roadmap-resequencing.md",
+      "layer": "L1",
+      "title": "ADR-0034: Honest Epistemic Achievements, Community Trophies & Final-Stage AI/Billing",
+      "status": "planned",
+      "updated": "2026-11-24",
+      "summary": "Menetapkan sistem Epistemic Achievements anti-vanity berbasis provenance DB (Fase 5G) serta memindahkan Local AI (7A) & Dynamic Billing (7B) ke tahap paling akhir pra-GA v1.0.0.",
+      "bytes": 3073
+    },
+    {
+      "path": "docs/3-architecture/decisions/_template.md",
+      "layer": "L1",
+      "title": "Template Architecture Decision Record (ADR)",
+      "status": "idea",
+      "updated": "2026-11-23",
+      "summary": "Template ringkas ADR Sidra (maksimal 4 KB per keputusan).",
+      "bytes": 567
+    },
+    {
+      "path": "docs/3-architecture/overview.md",
+      "layer": "L1",
+      "title": "Arsitektur Sistem & Peta Domain Sidra",
+      "status": "partial",
+      "updated": "2026-11-22",
+      "summary": "Tinjauan stack teknis, routing, peta 13 domain aktif, 4-Scope Config v4, Unified Canvas/Views, batas impor antar-domain, dan perbedaan Internal Services vs @sidra/sdk vs External API.",
+      "bytes": 5820
+    },
+    {
+      "path": "docs/4-engineering/coding-rules.md",
+      "layer": "L2",
+      "title": "Coding Rules & Sepuluh Invariant Arsitektur Sidra",
+      "status": "done",
+      "updated": "2026-11-22",
+      "summary": "Sepuluh aturan arsitektur wajib TypeScript, React, Zustand, Canvas2D, 4-Scope Config, Supabase, @sidra/sdk, English-first i18n, HelpHint, dan Zero Theater.",
+      "bytes": 4045
+    },
+    {
+      "path": "docs/4-engineering/docs-rules.md",
+      "layer": "L2",
+      "title": "Aturan Penulisan Docs v2.1 & Anti-Watermelon Scorecard",
+      "status": "done",
+      "updated": "2026-11-23",
+      "summary": "Aturan 4-lapis Docs v2.1, standar pengkodean Fase 0-7 (<Angka><Huruf>), batas KB, skema frontmatter (depends_on/superseded_by/phases), graph.json, & Scorecard docs:check.",
+      "bytes": 5596
+    },
+    {
+      "path": "docs/4-engineering/prompts.md",
+      "layer": "L2",
+      "title": "Template Prompt Kerja Agen Sidra",
+      "status": "done",
+      "updated": "2026-11-22",
+      "summary": "Template prompt kerja agen berbasis Auto-Triage, 5-Layer Taxonomy, 4-Scope Config, dan Anti-Watermelon DoD.",
+      "bytes": 2163
+    },
+    {
+      "path": "docs/4-engineering/testing.md",
+      "layer": "L2",
+      "title": "Strategi Pengujian 4-Lapis & Definition of Done",
+      "status": "done",
+      "updated": "2026-11-24",
+      "summary": "Arsitektur pengujian 4-lapis (Domain Unit, Cross-Domain Integration, SQL/RLS Contracts, Playwright Critical E2E) berbasis Vitest di atas baseline 62 file / 352 test (v0.5.5).",
+      "bytes": 3057
+    },
+    {
+      "path": "docs/4-engineering/versioning.md",
+      "layer": "L2",
+      "title": "Automated Versioning, Local Git & Multi-Account Push",
+      "status": "done",
+      "updated": "2026-11-22",
+      "summary": "Standar SemVer mulai v0.0.0, ritme rilis sub-fase bertahap (PATCH vs --bump patch vs MINOR milestone), author sidra-dev, work:ship, rollback, squash, & backup .bundle.",
+      "bytes": 3628
+    },
+    {
+      "path": "docs/4-engineering/workflow.md",
+      "layer": "L2",
+      "title": "Git-Branch Workflow, Anti-Ambiguity Pre-Flight & Token Efficiency",
+      "status": "done",
+      "updated": "2026-11-22",
+      "summary": "Alur pengembangan otomatis berbasis Auto-Triage, 7-Point Anti-Ambiguity Pre-Flight LLM, Hybrid Gate, Git Branch, dan aturan hemat token.",
+      "bytes": 3334
+    },
+    {
+      "path": "docs/5-developers/README.md",
+      "layer": "L2",
+      "title": "Portal Pengembang @sidra/sdk",
+      "status": "partial",
+      "updated": "2026-11-22",
+      "summary": "Pintu masuk developer ekosistem @sidra/sdk v1, pemisahan Internal Services vs SDK vs External API, Domain Facades (app.*), Runtime 3-Tier, & bundel .sidra/.",
+      "bytes": 2789
+    },
+    {
+      "path": "docs/5-developers/plugin-quickstart.md",
+      "layer": "L2",
+      "title": "Plugin Quickstart, Domain APIs & Core Absorption (@sidra/sdk)",
+      "status": "done",
+      "updated": "2026-11-22",
+      "summary": "Panduan membuat ekstensi @sidra/sdk v1 dengan manifest.json Zod/SPDX, 11 Domain API Facades (app.*), Auto-Disposal, 3-Tier Runtime, dan alur Core Absorption.",
+      "bytes": 5410
+    },
+    {
+      "path": "docs/5-developers/theme-guide.md",
+      "layer": "L2",
+      "title": "Panduan Tema, Token 3-Tier --sidra-*, Font Engine & CSS Snippets",
+      "status": "done",
+      "updated": "2026-11-22",
+      "summary": "Panduan arsitektur token 3-tier --sidra-*, paket tema .sidra/themes/, Universal Font Engine (.sidra/fonts/), multi-snippet sanitizer, dan WCAG matrix.",
+      "bytes": 3715
+    },
+    {
+      "path": "docs/README.md",
+      "layer": "L0",
+      "title": "Sidra — Peta Dokumentasi 4 Lapis (Docs v2.1)",
+      "status": "done",
+      "updated": "2026-11-23",
+      "summary": "Peta navigasi dan protokol baca 4 lapis (L0-L3) serta graf ketergantungan Docs v2.1 untuk agen AI dan pengembang Sidra.",
+      "bytes": 3762
+    },
+    {
+      "path": "docs/context.md",
+      "layer": "L0",
+      "title": "Sidra Runtime Context, Audit Baseline & Next Tasks",
+      "status": "partial",
+      "updated": "2026-12-01",
+      "summary": "Konteks runtime Sidra aktif: Docs v2.1 + ADR-0033/0034, Stage 2 (5D-5I), Stage 3 (6A-6D), & Final Stage 7 (AI/Billing) menuju v1.0.0.",
+      "bytes": 2764
+    }
+  ]
+}

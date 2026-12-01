@@ -1,7 +1,6 @@
 import { defineConfig, loadEnv, type Plugin } from "vite";
 import react from "@vitejs/plugin-react-swc";
 import path from "path";
-import { componentTagger } from "lovable-tagger";
 import { VitePWA } from "vite-plugin-pwa";
 import { resolveEnvBrandManifest } from "./src/global/config/brand.config";
 
@@ -58,16 +57,15 @@ export default defineConfig(({ mode }) => {
   plugins: [
     react(),
     viteBrandHtmlPlugin(brand),
-    mode === "development" && componentTagger(),
     VitePWA({
       registerType: "autoUpdate",
-      includeAssets: ["favicon.ico", "apple-touch-icon.png", "pwa-192x192.png", "pwa-512x512.png"],
+      includeAssets: ["favicon.ico", "favicon.svg", "logo.svg", "safari-pinned-tab.svg", "apple-touch-icon.png", "pwa-192x192.png", "pwa-512x512.png"],
       manifest: {
         name: `${brand.name} - ${brand.tagline}`,
         short_name: brand.shortName,
         description: brand.description,
         theme_color: brand.themeColor,
-        background_color: "#0a0a0f",
+        background_color: "#0D1411",
         display: "standalone",
         orientation: "any",
         scope: "/",
@@ -108,10 +106,10 @@ export default defineConfig(({ mode }) => {
         ],
         shortcuts: [
           {
-            name: "Open Vault Dashboard",
+            name: "Open Profile & Vaults",
             short_name: "Vaults",
-            description: "Open the vault management dashboard",
-            url: "/vaults",
+            description: "Open the unified profile and vaults hub",
+            url: "/profile?tab=vaults",
             icons: [{ src: "pwa-192x192.png", sizes: "192x192" }]
           }
         ],
@@ -134,10 +132,11 @@ export default defineConfig(({ mode }) => {
       },
       workbox: {
         globPatterns: ["**/*.{js,css,html,ico,png,svg,woff,woff2,json,md}"],
-        globIgnores: ["**/node_modules/three/**"],
         
-        // Enable navigation preload for faster page loads
-        navigationPreload: true,
+        // Disable navigationPreload when paired with precached SPA NavigationRoute to avoid SW preload warnings
+        navigationPreload: false,
+        navigateFallback: "index.html",
+        navigateFallbackDenylist: [/^\/api\//],
         
         // Clean up outdated caches
         cleanupOutdatedCaches: true,
@@ -162,7 +161,7 @@ export default defineConfig(({ mode }) => {
           
           // Pages and Routes - Network First with Cache Fallback
           {
-            urlPattern: /^\/(?:vaults|install|404)$/,
+            urlPattern: /^\/(?:editor|profile|explore|install|404)$/,
             handler: "NetworkFirst",
             options: {
               cacheName: "pages-cache",
@@ -174,15 +173,19 @@ export default defineConfig(({ mode }) => {
             }
           },
           
-          // Static Assets (JS, CSS) - Stale While Revalidate
+          // Static Assets (JS, CSS) - Network First so fresh deploys & Vite dev modules never serve stale chunks
           {
-            urlPattern: /\.(?:js|css)$/,
-            handler: "StaleWhileRevalidate",
+            urlPattern: /\/assets\/.*\.(?:js|css)$/,
+            handler: "NetworkFirst",
             options: {
               cacheName: "static-assets",
               expiration: {
                 maxEntries: 100,
                 maxAgeSeconds: 60 * 60 * 24 * 30 // 30 days
+              },
+              networkTimeoutSeconds: 3,
+              cacheableResponse: {
+                statuses: [200]
               }
             }
           },
@@ -281,7 +284,7 @@ export default defineConfig(({ mode }) => {
               networkTimeoutSeconds: 3,
               plugins: [
                 {
-                  cacheWillUpdate: async ({ response }: any) => {
+                  cacheWillUpdate: async ({ response }: { response?: Response }) => {
                     // Only cache successful responses
                     if (response && response.status === 200) {
                       return response;
@@ -305,18 +308,88 @@ export default defineConfig(({ mode }) => {
   resolve: {
     alias: {
       "@": path.resolve(__dirname, "./src"),
+      "@sidra/sdk": path.resolve(__dirname, "./src/sdk"),
     },
   },
   build: {
     rollupOptions: {
-      external: (id) => {
-        // Exclude problematic three.js webgpu imports during build
-        return id.includes('three/webgpu');
+      output: {
+        manualChunks(id) {
+          if (
+            /[\\/]src[\\/]domains[\\/](settings[\\/]shared[\\/]utils[\\/](sidraConfigV3\.schema|sidraConfigV4\.schema|configMigratorV3ToV4|themePresets)|vault[\\/]shared[\\/]api[\\/](SidraAssetsDB|SidraBundleService))/.test(
+              id,
+            )
+          ) {
+            return "sidra-core-schemas";
+          }
+          if (/[\\/]src[\\/]global[\\/]i18n[\\/]/.test(id)) {
+            return "sidra-i18n";
+          }
+          if (id.includes("commonjsHelpers")) {
+            return "vendor-cjs";
+          }
+          if (!id.includes("node_modules")) return undefined;
+          if (/[\\/]node_modules[\\/](react|react-dom|scheduler|react-router|react-router-dom|@remix-run|zustand|use-sync-external-store|prop-types|react-is|object-assign)[\\/]/.test(id)) {
+            return "vendor-react";
+          }
+          if (
+            /[\\/]node_modules[\\/](@codemirror[\\/](state|view|commands|language|lang-markdown|autocomplete|search)|@lezer[\\/](common|highlight|lr|markdown)|crelt|style-mod|w3c-keyname)[\\/]/.test(
+              id,
+            )
+          ) {
+            return "vendor-cm6";
+          }
+          if (/[\\/]node_modules[\\/](force-graph|d3-|kapsule|accessor-fn|index-array-by|ngraph|bezier-js)[\\/]/.test(id)) {
+            return "vendor-graph";
+          }
+          if (/[\\/]node_modules[\\/](@radix-ui|cmdk|vaul|lucide-react|sonner)[\\/]/.test(id)) {
+            return "vendor-ui";
+          }
+          if (/[\\/]node_modules[\\/]@supabase[\\/]/.test(id)) {
+            return "vendor-data";
+          }
+          if (/[\\/]node_modules[\\/](remark-|rehype-|unified|mdast-|hast-|micromark|vfile|unist-|property-information|yaml)[\\/]/.test(id)) {
+            return "vendor-markdown";
+          }
+          if (/[\\/]node_modules[\\/](jszip|zod|date-fns)[\\/]/.test(id)) {
+            return "vendor-utils";
+          }
+          if (/[\\/]node_modules[\\/]lottie-web[\\/]/.test(id)) {
+            return "vendor-lottie";
+          }
+          return undefined;
+        },
       },
     },
   },
   optimizeDeps: {
-    exclude: ['three/webgpu'],
+    entries: [
+      "index.html",
+      "src/App.tsx",
+      "src/pages/**/*.tsx",
+      "src/domains/auth/components/AuthView.tsx",
+      "src/domains/workspace/components/Workspace*Leaf.tsx",
+    ],
+    include: [
+      "react-force-graph-2d",
+      "react-markdown",
+      "remark-gfm",
+      "remark-breaks",
+      "rehype-raw",
+      "recharts",
+      "jszip",
+      "yaml",
+      "@codemirror/state",
+      "@codemirror/view",
+      "@codemirror/commands",
+      "@codemirror/language",
+      "@codemirror/lang-markdown",
+      "@codemirror/language-data",
+      "@codemirror/autocomplete",
+      "@codemirror/search",
+      "@lezer/highlight",
+      "@lezer/markdown",
+    ],
   },
   };
 });

@@ -44,6 +44,146 @@ export type Database = {
         }
         Relationships: []
       }
+      course_enrollments: {
+        Row: {
+          course_work_id: string
+          enrolled_at: string
+          id: string
+          last_active_at: string
+          slot_status: Database["public"]["Enums"]["enrollment_slot_status"]
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          course_work_id: string
+          enrolled_at?: string
+          id?: string
+          last_active_at?: string
+          slot_status?: Database["public"]["Enums"]["enrollment_slot_status"]
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          course_work_id?: string
+          enrolled_at?: string
+          id?: string
+          last_active_at?: string
+          slot_status?: Database["public"]["Enums"]["enrollment_slot_status"]
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "course_enrollments_course_work_id_fkey"
+            columns: ["course_work_id"]
+            isOneToOne: false
+            referencedRelation: "published_works"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      cross_vault_citations: {
+        Row: {
+          context_excerpt: string
+          created_at: string
+          created_by: string
+          id: string
+          relation_type: Database["public"]["Enums"]["citation_relation_type"]
+          source_work_id: string
+          target_work_id: string
+        }
+        Insert: {
+          context_excerpt?: string
+          created_at?: string
+          created_by: string
+          id?: string
+          relation_type?: Database["public"]["Enums"]["citation_relation_type"]
+          source_work_id: string
+          target_work_id: string
+        }
+        Update: {
+          context_excerpt?: string
+          created_at?: string
+          created_by?: string
+          id?: string
+          relation_type?: Database["public"]["Enums"]["citation_relation_type"]
+          source_work_id?: string
+          target_work_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "cross_vault_citations_source_work_id_fkey"
+            columns: ["source_work_id"]
+            isOneToOne: false
+            referencedRelation: "published_works"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "cross_vault_citations_target_work_id_fkey"
+            columns: ["target_work_id"]
+            isOneToOne: false
+            referencedRelation: "published_works"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      learner_progress: {
+        Row: {
+          artifact_work_id: string | null
+          course_work_id: string
+          created_at: string
+          id: string
+          last_reinforced_at: string
+          mastery_tier: Database["public"]["Enums"]["mastery_tier"]
+          unit_slug: string
+          updated_at: string
+          user_id: string
+          verification_source: Database["public"]["Enums"]["mastery_verification_source"]
+          verified_by: string | null
+        }
+        Insert: {
+          artifact_work_id?: string | null
+          course_work_id: string
+          created_at?: string
+          id?: string
+          last_reinforced_at?: string
+          mastery_tier?: Database["public"]["Enums"]["mastery_tier"]
+          unit_slug: string
+          updated_at?: string
+          user_id: string
+          verification_source?: Database["public"]["Enums"]["mastery_verification_source"]
+          verified_by?: string | null
+        }
+        Update: {
+          artifact_work_id?: string | null
+          course_work_id?: string
+          created_at?: string
+          id?: string
+          last_reinforced_at?: string
+          mastery_tier?: Database["public"]["Enums"]["mastery_tier"]
+          unit_slug?: string
+          updated_at?: string
+          user_id?: string
+          verification_source?: Database["public"]["Enums"]["mastery_verification_source"]
+          verified_by?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "learner_progress_artifact_work_id_fkey"
+            columns: ["artifact_work_id"]
+            isOneToOne: false
+            referencedRelation: "published_works"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "learner_progress_course_work_id_fkey"
+            columns: ["course_work_id"]
+            isOneToOne: false
+            referencedRelation: "published_works"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       note_links: {
         Row: {
           created_at: string
@@ -142,8 +282,13 @@ export type Database = {
           author_id: string
           content: string
           created_at: string
+          depth?: number
           frontmatter: Json
           id: string
+          local_node_id?: string | null
+          node_type?: string
+          parent_local_id?: string | null
+          parent_note_id?: string | null
           published_at: string | null
           slug: string
           status: Database["public"]["Enums"]["note_status"]
@@ -156,8 +301,13 @@ export type Database = {
           author_id: string
           content?: string
           created_at?: string
+          depth?: number
           frontmatter?: Json
           id?: string
+          local_node_id?: string | null
+          node_type?: string
+          parent_local_id?: string | null
+          parent_note_id?: string | null
           published_at?: string | null
           slug: string
           status?: Database["public"]["Enums"]["note_status"]
@@ -170,8 +320,13 @@ export type Database = {
           author_id?: string
           content?: string
           created_at?: string
+          depth?: number
           frontmatter?: Json
           id?: string
+          local_node_id?: string | null
+          node_type?: string
+          parent_local_id?: string | null
+          parent_note_id?: string | null
           published_at?: string | null
           slug?: string
           status?: Database["public"]["Enums"]["note_status"]
@@ -193,6 +348,7 @@ export type Database = {
       profiles: {
         Row: {
           account_status: Database["public"]["Enums"]["account_status"]
+          affiliation?: string | null
           avatar_url: string | null
           bio: string | null
           created_at: string
@@ -200,10 +356,12 @@ export type Database = {
           email: string | null
           email_verified: boolean
           full_name: string | null
+          headline?: string | null
           id: string
           is_public: boolean
           last_login_attempt: string | null
           login_attempts: number
+          orcid_id?: string | null
           preferences: Json | null
           updated_at: string
           user_id: string
@@ -211,6 +369,7 @@ export type Database = {
         }
         Insert: {
           account_status?: Database["public"]["Enums"]["account_status"]
+          affiliation?: string | null
           avatar_url?: string | null
           bio?: string | null
           created_at?: string
@@ -218,10 +377,12 @@ export type Database = {
           email?: string | null
           email_verified?: boolean
           full_name?: string | null
+          headline?: string | null
           id?: string
           is_public?: boolean
           last_login_attempt?: string | null
           login_attempts?: number
+          orcid_id?: string | null
           preferences?: Json | null
           updated_at?: string
           user_id: string
@@ -229,6 +390,7 @@ export type Database = {
         }
         Update: {
           account_status?: Database["public"]["Enums"]["account_status"]
+          affiliation?: string | null
           avatar_url?: string | null
           bio?: string | null
           created_at?: string
@@ -236,16 +398,112 @@ export type Database = {
           email?: string | null
           email_verified?: boolean
           full_name?: string | null
+          headline?: string | null
           id?: string
           is_public?: boolean
           last_login_attempt?: string | null
           login_attempts?: number
+          orcid_id?: string | null
           preferences?: Json | null
           updated_at?: string
           user_id?: string
           username?: string | null
         }
         Relationships: []
+      }
+      published_works: {
+        Row: {
+          allow_citation: boolean
+          allow_fork: boolean
+          author_id: string
+          content_sha256: string
+          created_at: string
+          curriculum_source_work_id: string | null
+          excerpt: string | null
+          id: string
+          license: string
+          public_format: Database["public"]["Enums"]["public_format"]
+          published_at: string
+          root_note_id: string | null
+          slug: string
+          snapshot_payload: Json
+          title: string
+          topic: string | null
+          updated_at: string
+          vault_id: string
+          version_number: number
+          visibility: string
+          work_scope?: string
+        }
+        Insert: {
+          allow_citation?: boolean
+          allow_fork?: boolean
+          author_id: string
+          content_sha256: string
+          created_at?: string
+          curriculum_source_work_id?: string | null
+          excerpt?: string | null
+          id?: string
+          license?: string
+          public_format?: Database["public"]["Enums"]["public_format"]
+          published_at?: string
+          root_note_id?: string | null
+          slug: string
+          snapshot_payload?: Json
+          title: string
+          topic?: string | null
+          updated_at?: string
+          vault_id: string
+          version_number?: number
+          visibility?: string
+          work_scope?: string
+        }
+        Update: {
+          allow_citation?: boolean
+          allow_fork?: boolean
+          author_id?: string
+          content_sha256?: string
+          created_at?: string
+          curriculum_source_work_id?: string | null
+          excerpt?: string | null
+          id?: string
+          license?: string
+          public_format?: Database["public"]["Enums"]["public_format"]
+          published_at?: string
+          root_note_id?: string | null
+          slug?: string
+          snapshot_payload?: Json
+          title?: string
+          topic?: string | null
+          updated_at?: string
+          vault_id?: string
+          version_number?: number
+          visibility?: string
+          work_scope?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "published_works_curriculum_source_work_id_fkey"
+            columns: ["curriculum_source_work_id"]
+            isOneToOne: false
+            referencedRelation: "published_works"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "published_works_root_note_id_fkey"
+            columns: ["root_note_id"]
+            isOneToOne: false
+            referencedRelation: "notes"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "published_works_vault_id_fkey"
+            columns: ["vault_id"]
+            isOneToOne: false
+            referencedRelation: "user_vaults"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       partner_invitations: {
         Row: {
@@ -394,6 +652,27 @@ export type Database = {
           permissions?: Json
           updated_at?: string
           user_id?: string
+        }
+        Relationships: []
+      }
+      user_follows: {
+        Row: {
+          created_at: string
+          follower_id: string
+          following_id: string
+          id: string
+        }
+        Insert: {
+          created_at?: string
+          follower_id: string
+          following_id: string
+          id?: string
+        }
+        Update: {
+          created_at?: string
+          follower_id?: string
+          following_id?: string
+          id?: string
         }
         Relationships: []
       }
@@ -624,6 +903,54 @@ export type Database = {
             columns: ["vault_id"]
             isOneToOne: false
             referencedRelation: "user_vaults"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      vault_forks: {
+        Row: {
+          created_at: string
+          detached_at: string | null
+          fork_mode: Database["public"]["Enums"]["fork_mode"]
+          forked_by: string
+          forked_vault_id: string
+          id: string
+          source_work_id: string
+          upstream_version_number: number
+        }
+        Insert: {
+          created_at?: string
+          detached_at?: string | null
+          fork_mode?: Database["public"]["Enums"]["fork_mode"]
+          forked_by: string
+          forked_vault_id: string
+          id?: string
+          source_work_id: string
+          upstream_version_number?: number
+        }
+        Update: {
+          created_at?: string
+          detached_at?: string | null
+          fork_mode?: Database["public"]["Enums"]["fork_mode"]
+          forked_by?: string
+          forked_vault_id?: string
+          id?: string
+          source_work_id?: string
+          upstream_version_number?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "vault_forks_forked_vault_id_fkey"
+            columns: ["forked_vault_id"]
+            isOneToOne: true
+            referencedRelation: "user_vaults"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "vault_forks_source_work_id_fkey"
+            columns: ["source_work_id"]
+            isOneToOne: false
+            referencedRelation: "published_works"
             referencedColumns: ["id"]
           },
         ]
@@ -915,9 +1242,56 @@ export type Database = {
           },
         ]
       }
+      work_sparks: {
+        Row: {
+          created_at: string
+          id: string
+          note_excerpt: string | null
+          spark_intent: Database["public"]["Enums"]["spark_intent"]
+          target_note_slug: string | null
+          user_id: string
+          work_id: string
+        }
+        Insert: {
+          created_at?: string
+          id?: string
+          note_excerpt?: string | null
+          spark_intent: Database["public"]["Enums"]["spark_intent"]
+          target_note_slug?: string | null
+          user_id: string
+          work_id: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          note_excerpt?: string | null
+          spark_intent?: Database["public"]["Enums"]["spark_intent"]
+          target_note_slug?: string | null
+          user_id?: string
+          work_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "work_sparks_work_id_fkey"
+            columns: ["work_id"]
+            isOneToOne: false
+            referencedRelation: "published_works"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
     }
     Views: {
-      [_ in never]: never
+      learner_mentor_status: {
+        Row: {
+          courses_taught_count: number
+          downstream_forks_count: number
+          incoming_citations_count: number
+          is_mentor: boolean
+          user_id: string
+        }
+        Relationships: []
+      }
     }
     Functions: {
       can_access_resource: {
@@ -936,11 +1310,14 @@ export type Database = {
         Args: { p_handle: string }
         Returns: {
           account_status: string
+          affiliation?: string | null
           avatar_url: string | null
           bio: string | null
           display_name: string | null
           full_name: string | null
+          headline?: string | null
           is_public: boolean
+          orcid_id?: string | null
           user_id: string
           username: string | null
         }[]
@@ -954,6 +1331,10 @@ export type Database = {
           _required_role: Database["public"]["Enums"]["vault_member_role"]
           _vault_id: string
         }
+        Returns: boolean
+      }
+      is_course_work_author: {
+        Args: { p_course_work_id: string; p_user_id: string }
         Returns: boolean
       }
       is_superadmin: {
@@ -987,6 +1368,13 @@ export type Database = {
           user_id: string
         }[]
       }
+      set_note_subtree_status: {
+        Args: {
+          p_root: string
+          p_status: Database["public"]["Enums"]["note_status"]
+        }
+        Returns: number
+      }
       shares_vault_with: {
         Args: { p_target_user_id: string }
         Returns: boolean
@@ -995,8 +1383,15 @@ export type Database = {
     Enums: {
       account_status: "pending_approval" | "approved" | "suspended"
       app_role: "superadmin" | "member"
+      citation_relation_type: "cites" | "supports" | "refutes" | "extends"
+      enrollment_slot_status: "active" | "parked" | "completed"
+      fork_mode: "full" | "selective" | "remix"
+      mastery_tier: "explored" | "synthesized" | "applied"
+      mastery_verification_source: "self_directed_artifact" | "instructor_verified"
       note_status: "draft" | "in_review" | "published" | "archived"
+      public_format: "atlas" | "publication" | "course" | "template"
       release_stage: "stage_1_partner" | "stage_2_community_beta" | "stage_3_commercial_ga"
+      spark_intent: "clear_explanation" | "novel_connection" | "alternative_perspective" | "resource_tip"
       vault_member_role: "admin" | "editor" | "contributor" | "commenter" | "viewer" | "guest"
     }
     CompositeTypes: {
@@ -1127,8 +1522,20 @@ export const Constants = {
     Enums: {
       account_status: ["pending_approval", "approved", "suspended"],
       app_role: ["superadmin", "member"],
+      citation_relation_type: ["cites", "supports", "refutes", "extends"],
+      enrollment_slot_status: ["active", "parked", "completed"],
+      fork_mode: ["full", "selective", "remix"],
+      mastery_tier: ["explored", "synthesized", "applied"],
+      mastery_verification_source: ["self_directed_artifact", "instructor_verified"],
       note_status: ["draft", "in_review", "published", "archived"],
+      public_format: ["atlas", "publication", "course", "template"],
       release_stage: ["stage_1_partner", "stage_2_community_beta", "stage_3_commercial_ga"],
+      spark_intent: [
+        "clear_explanation",
+        "novel_connection",
+        "alternative_perspective",
+        "resource_tip",
+      ],
       vault_member_role: ["admin", "editor", "contributor", "commenter", "viewer", "guest"],
     },
   },

@@ -8,6 +8,7 @@ import { supabase } from "@/global/api/supabaseClient";
 import { cloudVaultService } from "@/domains/vault/shared/api/CloudVaultService";
 import type { VaultManager } from "@/domains/vault/shared/api/VaultManager";
 import { eventBus, EventType } from "@/global/stores/events";
+import { registerDomainPort } from "@/global/utils/domainPorts";
 import { syncQueue, type QueuedVaultPush } from "@/domains/sync/shared/api/syncQueue";
 
 export type SyncEngineStatus =
@@ -461,3 +462,11 @@ export class SyncEngine {
 }
 
 export const syncEngine = new SyncEngine();
+
+registerDomainPort("syncEngine", {
+  syncVault: (manager, vaultId) => syncEngine.syncVault(manager as VaultManager, vaultId),
+  getDirty: (vaultId) => syncEngine.getDirty(vaultId),
+  applyRemoteSnapshot: (manager, vaultId, remote, options) =>
+    syncEngine.applyRemoteSnapshot(manager as VaultManager, vaultId, remote, options),
+  clearQueue: () => syncEngine.clearQueue(),
+});

@@ -118,7 +118,7 @@ export class VcsSyncQueueService {
 
     try {
       const db = await openVcsDb();
-      let pendingTasks: QueuedCommitTask[] = await new Promise((resolve, reject) => {
+      const pendingTasks: QueuedCommitTask[] = await new Promise((resolve, reject) => {
         const tx = db.transaction(VCS_STORES.SYNC_QUEUE, 'readonly');
         const store = tx.objectStore(VCS_STORES.SYNC_QUEUE);
         const index = store.index('by_created');
@@ -155,9 +155,10 @@ export class VcsSyncQueueService {
             });
             break; // Stop FIFO agar urutan commit tidak melompat (preserve commit parent order)
           }
-        } catch (err: any) {
+        } catch (err: unknown) {
           task.retries += 1;
-          task.lastError = err?.message || 'Gagal sinkronisasi commit';
+          task.lastError =
+            err instanceof Error ? err.message : 'Gagal sinkronisasi commit';
           await withVcsTx(VCS_STORES.SYNC_QUEUE, 'readwrite', (store) => {
             store.put(task);
           });

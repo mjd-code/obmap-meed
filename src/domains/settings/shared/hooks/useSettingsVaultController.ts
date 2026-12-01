@@ -54,16 +54,21 @@ export const LOCATION_META: Record<
   },
 };
 
+export type VaultSettingsTab = "vaults" | "backups" | "import-export";
+
 /**
  * Headless controller for SettingsVaultSection.
  * Orchestrates vault discovery, role permissions, cloud/local creation, and backup operations.
  */
-export function useSettingsVaultController() {
+export function useSettingsVaultController(initialTab: VaultSettingsTab = "vaults") {
   const vaultManager = getVaultManager();
   const { user } = useAuth();
   const { isAuthenticated, syncVaultToCloud } = useVaultSync();
 
-  const [activeTab, setActiveTab] = useState<string>("vaults");
+  const [activeTab, setActiveTab] = useState<string>(initialTab);
+  useEffect(() => {
+    setActiveTab(initialTab);
+  }, [initialTab]);
   const [vaultFilter, setVaultFilter] = useState<"mine" | "shared">("mine");
   const [vaults, setVaults] = useState<VaultEntry[]>([]);
   const [activeVaultId, setActiveVaultId] = useState<string | null>(null);
@@ -160,11 +165,14 @@ export function useSettingsVaultController() {
       try {
         await vaultManager.initialize();
         if (cancelled) return;
-        setIsInitialized(true);
         await loadVaults();
       } catch (err) {
         console.error("[VaultSettings] Inisialisasi gagal:", err);
         toast.error("Gagal menginisialisasi sistem vault");
+      } finally {
+        if (!cancelled) {
+          setIsInitialized(true);
+        }
       }
     })();
     return () => {
@@ -226,8 +234,6 @@ export function useSettingsVaultController() {
   };
 
   const handleDeleteVault = async (vaultId: string) => {
-    if (!confirm("Hapus vault ini? Seluruh cadangannya juga akan dihapus."))
-      return;
     await vaultManager.deleteVault(vaultId);
     await loadVaults();
     toast.success("Vault berhasil dihapus");
@@ -235,13 +241,6 @@ export function useSettingsVaultController() {
 
   const handleLeaveVault = async (vaultId: string) => {
     if (!user) return;
-    if (
-      !confirm(
-        "Tinggalkan vault kolaborasi ini? Anda tidak akan dapat mengaksesnya lagi kecuali diundang kembali.",
-      )
-    )
-      return;
-
     const res = await VaultMemberService.leaveVault(vaultId, user.id);
     if (res.success) {
       toast.success("Anda telah meninggalkan vault kolaborasi ini");
@@ -354,11 +353,13 @@ export function useSettingsVaultController() {
     setVaultFilter,
     activeVault,
     activeVaultId,
+    vaults,
     filteredVaults,
     vaultRoles,
     backups,
     backupConfigs,
     isInitialized,
+    loadVaults,
     isSelectorOpen,
     setIsSelectorOpen,
     backupVaultId,

@@ -1,2 +1,3 @@
 export * from "@/global/components/ErrorBoundary";
-export * from "@/global/components/PWAInstallPrompt";
+export * from "@/global/components/HelpHint";
+export * from "@/domains/sync/components/SyncPWAInstallPrompt";

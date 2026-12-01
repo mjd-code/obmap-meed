@@ -1,3 +1,5 @@
+import { importWithRetry } from '@/global/utils/lazyWithRetry';
+
 export type ModuleCategory = 'system' | 'shell' | 'workspace' | 'editor' | 'graph' | 'settings' | 'plugin';
 
 export interface ModuleDefinition {
@@ -81,9 +83,10 @@ class DynamicPreloadRegistry {
         category: 'system',
         priority: 14,
         loader: () => import('@/domains/vault/shared/api/VaultManagerSingleton'),
-        warmup: async (mod: any) => {
+        warmup: async (mod) => {
           // Pre-warm: Buka IndexedDB dan hydrate data vault langsung ke memori
-          const vaultManager = mod.getVaultManager();
+          const { getVaultManager } = mod as typeof import('@/domains/vault/shared/api/VaultManagerSingleton');
+          const vaultManager = getVaultManager();
           await vaultManager.initialize();
         },
       },
@@ -102,15 +105,24 @@ class DynamicPreloadRegistry {
         category: 'system',
         priority: 11,
         loader: () => import('@/domains/metadata/shared/api/MetadataCache'),
-        warmup: async (mod: any) => {
+        warmup: async (mod) => {
           // Pre-warm: Dapatkan node aktif dan jalankan indexing awal di RAM
           try {
-            const { getVaultManager } = await import('@/domains/vault/shared/api/VaultManagerSingleton');
+            const { metadataCache } = mod as typeof import('@/domains/metadata/shared/api/MetadataCache');
+            const { getVaultManager } = await importWithRetry(
+              () => import('@/domains/vault/shared/api/VaultManagerSingleton'),
+              {
+                moduleName: 'VaultManagerSingleton',
+                retries: 2,
+                baseDelayMs: 200,
+                autoReloadOnChunkError: false,
+              },
+            );
             const activeVault = getVaultManager().getActiveVault();
             if (activeVault) {
               const nodes = activeVault.graphService.getGraphData().nodes;
               if (nodes && nodes.length > 0) {
-                mod.metadataCache.index(nodes);
+                metadataCache.index(nodes);
               }
             }
           } catch (e) {
@@ -212,8 +224,21 @@ class DynamicPreloadRegistry {
         warmup: async () => {
           // Pre-warm: Kompilasi Lezer grammar di V8 JIT engine tanpa mount DOM
           try {
-            const { EditorState } = await import('@codemirror/state');
-            const { markdown, markdownLanguage } = await import('@codemirror/lang-markdown');
+            const { EditorState } = await importWithRetry(() => import('@codemirror/state'), {
+              moduleName: '@codemirror/state',
+              retries: 2,
+              baseDelayMs: 200,
+              autoReloadOnChunkError: false,
+            });
+            const { markdown, markdownLanguage } = await importWithRetry(
+              () => import('@codemirror/lang-markdown'),
+              {
+                moduleName: '@codemirror/lang-markdown',
+                retries: 2,
+                baseDelayMs: 200,
+                autoReloadOnChunkError: false,
+              },
+            );
             EditorState.create({
               doc: '# Warmup Note',
               extensions: [markdown({ base: markdownLanguage })],
@@ -307,7 +332,7 @@ class DynamicPreloadRegistry {
       // --- UNIVERSAL SETTINGS ---
       {
         id: 'set-hub',
-        name: 'Settings Hub & Plugin Registry',
+        name: 'Workspace Settings & Plugin Registry',
         friendlyMessage: 'Menyiapkan preferensi & konfigurasi aplikasi...',
         category: 'settings',
         loader: () => import('@/domains/settings/components/SettingsHub'),
@@ -389,7 +414,12 @@ export async function runModulePreloader(
         isComplete: false,
       });
 
-      const loadedModule = await mod.loader();
+      const loadedModule = await importWithRetry(() => mod.loader(), {
+        moduleName: mod.name,
+        retries: 2,
+        baseDelayMs: 200,
+        autoReloadOnChunkError: false,
+      });
 
       // 3. Tahap Deep Warmup (Jika modul memiliki warming handler)
       if (mod.warmup) {

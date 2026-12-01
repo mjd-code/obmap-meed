@@ -4,21 +4,12 @@
  * Handles automatic snapshots triggered by time intervals or change counts
  */
 
+import type { GraphNode, GraphLink } from '@/domains/graph/shared/api/RelationshipMapper';
+import type { BackupSnapshot } from '@/domains/vault/shared/utils/vault.types';
 import {
   useBackupConfigStore,
   type BackupConfigValue,
 } from '@/domains/vault/shared/stores/useBackupConfigStore';
-
-interface BackupSnapshot {
-  id: string;
-  vaultId: string;
-  timestamp: number;
-  nodes: any[];
-  links: any[];
-  nodeCount: number;
-  linkCount: number;
-  description: string;
-}
 
 type BackupConfig = BackupConfigValue;
 
@@ -88,7 +79,7 @@ export class VaultBackupService {
     }
   }
 
-  createSnapshot(vaultId: string, nodes: any[], links: any[]): BackupSnapshot {
+  createSnapshot(vaultId: string, nodes: GraphNode[], links: GraphLink[]): BackupSnapshot {
     return {
       id: `backup-${Date.now()}-${Math.random().toString(36).substr(2, 9)}`,
       vaultId,

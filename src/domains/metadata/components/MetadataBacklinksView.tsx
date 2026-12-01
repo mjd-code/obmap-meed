@@ -8,7 +8,7 @@ import { metadataCache } from "@/domains/metadata/shared/api/MetadataCache";
 import { useMetadataVersion } from "@/domains/metadata/shared/hooks/useMetadataCache";
 import { Badge } from "@/global/ui/badge";
 import { ScrollArea } from "@/global/ui/scroll-area";
-import type { Node } from "@/domains/graph/shared/utils/graph.types";
+import type { Node } from "@/global/types/graph.types";
 import { UnlinkedMentions } from "@/domains/metadata/components/MetadataUnlinkedMentions";
 
 interface BacklinksViewProps {
@@ -59,7 +59,7 @@ export function BacklinksView({
                     <FileText className="w-3 h-3 text-primary shrink-0" />
                     <span className="text-sm truncate">{ref.nodeName}</span>
                     {ref.count > 1 && (
-                      <Badge variant="outline" className="ml-auto vk-text-2xs">
+                      <Badge variant="outline" className="ml-auto sidra-text-2xs">
                         {ref.count}
                       </Badge>
                     )}

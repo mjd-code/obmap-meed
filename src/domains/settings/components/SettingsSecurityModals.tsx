@@ -1,5 +1,5 @@
 import type { UseFormReturn } from "react-hook-form";
-import { Key, Lock, Loader2 } from "lucide-react";
+import { Lock, Loader2 } from "lucide-react";
 import { Button } from "@/global/ui/button";
 import { Input } from "@/global/ui/input";
 import { Label } from "@/global/ui/label";
@@ -11,25 +11,20 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/global/ui/dialog";
-import { ApiKeyManager } from "@/domains/settings/components/SettingsApiKeyManager";
 import type { PasswordFormData } from "@/domains/settings/shared/hooks/useSettingsAccountController";
 
 interface SettingsSecurityModalsProps {
   isPasswordModalOpen: boolean;
   onPasswordModalOpenChange: (open: boolean) => void;
-  isApiKeyModalOpen: boolean;
-  onApiKeyModalOpenChange: (open: boolean) => void;
   passwordForm: UseFormReturn<PasswordFormData>;
   isUpdatingPassword: boolean;
   onSubmitPassword: (data: PasswordFormData) => void;
 }
 
-/** Declarative security modals for updating account password and managing API keys. */
+/** Declarative security modal for updating the account password. */
 export function SettingsSecurityModals({
   isPasswordModalOpen,
   onPasswordModalOpenChange,
-  isApiKeyModalOpen,
-  onApiKeyModalOpenChange,
   passwordForm,
   isUpdatingPassword,
   onSubmitPassword,
@@ -63,7 +58,7 @@ export function SettingsSecurityModals({
                 className="h-8 text-xs"
               />
               {passwordForm.formState.errors.currentPassword && (
-                <p className="vk-text-2xs text-destructive">
+                <p className="sidra-text-2xs text-destructive">
                   {passwordForm.formState.errors.currentPassword.message}
                 </p>
               )}
@@ -77,7 +72,7 @@ export function SettingsSecurityModals({
                 className="h-8 text-xs"
               />
               {passwordForm.formState.errors.newPassword && (
-                <p className="vk-text-2xs text-destructive">
+                <p className="sidra-text-2xs text-destructive">
                   {passwordForm.formState.errors.newPassword.message}
                 </p>
               )}
@@ -91,7 +86,7 @@ export function SettingsSecurityModals({
                 className="h-8 text-xs"
               />
               {passwordForm.formState.errors.confirmPassword && (
-                <p className="vk-text-2xs text-destructive">
+                <p className="sidra-text-2xs text-destructive">
                   {passwordForm.formState.errors.confirmPassword.message}
                 </p>
               )}
@@ -120,25 +115,6 @@ export function SettingsSecurityModals({
               </Button>
             </DialogFooter>
           </form>
-        </DialogContent>
-      </Dialog>
-
-      {/* Modal Dialog API Keys */}
-      <Dialog open={isApiKeyModalOpen} onOpenChange={onApiKeyModalOpenChange}>
-        <DialogContent className="max-w-xl">
-          <DialogHeader>
-            <DialogTitle className="text-base flex items-center gap-2">
-              <Key className="w-4 h-4 text-primary" /> Kunci API & Token
-              Integrasi
-            </DialogTitle>
-            <DialogDescription className="text-xs">
-              Kunci akses programmatic untuk berinteraksi dengan API
-              sinkronisasi catatan graf Anda.
-            </DialogDescription>
-          </DialogHeader>
-          <div className="py-2">
-            <ApiKeyManager />
-          </div>
         </DialogContent>
       </Dialog>
     </>

@@ -1,6 +1,6 @@
-/** Resolves graph config and unified `--ob-*` semantic tokens into concrete canvas colors, once per render pass. */
+/** Resolves graph config and unified `--sidra-*` semantic tokens into concrete canvas colors, once per render pass. */
 
-import { colorWithOpacity, resolveColor } from '@/global/utils/color-utils';
+import { colorWithOpacity, isDarkSurface, resolveColor } from '@/global/utils/color-utils';
 import type { GraphConfigState } from '@/domains/graph/shared/stores/useGraphStore';
 import type { RenderNode } from '@/domains/graph/shared/utils/graph.types';
 import {
@@ -23,7 +23,7 @@ export interface SemanticCanvasTokens {
   labelBg: string;
 }
 
-/** Reads live `--vk-*` (or legacy `--ob-*`) CSS custom properties injected by `useThemeStore`. */
+/** Reads live `--sidra-*` CSS custom properties injected by `useThemeStore`. */
 export function resolveSemanticCanvasTokens(): SemanticCanvasTokens {
   if (typeof window === 'undefined' || typeof document === 'undefined') {
     return {
@@ -43,30 +43,29 @@ export function resolveSemanticCanvasTokens(): SemanticCanvasTokens {
   }
 
   const cs = getComputedStyle(document.documentElement);
-  const readVar = (canonicalName: string, legacyName: string, fallbackExpr: string) => {
-    const raw =
-      cs.getPropertyValue(canonicalName).trim() ||
-      (legacyName ? cs.getPropertyValue(legacyName).trim() : '');
+  const readVar = (canonicalName: string, fallbackExpr: string) => {
+    const raw = cs.getPropertyValue(canonicalName).trim();
     return resolveColor(raw || fallbackExpr);
   };
 
   return {
-    bgCanvas: readVar('--vk-bg-canvas', '--ob-bg-canvas', 'hsl(var(--canvas-bg))'),
-    surface: readVar('--vk-surface', '--ob-surface', 'hsl(var(--card))'),
-    accent: readVar('--vk-accent', '--ob-accent', 'hsl(var(--accent))'),
-    edgeDefault: readVar('--vk-edge-default', '--ob-edge-default', 'hsl(var(--primary))'),
-    nodeFile: readVar('--vk-graph-node-file', '--ob-node-file', 'hsl(var(--file-node))'),
-    nodeFolder: readVar('--vk-graph-node-folder', '--ob-node-folder', 'hsl(var(--folder-node))'),
-    textPrimary: readVar('--vk-text-primary', '--ob-text-primary', 'hsl(var(--foreground))'),
-    nodeEvergreen: readVar('--vk-graph-node-evergreen', '', 'hsl(152 69% 50%)'),
-    nodeLocked: readVar('--vk-graph-node-locked', '', 'hsl(38 92% 58%)'),
-    edgeCitation: readVar('--vk-graph-edge-citation', '', 'hsl(205 90% 62%)'),
-    glow: readVar('--vk-graph-glow', '', 'hsl(var(--node-glow))'),
-    labelBg: readVar('--vk-graph-label-bg', '', 'hsl(var(--card))'),
+    bgCanvas: readVar('--sidra-bg-canvas', 'hsl(var(--canvas-bg))'),
+    surface: readVar('--sidra-surface', 'hsl(var(--card))'),
+    accent: readVar('--sidra-accent', 'hsl(var(--accent))'),
+    edgeDefault: readVar('--sidra-edge-default', 'hsl(var(--primary))'),
+    nodeFile: readVar('--sidra-graph-node-file', 'hsl(var(--file-node))'),
+    nodeFolder: readVar('--sidra-graph-node-folder', 'hsl(var(--folder-node))'),
+    textPrimary: readVar('--sidra-text-primary', 'hsl(var(--foreground))'),
+    nodeEvergreen: readVar('--sidra-graph-node-evergreen', 'hsl(152 69% 50%)'),
+    nodeLocked: readVar('--sidra-graph-node-locked', 'hsl(38 92% 58%)'),
+    edgeCitation: readVar('--sidra-graph-edge-citation', 'hsl(205 90% 62%)'),
+    glow: readVar('--sidra-graph-glow', 'hsl(var(--node-glow))'),
+    labelBg: readVar('--sidra-graph-label-bg', 'hsl(var(--card))'),
   };
 }
 
 export interface GraphTheme {
+  isDark: boolean;
   folder: string;
   file: string;
   selected: string;
@@ -87,20 +86,38 @@ export interface GraphTheme {
 
 export function buildTheme(config: GraphConfigState): GraphTheme {
   const semantic = resolveSemanticCanvasTokens();
+  const hasLightClass =
+    typeof document !== 'undefined' && document.documentElement.classList.contains('light');
+  const hasDarkClass =
+    typeof document !== 'undefined' && document.documentElement.classList.contains('dark');
+  const isDark = hasLightClass
+    ? false
+    : hasDarkClass
+      ? true
+      : isDarkSurface(semantic.bgCanvas);
+
+  const rawLabelColor = config.nodes.labelColor?.trim() ?? '';
+  const useSemanticLabelColor =
+    !rawLabelColor || (!isDark && rawLabelColor === 'hsl(0, 0%, 100%)');
+
+  const rawLabelBgColor = config.nodes.labelBackgroundColor?.trim() ?? '';
+  const useSemanticLabelBg =
+    !rawLabelBgColor || (!isDark && rawLabelBgColor === 'hsl(0, 0%, 0%)');
+
+  const surfaceCard = semantic.labelBg || semantic.surface;
 
   return {
+    isDark,
     folder: config.nodes.folderColor ? resolveColor(config.nodes.folderColor) : semantic.nodeFolder,
     file: config.nodes.fileColor ? resolveColor(config.nodes.fileColor) : semantic.nodeFile,
     selected: config.nodes.selectedColor ? resolveColor(config.nodes.selectedColor) : semantic.accent,
-    label: config.nodes.labelColor ? resolveColor(config.nodes.labelColor) : semantic.textPrimary,
-    labelBackground: config.nodes.labelBackgroundColor
-      ? resolveColor(config.nodes.labelBackgroundColor)
-      : semantic.surface,
+    label: useSemanticLabelColor ? semantic.textPrimary : resolveColor(rawLabelColor),
+    labelBackground: useSemanticLabelBg ? surfaceCard : resolveColor(rawLabelBgColor),
     labelBackgroundEnabled: config.nodes.labelBackground,
     link: config.links.color ? resolveColor(config.links.color) : semantic.edgeDefault,
     linkOpacity: config.links.opacity,
     decoration: config.links.color ? resolveColor(config.links.color) : semantic.edgeDefault,
-    card: semantic.surface,
+    card: surfaceCard,
     cardBorder: resolveColor('hsl(var(--border))'),
     canvasBackground: semantic.bgCanvas,
     nodeOpacity: config.nodes.opacity,

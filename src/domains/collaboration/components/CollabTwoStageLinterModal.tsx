@@ -65,9 +65,10 @@ export const TwoStageLinterModal: React.FC<TwoStageLinterModalProps> = ({
       // 2. Jalankan publikasi ke database
       await onConfirmPublish(bundledContent);
       onOpenChange(false);
-    } catch (err: any) {
+    } catch (err: unknown) {
       console.error("[TwoStageLinter] Gagal mempublikasikan:", err);
-      toast.error(err?.message || "Gagal memproses publikasi. Pastikan Anda telah masuk (login).");
+      const message = err instanceof Error ? err.message : undefined;
+      toast.error(message || "Gagal memproses publikasi. Pastikan Anda telah masuk (login).");
     } finally {
       setLoading(false);
     }

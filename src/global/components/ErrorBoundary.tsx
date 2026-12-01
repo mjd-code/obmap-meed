@@ -40,16 +40,18 @@ export class ErrorBoundary extends Component<Props, State> {
             <p className="text-muted-foreground">
               The application encountered an unexpected error.
             </p>
-            <div className="bg-destructive/10 border border-destructive/20 rounded-lg p-4 text-left">
-              <p className="text-sm font-mono text-destructive break-all">
-                {this.state.error?.message || 'Unknown error'}
-              </p>
-              {this.state.errorInfo?.componentStack && (
-                <pre className="mt-2 text-xs text-muted-foreground overflow-auto max-h-40">
-                  {this.state.errorInfo.componentStack}
-                </pre>
-              )}
-            </div>
+            {import.meta.env.DEV && (
+              <div className="bg-destructive/10 border border-destructive/20 rounded-lg p-4 text-left">
+                <p className="text-sm font-mono text-destructive break-all">
+                  {this.state.error?.message || 'Unknown error'}
+                </p>
+                {this.state.errorInfo?.componentStack && (
+                  <pre className="mt-2 text-xs text-muted-foreground overflow-auto max-h-40">
+                    {this.state.errorInfo.componentStack}
+                  </pre>
+                )}
+              </div>
+            )}
             <button
               onClick={() => window.location.reload()}
               className="px-4 py-2 bg-primary text-primary-foreground rounded-md hover:bg-primary/90 transition-colors"

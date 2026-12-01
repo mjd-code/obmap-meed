@@ -8,6 +8,7 @@ import {
   ChevronDown,
 } from "lucide-react";
 import { useNodeStore } from "@/global/stores";
+import { useInterfaceProfile } from "@/global/i18n";
 import type {
   FrontmatterProperty,
   FrontmatterPropertyType,
@@ -29,6 +30,7 @@ import {
   useResolvedSchema,
   useSchemaStore,
 } from "@/domains/settings/shared/api/schemaIndex";
+import { useSidraConfigStore } from "@/domains/settings/shared/stores/useSidraConfigStore";
 import { useEditorSettingsStore } from "@/domains/editor/shared/stores/useEditorSettingsStore";
 
 export interface PropertyNode {
@@ -106,12 +108,19 @@ export function useEditorPropertiesController(
   value: string,
   onChange: (next: string) => void,
 ) {
+  const { interfaceProfile } = useInterfaceProfile();
   const [isExpanded, setIsExpanded] = useState(false);
   const [newKey, setNewKey] = useState("");
   const [listLayout, setListLayout] = useState<ListLayout>("block");
   const [rawMode, setRawMode] = useState(false);
   const [rawDraft, setRawDraft] = useState("");
   const [dragRow, setDragRow] = useState<number | null>(null);
+
+  useEffect(() => {
+    if (interfaceProfile === "minimal") {
+      setIsExpanded(false);
+    }
+  }, [interfaceProfile]);
 
   const info = useMemo(() => parseFrontmatter(value), [value]);
   const properties = info.properties;
@@ -129,20 +138,25 @@ export function useEditorPropertiesController(
     [properties],
   );
   const rules = useResolvedSchema(frontmatterRecord);
-  const strictMode = useSchemaStore((s) => s.schema.strictMode);
+  const rawStrictMode = useSchemaStore((s) => s.schema.strictMode);
+  const primaryMode = useSidraConfigStore((s) => s.config.mode.primary_mode);
+  const isFreeformMode = primaryMode === "freeform";
+  const strictMode = !isFreeformMode && rawStrictMode;
   const propertySuggestionsEnabled = useEditorSettingsStore(
     (s) => s.suggestions.enabled && s.suggestions.properties,
   );
   const ruleFor = (key: string) => rules.find((r) => r.key === key);
 
-  const missingRequired = rules.filter(
-    (r) => r.required && !properties.some((p) => p.key === r.key),
-  );
-  const emptyRequired = rules.filter(
-    (r) =>
-      r.required &&
-      properties.some((p) => p.key === r.key && isEmptyValue(p.value)),
-  );
+  const missingRequired = isFreeformMode
+    ? []
+    : rules.filter((r) => r.required && !properties.some((p) => p.key === r.key));
+  const emptyRequired = isFreeformMode
+    ? []
+    : rules.filter(
+        (r) =>
+          r.required &&
+          properties.some((p) => p.key === r.key && isEmptyValue(p.value)),
+      );
 
   const nodes = useNodeStore((state) => state.nodes);
   const knownTags = useMemo(() => {
@@ -172,6 +186,9 @@ export function useEditorPropertiesController(
       "branch_color",
       "topic_shape",
       "parent",
+      "source_tier",
+      "source_url",
+      "retrieved_at",
     ]);
     rules.forEach((r) => set.add(r.key));
     nodes.forEach((n) => {
@@ -299,9 +316,22 @@ export function useEditorPropertiesController(
   const primaryRows = rows.filter((r) => r.rank < 3);
   const secondaryRows = rows.filter((r) => r.rank === 3);
 
+  const compactSummaryChips = useMemo(() => {
+    return properties
+      .filter((p) => !isEmptyValue(p.value))
+      .slice(0, 3)
+      .map((p) => {
+        const displayValue = Array.isArray(p.value)
+          ? p.value.slice(0, 2).join(", ")
+          : String(p.value);
+        return { key: p.key, displayValue };
+      });
+  }, [properties]);
+
   return {
     isExpanded,
     setIsExpanded,
+    compactSummaryChips,
     newKey,
     setNewKey,
     rawMode,

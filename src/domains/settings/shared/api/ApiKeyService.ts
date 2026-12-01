@@ -1,11 +1,15 @@
 /**
- * ApiKeyService - Secure per-user API key management
- * 
- * Provides secure API key generation, storage, and validation with user isolation
+ * ApiKeyService - Frozen external REST/MCP PAT service (`ADR-0026`).
+ *
+ * External REST/MCP API endpoints are scheduled for Sidra Fase 5 (`v0.8.0`).
+ * Key issuance and validation remain disabled until those endpoints exist.
  */
 
 import { supabase } from "@/global/api/supabaseClient";
 import type { Json } from "@/global/api/supabaseTypes";
+
+export const EXTERNAL_API_FROZEN = true;
+const FROZEN_API_MESSAGE = 'External REST/MCP API keys are frozen until Sidra v0.8.0.';
 
 export interface ApiKey {
   id: string;
@@ -36,8 +40,8 @@ export class ApiKeyService {
       .join('');
     
     return {
-      key: `vk_${key}`,
-      prefix: `vk_${key.slice(0, 8)}...`,
+      key: `sidra_pat_${key}`,
+      prefix: `sidra_pat_${key.slice(0, 8)}...`,
     };
   }
 
@@ -84,52 +88,11 @@ export class ApiKeyService {
    * The full key is only returned once on creation
    */
   async createApiKey(
-    name: string,
-    permissions: ApiKeyPermission[] = ['read'],
-    expiresInDays?: number
+    _name: string,
+    _permissions: ApiKeyPermission[] = ['read'],
+    _expiresInDays?: number
   ): Promise<{ data: ApiKeyWithSecret | null; error: Error | null }> {
-    const { data: { user } } = await supabase.auth.getUser();
-    if (!user) {
-      return { data: null, error: new Error('Not authenticated') };
-    }
-
-    const { key, prefix } = this.generateApiKey();
-    const keyHash = await this.hashKey(key);
-
-    const expiresAt = expiresInDays
-      ? new Date(Date.now() + expiresInDays * 24 * 60 * 60 * 1000).toISOString()
-      : null;
-
-    const { data, error } = await supabase
-      .from('user_api_keys')
-      .insert({
-        user_id: user.id,
-        name,
-        key_hash: keyHash,
-        key_prefix: prefix,
-        permissions: permissions as unknown as Json,
-        expires_at: expiresAt,
-      })
-      .select('id, name, key_prefix, permissions, last_used_at, expires_at, is_active, created_at')
-      .single();
-
-    if (error) {
-      return { data: null, error: new Error(error.message) };
-    }
-
-    const apiKey: ApiKeyWithSecret = {
-      id: data.id,
-      name: data.name,
-      key_prefix: data.key_prefix,
-      permissions: (data.permissions as string[]) || ['read'],
-      last_used_at: data.last_used_at,
-      expires_at: data.expires_at,
-      is_active: data.is_active,
-      created_at: data.created_at,
-      secret: key, // Only returned on creation
-    };
-
-    return { data: apiKey, error: null };
+    return { data: null, error: new Error(FROZEN_API_MESSAGE) };
   }
 
   /**
@@ -176,7 +139,7 @@ export class ApiKeyService {
       is_active?: boolean;
     }
   ): Promise<{ error: Error | null }> {
-    const updateData: Record<string, any> = {};
+    const updateData: Record<string, unknown> = {};
     if (updates.name !== undefined) updateData.name = updates.name;
     if (updates.permissions !== undefined) updateData.permissions = updates.permissions as unknown as Json;
     if (updates.expires_at !== undefined) updateData.expires_at = updates.expires_at;
@@ -198,43 +161,15 @@ export class ApiKeyService {
    * Validate an API key and return user ID if valid
    * This should be called from an edge function for security
    */
-  async validateApiKey(key: string): Promise<{ 
+  async validateApiKey(_key: string): Promise<{ 
     valid: boolean; 
     userId?: string; 
     permissions?: string[];
     error?: string;
   }> {
-    const keyHash = await this.hashKey(key);
-
-    const { data, error } = await supabase
-      .from('user_api_keys')
-      .select('user_id, permissions, expires_at, is_active')
-      .eq('key_hash', keyHash)
-      .maybeSingle();
-
-    if (error || !data) {
-      return { valid: false, error: 'Invalid API key' };
-    }
-
-    if (!data.is_active) {
-      return { valid: false, error: 'API key has been revoked' };
-    }
-
-    if (data.expires_at && new Date(data.expires_at) < new Date()) {
-      return { valid: false, error: 'API key has expired' };
-    }
-
-    // Update last_used_at
-    await supabase
-      .from('user_api_keys')
-      .update({ last_used_at: new Date().toISOString() })
-      .eq('key_hash', keyHash);
-
-    return { 
-      valid: true, 
-      userId: data.user_id,
-      permissions: (data.permissions as string[]) || ['read'],
-    };
+    void this.generateApiKey;
+    void this.hashKey;
+    return { valid: false, error: FROZEN_API_MESSAGE };
   }
 }
 

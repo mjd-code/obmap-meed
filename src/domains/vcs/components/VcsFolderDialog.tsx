@@ -1,30 +1,13 @@
-import React, { useState, useEffect } from "react";
-import {
-  Dialog,
-  DialogContent,
-  DialogHeader,
-  DialogTitle,
-  DialogDescription,
-  DialogFooter,
-} from "@/global/ui/dialog";
+import React from "react";
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter } from "@/global/ui/dialog";
 import { Button } from "@/global/ui/button";
 import { Badge } from "@/global/ui/badge";
 import { Input } from "@/global/ui/input";
 import { ScrollArea } from "@/global/ui/scroll-area";
 import { Tabs, TabsList, TabsTrigger } from "@/global/ui/tabs";
-import {
-  FolderGit2,
-  History,
-  RotateCcw,
-  Clock,
-  GitCommit,
-  User,
-  Folder,
-  RefreshCw,
-} from "lucide-react";
-import { toast } from "sonner";
-import { VcsCloudService } from "@/domains/vcs/shared/api/VcsCloudService";
-import type { VcsCommit } from "@/domains/vcs/shared/utils/vcs.types";
+import { ConfirmDestructiveDialog } from "@/global/ui/ConfirmDestructiveDialog";
+import { FolderGit2, History, RotateCcw, Clock, GitCommit, User, Folder, RefreshCw } from "lucide-react";
+import { useVcsFolderDialogController } from "@/domains/vcs/shared/hooks/useVcsFolderDialogController";
 
 interface FolderVcsDialogProps {
   open: boolean;
@@ -47,121 +30,33 @@ export const FolderVcsDialog: React.FC<FolderVcsDialogProps> = ({
   childNoteIds = [],
   userId = "current-user",
 }) => {
-  const [activeTab, setActiveTab] = useState<"history" | "commit">("history");
-  const [commits, setCommits] = useState<VcsCommit[]>([]);
-  const [isLoading, setIsLoading] = useState(false);
-  const [commitMessage, setCommitMessage] = useState("");
-  const [isReverting, setIsReverting] = useState(false);
-
-  // Ambil riwayat commit yang mencakup folder ini
-  const fetchFolderHistory = async () => {
-    try {
-      setIsLoading(true);
-      const allCommits = await VcsCloudService.listCommitHistory({
-        vaultId,
-        branchId: activeBranch,
-        scope: "folder",
-      });
-
-      const relevant = allCommits.filter(
-        (c) =>
-          c.message.toLowerCase().includes(folderName.toLowerCase()) ||
-          c.targetPath === folderName ||
-          c.commitHash
-      );
-      setCommits(relevant);
-    } catch (err: any) {
-      console.warn("Gagal memuat riwayat folder:", err);
-    } finally {
-      setIsLoading(false);
-    }
-  };
-
-  useEffect(() => {
-    if (open) {
-      fetchFolderHistory();
-    }
-  }, [open, vaultId, folderId, activeBranch]);
-
-  // Eksekusi commit eksplisit tingkat folder
-  const handleCommitFolder = async () => {
-    if (!commitMessage.trim()) {
-      toast.error("Pesan commit folder wajib diisi.");
-      return;
-    }
-
-    try {
-      setIsLoading(true);
-      const items = childNoteIds.map((noteId) => ({
-        path: `notes/${noteId}.md`,
-        title: noteId,
-        content: `# Catatan di folder ${folderName}`,
-        itemType: "markdown" as const,
-        changeType: "modified" as const,
-      }));
-
-      await VcsCloudService.createExplicitCommit({
-        vaultId,
-        branchId: activeBranch,
-        authorId: userId,
-        scope: "folder",
-        targetPath: folderName,
-        message: `[Folder: ${folderName}] ${commitMessage.trim()}`,
-        items: items.length > 0 ? items : [
-          {
-            path: `folders/${folderId}/.gitkeep`,
-            title: folderName,
-            content: folderName,
-            itemType: "folder",
-            changeType: "added",
-          },
-        ],
-      });
-
-      toast.success(`Folder '${folderName}' berhasil di-commit!`);
-      setCommitMessage("");
-      setActiveTab("history");
-      fetchFolderHistory();
-    } catch (err: any) {
-      toast.error(`Gagal commit folder: ${err.message}`);
-    } finally {
-      setIsLoading(false);
-    }
-  };
-
-  // Revert non-destruktif tingkat folder
-  const handleRevertFolder = async (targetCommit: VcsCommit) => {
-    if (
-      !confirm(
-        `Pulihkan folder '${folderName}' ke commit '${targetCommit.commitHash.substring(0, 7)}'? Sistem akan membuat commit pemulihan baru.`
-      )
-    ) {
-      return;
-    }
-
-    try {
-      setIsReverting(true);
-      await VcsCloudService.revertCommit({
-        targetCommitId: targetCommit.id,
-        vaultId,
-        branchId: activeBranch,
-        authorId: userId,
-      });
-
-      toast.success(`Folder '${folderName}' berhasil dipulihkan secara non-destruktif!`);
-      fetchFolderHistory();
-    } catch (err: any) {
-      toast.error(`Gagal melakukan rollback: ${err.message}`);
-    } finally {
-      setIsReverting(false);
-    }
-  };
+  const {
+    activeTab,
+    setActiveTab,
+    commits,
+    isLoading,
+    commitMessage,
+    setCommitMessage,
+    isReverting,
+    pendingRevertCommit,
+    setPendingRevertCommit,
+    handleCommitFolder,
+    executeRevertFolder,
+  } = useVcsFolderDialogController({
+    open,
+    vaultId,
+    folderId,
+    folderName,
+    activeBranch,
+    childNoteIds,
+    userId,
+  });
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-w-2xl border border-border/80 bg-background/95 backdrop-blur-xl shadow-2xl p-0 gap-0">
-        <DialogHeader className="p-4 border-b border-border/60 bg-muted/20">
-          <div className="flex items-center justify-between">
+      <DialogContent className="max-w-2xl border border-border/80 bg-background/95 backdrop-blur-xl shadow-2xl p-0 gap-0 overflow-hidden">
+        <DialogHeader className="p-4 pr-10 border-b border-border/60 bg-muted/20">
+          <div className="flex flex-wrap items-center justify-between gap-2">
             <div className="flex items-center gap-2.5">
               <div className="w-8 h-8 rounded-lg bg-primary/10 border border-primary/20 flex items-center justify-center text-primary">
                 <FolderGit2 className="w-4 h-4" />
@@ -179,7 +74,10 @@ export const FolderVcsDialog: React.FC<FolderVcsDialogProps> = ({
               </div>
             </div>
 
-            <Tabs value={activeTab} onValueChange={(v: any) => setActiveTab(v)}>
+            <Tabs
+              value={activeTab}
+              onValueChange={(v) => setActiveTab(v as "history" | "commit")}
+            >
               <TabsList className="h-8 bg-muted/60 p-0.5 border border-border/50">
                 <TabsTrigger value="history" className="text-xs h-7 px-2.5 gap-1.5">
                   <History className="w-3.5 h-3.5" /> Riwayat
@@ -219,7 +117,7 @@ export const FolderVcsDialog: React.FC<FolderVcsDialogProps> = ({
                           </span>
                           <span className="font-medium text-foreground">{c.message}</span>
                         </div>
-                        <div className="flex items-center gap-3 vk-text-xs text-muted-foreground">
+                        <div className="flex items-center gap-3 sidra-text-xs text-muted-foreground">
                           <span className="flex items-center gap-1">
                             <User className="w-3 h-3" /> {c.author?.displayName || "Pengguna"}
                           </span>
@@ -234,10 +132,10 @@ export const FolderVcsDialog: React.FC<FolderVcsDialogProps> = ({
                         size="sm"
                         className="h-7 text-xs text-warning hover:text-warning hover:bg-warning/10 gap-1.5"
                         disabled={isReverting}
-                        onClick={() => handleRevertFolder(c)}
+                        onClick={() => setPendingRevertCommit(c)}
                       >
                         <RotateCcw className="w-3.5 h-3.5" />
-                        Revert Folder
+                        Pulihkan Folder
                       </Button>
                     </div>
                   ))}
@@ -284,6 +182,22 @@ export const FolderVcsDialog: React.FC<FolderVcsDialogProps> = ({
           </Button>
         </DialogFooter>
       </DialogContent>
+      <ConfirmDestructiveDialog
+        open={Boolean(pendingRevertCommit)}
+        onOpenChange={(next) => {
+          if (!next) setPendingRevertCommit(null);
+        }}
+        variant="warning"
+        title="Pulihkan Folder ke Commit Terpilih?"
+        description={`Pulihkan folder '${folderName}' ke commit '${pendingRevertCommit?.commitHash.substring(0, 7) ?? ""}'? Sistem akan membuat commit pemulihan baru.`}
+        confirmLabel="Ya, Pulihkan"
+        loading={isReverting}
+        onConfirm={async () => {
+          if (pendingRevertCommit) {
+            await executeRevertFolder(pendingRevertCommit);
+          }
+        }}
+      />
     </Dialog>
   );
 };

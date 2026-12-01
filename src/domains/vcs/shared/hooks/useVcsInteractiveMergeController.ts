@@ -82,6 +82,7 @@ export function useVcsInteractiveMergeController({
   }, [currentContent, incomingContent]);
 
   const [conflictStates, setConflictStates] = useState<Record<string, ConflictBlock>>({});
+  const [strippedSlugs, setStrippedSlugs] = useState<Set<string>>(() => new Set());
 
   useEffect(() => {
     const initial: Record<string, ConflictBlock> = {};
@@ -89,6 +90,7 @@ export function useVcsInteractiveMergeController({
       initial[b.id] = b;
     });
     setConflictStates(initial);
+    setStrippedSlugs(new Set());
   }, [blocks]);
 
   // Deteksi tautan graf rusak pada versi incoming
@@ -101,6 +103,7 @@ export function useVcsInteractiveMergeController({
       let match;
       while ((match = wikiLinkRegex.exec(line)) !== null) {
         const slug = match[1].trim();
+        if (strippedSlugs.has(slug)) continue;
         if (slug.toLowerCase().includes("deleted") || slug.toLowerCase().includes("archived")) {
           issues.push({
             sourcePath: targetNoteTitle,
@@ -112,7 +115,7 @@ export function useVcsInteractiveMergeController({
     });
 
     return issues;
-  }, [incomingContent, targetNoteTitle]);
+  }, [incomingContent, strippedSlugs, targetNoteTitle]);
 
   const unresolvedCount = Object.values(conflictStates).filter(
     (b) => b.status === "unresolved"
@@ -153,14 +156,25 @@ export function useVcsInteractiveMergeController({
 
   const compileFinalContent = (): string => {
     const cur = currentContent.split("\n");
-    const resultLines: string[] = [...cur];
+    const inc = incomingContent.split("\n");
+    const maxLen = Math.max(cur.length, inc.length);
+    const blockByLine = new Map<number, ConflictBlock>();
 
     Object.values(conflictStates).forEach((block) => {
-      const idx = block.startLine - 1;
-      if (idx >= 0 && idx < resultLines.length) {
-        resultLines[idx] = block.resolvedLines.join("\n");
-      }
+      blockByLine.set(block.startLine - 1, block);
     });
+
+    const resultLines: string[] = [];
+    for (let i = 0; i < maxLen; i++) {
+      const block = blockByLine.get(i);
+      if (block) {
+        if (i >= cur.length && block.status === "accepted-current") continue;
+        if (i >= inc.length && block.status === "accepted-incoming") continue;
+        resultLines.push(...block.resolvedLines);
+      } else if (i < cur.length) {
+        resultLines.push(cur[i]);
+      }
+    }
 
     return resultLines.join("\n");
   };
@@ -204,10 +218,24 @@ export function useVcsInteractiveMergeController({
   };
 
   const handleKeepGraphLink = (targetSlug: string) => {
+    setStrippedSlugs((prev) => new Set(prev).add(targetSlug));
     toast.info(`Tautan [[${targetSlug}]] dipertahankan sebagai placeholder.`);
   };
 
   const handleStripGraphLink = (targetSlug: string) => {
+    const escapedSlug = targetSlug.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+    const pattern = new RegExp(`\\[\\[${escapedSlug}\\]\\]`, "g");
+    setConflictStates((prev) => {
+      const next: Record<string, ConflictBlock> = {};
+      for (const [id, block] of Object.entries(prev)) {
+        next[id] = {
+          ...block,
+          resolvedLines: block.resolvedLines.map((line) => line.replace(pattern, targetSlug)),
+        };
+      }
+      return next;
+    });
+    setStrippedSlugs((prev) => new Set(prev).add(targetSlug));
     toast.success(`Tautan [[${targetSlug}]] dibersihkan.`);
   };
 

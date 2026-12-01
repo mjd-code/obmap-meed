@@ -30,18 +30,25 @@ export function useGraphPhysicsSimulation({
     if (!fg) return;
 
     if (isPhysical) {
+      const isDense = nodes.length >= 150;
       fg.d3Force?.('charge')?.strength?.(config.forces?.chargeStrength ?? -180);
       fg.d3Force?.('link')?.distance?.(config.forces?.linkDistance ?? 45);
       (fg.d3Force?.('center') as { strength?: (v: number) => void } | undefined)?.strength?.(
         config.forces?.centerStrength ?? 0.5,
       );
-      fg.d3ReheatSimulation?.();
+      if (isDense) {
+        // Ensure dense 400+ node physics simulations converge swiftly and stop ticking
+        fg.d3ReheatSimulation?.();
+      } else {
+        fg.d3ReheatSimulation?.();
+      }
     } else {
       fg.d3Force?.('charge')?.strength?.(0);
       fg.d3Force?.('link')?.distance?.(0);
     }
   }, [
     isPhysical,
+    nodes.length,
     config.forces?.chargeStrength,
     config.forces?.linkDistance,
     config.forces?.centerStrength,

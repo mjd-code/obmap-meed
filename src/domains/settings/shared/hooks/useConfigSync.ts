@@ -1,59 +1,51 @@
 /**
- * Mounts the configuration vault: registers sections, hydrates from local
- * storage before the UI renders, then syncs with the cloud.
+ * Hydrates 4-Scope configuration on workspace mount:
+ * - Scope A (`useUserPreferencesStore`) synchronously + IndexedDB/cloud sync
+ * - Scope B (`unifiedConfigEngine`) cached manifest + flush hooks
  */
 
-import { useEffect, useState } from "react";
-import { configService } from "@/domains/settings/shared/api/ConfigService";
-import { registerConfigSections } from "@/domains/settings/shared/api/registerConfigSections";
-import { useVaultStore } from "@/domains/vault/shared/stores/useVaultStore";
-import { useAuth } from "@/domains/auth/shared/hooks/useAuth";
-import type { ConfigSyncState } from "@/domains/settings/shared/utils/config.types";
+import { useEffect, useRef } from 'react';
+import { useAuth } from '@/domains/auth/shared/hooks/useAuth';
+import { unifiedConfigEngine } from '@/domains/settings/shared/api/UnifiedConfigEngine';
+import { useUserPreferencesStore } from '@/domains/settings/shared/stores/useUserPreferencesStore';
+import type { ConfigSyncState } from '@/domains/settings/shared/utils/config.types';
 
 export function useConfigSync(): ConfigSyncState {
-  const vaultId = useVaultStore((s) => s.currentVaultId);
   const { user } = useAuth();
-  const [state, setState] = useState<ConfigSyncState>(configService.getState());
+  const userId = user?.id ?? null;
+  const pulledUserIdRef = useRef<string | null>(null);
+  const syncState = useUserPreferencesStore((s) => s.syncState);
 
-  useEffect(() => configService.onStateChange(setState), []);
-
-  // Boot once: register sections and hydrate local settings.
   useEffect(() => {
-    registerConfigSections();
-    void configService.start(vaultId ?? null);
+    useUserPreferencesStore.getState().hydrateSync();
+    unifiedConfigEngine.hydrateBootSync();
+    void useUserPreferencesStore.getState().hydrateAsync();
 
-    const flush = () => void configService.flush();
+    const flush = () => void unifiedConfigEngine.flush();
     const onVisibility = () => {
-      if (document.visibilityState === "hidden") flush();
+      if (document.visibilityState === 'hidden') flush();
     };
-    window.addEventListener("beforeunload", flush);
-    document.addEventListener("visibilitychange", onVisibility);
+    window.addEventListener('beforeunload', flush);
+    document.addEventListener('visibilitychange', onVisibility);
     return () => {
-      window.removeEventListener("beforeunload", flush);
-      document.removeEventListener("visibilitychange", onVisibility);
+      window.removeEventListener('beforeunload', flush);
+      document.removeEventListener('visibilitychange', onVisibility);
     };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  // Re-scope when the active vault changes.
   useEffect(() => {
-    void configService.setVault(vaultId ?? null);
-  }, [vaultId]);
+    if (!userId) {
+      pulledUserIdRef.current = null;
+      return;
+    }
+    if (pulledUserIdRef.current === userId) return;
+    pulledUserIdRef.current = userId;
+    void useUserPreferencesStore.getState().pullFromCloud();
+  }, [userId]);
 
-  // Pull the account copy after sign-in.
-  useEffect(() => {
-    if (user) void configService.pullFromCloud();
-  }, [user]);
-
-  // Config pull on sign-in is already handled by the `user` effect above.
-  // The separate onAuthStateChange subscription was removed to avoid a
-  // duplicate auth listener — the SyncCoordinator owns sync triggers.
-
-  return state;
+  return syncState;
 }
 
 export function useConfigSyncState(): ConfigSyncState {
-  const [state, setState] = useState<ConfigSyncState>(configService.getState());
-  useEffect(() => configService.onStateChange(setState), []);
-  return state;
+  return useUserPreferencesStore((s) => s.syncState);
 }

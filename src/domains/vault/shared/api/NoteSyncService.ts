@@ -108,8 +108,12 @@ export class NoteSyncService {
   /**
    * Menangani event realtime yang diterima dari Supabase.
    */
-  private handleRealtimeEvent(payload: any): void {
-    const eventType = payload.eventType as "INSERT" | "UPDATE" | "DELETE";
+  private handleRealtimeEvent(payload: {
+    eventType: "INSERT" | "UPDATE" | "DELETE";
+    old?: { id?: string };
+    new?: Record<string, unknown>;
+  }): void {
+    const eventType = payload.eventType;
 
     if (eventType === "DELETE") {
       const oldNoteId = payload.old?.id;
@@ -117,7 +121,7 @@ export class NoteSyncService {
         listener({ eventType, oldNoteId })
       );
     } else {
-      const newNote = payload.new as NoteRecord;
+      const newNote = payload.new as unknown as NoteRecord;
       this.listeners.forEach((listener) =>
         listener({ eventType, newNote })
       );

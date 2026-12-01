@@ -15,13 +15,17 @@ import type {
 } from '@/domains/graph/shared/utils/graph.types';
 import type { GraphCanvasProps, GraphCanvasHandle } from '@/domains/graph/components/GraphCanvas';
 import { useGraphEngineStore } from '@/domains/graph/shared/stores/useGraphEngineStore';
-import { useGraphInteractionStore } from '@/domains/graph/shared/stores/useGraphInteractionStore';
+import {
+  useGraphInteractionStore,
+  useGraphInteractionStoreApi,
+} from '@/domains/graph/shared/stores/useGraphInteractionStore';
 import { useExplorerGraphSyncStore } from '@/domains/graph/shared/stores/useExplorerGraphSyncStore';
 import { useThemeStore } from '@/domains/settings/shared/stores/useThemeStore';
 import { defaultLinkConfig, defaultTopologyConfig } from '@/domains/graph/shared/stores/useGraphStore';
 import { buildGraphProjection } from '@/domains/graph/shared/utils/buildGraphProjection';
 import { buildTheme } from '@/domains/graph/shared/utils/theme';
-import { measureRichNodeMetrics } from '@/domains/graph/shared/utils/textLayout';
+import { clearTextMeasureCache, measureRichNodeMetrics } from '@/domains/graph/shared/utils/textLayout';
+import { fontEngine } from '@/domains/settings/shared/api/FontEngine';
 import {
   computeUnboxedSolverMetric,
   resolveNodeDotVisualRadius,
@@ -34,7 +38,8 @@ import {
   resolveCascadingPaintMap,
 } from '@/domains/graph/shared/utils/cascadingStyleResolver';
 import {
-  routeObstacleAvoidingRelationship,
+  routeRelationshipsBatch,
+  type BatchRouteEdgeInput,
   type ObstacleBox,
   type RoutedRelationshipGeometry,
 } from '@/domains/graph/shared/utils/relationshipRouter';
@@ -78,7 +83,13 @@ export function useGraphCanvasController(
   ref: ForwardedRef<GraphCanvasHandle>,
 ) {
   const containerRef = useRef<HTMLDivElement>(null);
-  const graphRef = useRef<ForceGraphMethods<RenderNode, RenderLink> & { refresh: () => unknown }>();
+  const graphRef = useRef<
+    ForceGraphMethods<RenderNode, RenderLink> & {
+      refresh?: () => unknown;
+      pauseAnimation?: () => unknown;
+      resumeAnimation?: () => unknown;
+    }
+  >();
   const transition = useRef(new LayoutTransitionController());
   const zoomRef = useRef(1);
   const handledExplorerFocusNonce = useRef<number | null>(null);
@@ -86,6 +97,15 @@ export function useGraphCanvasController(
   const hasInitialFitRef = useRef(false);
   const [size, setSize] = useState({ width: 800, height: 600 });
   const nodeCache = useRef(new Map<string, RenderNode>());
+  const routedRelationshipsCacheRef = useRef<{
+    signature: string;
+    map: Map<string, RoutedRelationshipGeometry>;
+    degraded: boolean;
+    nodeCount: number;
+    edgeCount: number;
+  } | null>(null);
+  const isSimulatingRef = useRef(false);
+  const simTickCountRef = useRef(0);
   const [timeLapseVisibleIds, setTimeLapseVisibleIds] = useState<Set<string> | null>(null);
   const [redrawTick, setRedrawTick] = useState(0);
   const [isTransitioning, setIsTransitioning] = useState(false);
@@ -98,23 +118,27 @@ export function useGraphCanvasController(
   );
 
   const engine = useGraphEngineStore();
+  const interactionApi = useGraphInteractionStoreApi();
+  const canvasMode = useGraphInteractionStore((s) => s.canvasMode);
+  const layoutMode = useGraphInteractionStore((s) => s.layoutMode);
+  const layoutArrangement = useGraphInteractionStore((s) => s.layoutArrangement);
+  const orientation = useGraphInteractionStore((s) => s.orientation);
+  const highlightMode = useGraphInteractionStore((s) => s.highlightMode);
+  const collapsedIds = useGraphInteractionStore((s) => s.collapsedIds);
+  const hoveredId = useGraphInteractionStore((s) => s.hoveredId);
+  const focusedRootId = useGraphInteractionStore((s) => s.focusedRootId);
+  const subtreeLayoutOverrides = useGraphInteractionStore((s) => s.subtreeLayoutOverrides);
+  const branchColorOverrides = useGraphInteractionStore((s) => s.branchColorOverrides);
+  const nodeStyleOverrides = useGraphInteractionStore((s) => s.nodeStyleOverrides);
+  const boundaries = useGraphInteractionStore((s) => s.boundaries);
+  const summaries = useGraphInteractionStore((s) => s.summaries);
+  const relationships = useGraphInteractionStore((s) => s.relationships);
+  const manualNodeOffsets = useGraphInteractionStore((s) => s.manualNodeOffsets);
+  const showMindmapRelationships = useGraphInteractionStore((s) => s.showMindmapRelationships);
+  const simulationCommand = useGraphInteractionStore((s) => s.simulationCommand);
+  const isTimeLapseActive = useGraphInteractionStore((s) => s.isTimeLapseActive);
+
   const {
-    canvasMode,
-    layoutMode,
-    layoutArrangement,
-    orientation,
-    highlightMode,
-    collapsedIds,
-    hoveredId,
-    focusedRootId,
-    subtreeLayoutOverrides,
-    branchColorOverrides,
-    nodeStyleOverrides,
-    boundaries,
-    summaries,
-    relationships,
-    manualNodeOffsets,
-    showMindmapRelationships,
     setSubtreeLayoutOverride,
     setBranchColorOverride,
     promoteColorToBranch,
@@ -134,11 +158,9 @@ export function useGraphCanvasController(
     setHovered,
     setSelected,
     setTransitionStatus,
-    simulationCommand,
-    isTimeLapseActive,
     stopTimeLapse,
     setTimeLapseProgress,
-  } = useGraphInteractionStore();
+  } = useMemo(() => interactionApi.getState(), [interactionApi]);
   const prevLayoutModeRef = useRef(layoutMode);
 
   const explorerHoveredNodeId = useExplorerGraphSyncStore(
@@ -433,54 +455,98 @@ export function useGraphCanvasController(
   ]);
 
   // Obstacle-Avoiding Relationships & [[Wikilinks]] Router saat berada di Mindmap Mode
-  const routedRelationshipsMap = useMemo(() => {
-    const map = new Map<string, RoutedRelationshipGeometry>();
-    if (canvasMode !== 'mindmap' || !showMindmapRelationships) return map;
+  // Memoized by node positions & edge topology so pan/zoom/hover/selection never recomputes curves.
+  const routedRelationshipsResult = useMemo(() => {
+    if (canvasMode !== 'mindmap' || !showMindmapRelationships) {
+      return {
+        map: new Map<string, RoutedRelationshipGeometry>(),
+        degraded: false,
+        nodeCount: 0,
+        edgeCount: 0,
+      };
+    }
 
     const isBoxed = Boolean(engine.showLabels && showLabels && labelBox);
-    const obstacles: ObstacleBox[] = displayData.nodes.map((node) => {
+    const sigParts: string[] = [
+      isBoxed ? 'B1' : 'B0',
+      String(displayData.nodes.length),
+      String(displayData.links.length),
+    ];
+
+    const obstacles: ObstacleBox[] = new Array(displayData.nodes.length);
+    const obstacleById = new Map<string, ObstacleBox>();
+    const endpointById = new Map<string, ObstacleBox>();
+
+    for (let i = 0; i < displayData.nodes.length; i += 1) {
+      const node = displayData.nodes[i];
       const t = geometry.targets.get(node.id);
       const m = metrics.get(node.id) ?? { width: 140, height: 38 };
-      return {
+      const nx = t?.x ?? node.x ?? 0;
+      const ny = t?.y ?? node.y ?? 0;
+      const box: ObstacleBox = {
         id: node.id,
-        x: t?.x ?? node.x ?? 0,
-        y: t?.y ?? node.y ?? 0,
+        x: nx,
+        y: ny,
         width: m.width,
         height: m.height,
       };
-    });
-    const obstacleById = new Map(obstacles.map((o) => [o.id, o]));
-    const endpointById = new Map(
-      displayData.nodes.map((node) => {
-        const obs = obstacleById.get(node.id)!;
-        if (isBoxed) return [node.id, obs];
+      obstacles[i] = box;
+      obstacleById.set(node.id, box);
+      if (isBoxed) {
+        endpointById.set(node.id, box);
+      } else {
         const dotDia = (resolveNodeDotVisualRadius(node, props.graphConfig.nodes) + 1.5) * 2;
-        return [node.id, { ...obs, width: dotDia, height: dotDia }];
-      }),
-    );
+        endpointById.set(node.id, { ...box, width: dotDia, height: dotDia });
+      }
+      sigParts.push(`${node.id}:${Math.round(nx)},${Math.round(ny)},${Math.round(m.width)},${Math.round(m.height)}`);
+    }
 
-    for (const l of displayData.links) {
+    const edges: BatchRouteEdgeInput[] = [];
+    for (let i = 0; i < displayData.links.length; i += 1) {
+      const l = displayData.links[i];
       if ((l.type ?? 'hierarchy') === 'hierarchy') continue;
       const sId = typeof l.source === 'object' ? (l.source as RenderNode).id : l.source;
       const tId = typeof l.target === 'object' ? (l.target as RenderNode).id : l.target;
-      const sourceBox = endpointById.get(sId);
-      const targetBox = endpointById.get(tId);
-      if (!sourceBox || !targetBox) continue;
-
+      if (!endpointById.has(sId) || !endpointById.has(tId)) continue;
       const key = l.relationship?.id ?? `${sId}->${tId}:${l.type ?? 'link'}`;
-      map.set(
-        key,
-        routeObstacleAvoidingRelationship({
-          source: sourceBox,
-          target: targetBox,
-          obstacles,
-          clearance: 24,
-          curvatureOffset: l.relationship?.curvatureOffset,
-        }),
+      const off = l.relationship?.curvatureOffset;
+      edges.push({ key, sourceId: sId, targetId: tId, curvatureOffset: off });
+      sigParts.push(
+        off ? `${key}@${Math.round(off.x)},${Math.round(off.y)}` : key,
       );
     }
 
-    return map;
+    const signature = sigParts.join('|');
+    const cached = routedRelationshipsCacheRef.current;
+    if (cached && cached.signature === signature) {
+      return {
+        map: cached.map,
+        degraded: cached.degraded,
+        nodeCount: cached.nodeCount,
+        edgeCount: cached.edgeCount,
+      };
+    }
+
+    const batch = routeRelationshipsBatch({
+      edges,
+      obstacles,
+      endpointById,
+      clearance: 24,
+    });
+    const nextCache = {
+      signature,
+      map: batch.map,
+      degraded: batch.degraded,
+      nodeCount: obstacles.length,
+      edgeCount: batch.totalRelationshipEdges,
+    };
+    routedRelationshipsCacheRef.current = nextCache;
+    return {
+      map: nextCache.map,
+      degraded: nextCache.degraded,
+      nodeCount: nextCache.nodeCount,
+      edgeCount: nextCache.edgeCount,
+    };
   }, [
     canvasMode,
     showMindmapRelationships,
@@ -493,6 +559,37 @@ export function useGraphCanvasController(
     labelBox,
     props.graphConfig.nodes,
   ]);
+  const routedRelationshipsMap = routedRelationshipsResult.map;
+  const relationshipDegradedInfo = useMemo(
+    () => ({
+      degraded: routedRelationshipsResult.degraded,
+      nodeCount: routedRelationshipsResult.nodeCount,
+      edgeCount: routedRelationshipsResult.edgeCount,
+    }),
+    [
+      routedRelationshipsResult.degraded,
+      routedRelationshipsResult.nodeCount,
+      routedRelationshipsResult.edgeCount,
+    ],
+  );
+
+  // Precompute subtree modes so paintLink never walks ancestor chains per link per frame
+  const nodeSubtreeModeMap = useMemo(() => {
+    if (Object.keys(effectiveSubtreeOverrides).length === 0) return null;
+    const map = new Map<string, ReturnType<typeof resolveNodeSubtreeMode>>();
+    for (const node of displayData.nodes) {
+      map.set(
+        node.id,
+        resolveNodeSubtreeMode(
+          node.id,
+          layoutMode,
+          projection.parentByChild,
+          effectiveSubtreeOverrides,
+        ),
+      );
+    }
+    return map;
+  }, [displayData.nodes, layoutMode, projection.parentByChild, effectiveSubtreeOverrides]);
 
   // Eksekutor Transisi Layout & Animasi Deterministik <-> Free-Force
   useEffect(() => {
@@ -501,6 +598,8 @@ export function useGraphCanvasController(
     prevLayoutModeRef.current = layoutMode;
 
     if (usesPhysicsSimulation(layoutMode)) {
+      isSimulatingRef.current = true;
+      simTickCountRef.current = 0;
       controller.release(displayData.nodes);
       graphRef.current?.d3ReheatSimulation?.();
       setIsTransitioning(false);
@@ -511,6 +610,8 @@ export function useGraphCanvasController(
       }
       return;
     }
+
+    isSimulatingRef.current = false;
 
     setIsTransitioning(true);
     setTransitionStatus('animating');
@@ -587,13 +688,18 @@ export function useGraphCanvasController(
   );
 
   const appTheme = useThemeStore((state) => state.appearance.presetId);
+  const appThemeMode = useThemeStore((state) => state.appearance.mode);
+  const appThemeColors = useThemeStore((state) => state.theme.colors);
   const customCssSnippet = useThemeStore((state) => state.customCssSnippet);
 
-  // Tema Grafis (terhubung ke unified `--ob-*` DOM tokens -> memicu repaint Rule 10)
-  const theme = useMemo(
-    () => buildTheme(props.graphConfig),
-    [props.graphConfig, appTheme, customCssSnippet]
-  );
+  // Tema Grafis (terhubung ke unified `--sidra-*` DOM tokens -> memicu repaint Rule 10)
+  const theme = useMemo(() => {
+    void appTheme;
+    void appThemeMode;
+    void appThemeColors;
+    void customCssSnippet;
+    return buildTheme(props.graphConfig);
+  }, [props.graphConfig, appTheme, appThemeMode, appThemeColors, customCssSnippet]);
 
   // Visual-Only Dual Pipeline (XMIND-STEP-03): resolusi 4-lapis warna & kontras terpisah dari geometry layout
   const paintSignature = buildPaintSignature({
@@ -608,7 +714,7 @@ export function useGraphCanvasController(
     taperedTrunk: props.graphConfig.links.taperedTrunk,
     branchColorOverrides,
     nodeStyleOverrides,
-    appTheme,
+    appTheme: `${appTheme}:${appThemeMode}`,
     customCssSnippet,
   });
 
@@ -637,9 +743,10 @@ export function useGraphCanvasController(
   );
 
   // Sinkronisasi Seleksi & Focus Request dari File Explorer
+  const selectedNodeId = props.selectedNode ? props.selectedNode.id : null;
   useEffect(() => {
-    setSelected(props.selectedNode ? props.selectedNode.id : null);
-  }, [props.selectedNode?.id, setSelected]);
+    setSelected(selectedNodeId);
+  }, [selectedNodeId, setSelected]);
 
   useEffect(() => {
     if (!explorerFocusRequest) return;
@@ -674,6 +781,7 @@ export function useGraphCanvasController(
   ]);
 
   // Atmosphere Particles
+  const isDenseGraph = displayData.nodes.length >= 150 || displayData.links.length > 250;
   const atmosphere = useCanvasAtmosphere({
     graphConfig: props.graphConfig,
     layoutMode,
@@ -683,7 +791,21 @@ export function useGraphCanvasController(
     zoomOutRendering: engine.zoomOutRendering,
     size,
     zoomRef,
+    isDenseGraph,
   });
+
+  // Pause ForceGraph2D animation loop on hidden tabs so background canvases never
+  // burn main-thread frames or starve active views.
+  useEffect(() => {
+    const graph = graphRef.current;
+    if (!graph) return;
+    if (props.isActive === false) {
+      graph.pauseAnimation?.();
+      return;
+    }
+    graph.resumeAnimation?.();
+    graph.refresh?.();
+  }, [props.isActive]);
 
   // Simulasi Fisika D3
   useGraphPhysicsSimulation({
@@ -774,6 +896,14 @@ export function useGraphCanvasController(
     forceRedraw,
   ]);
 
+  useEffect(() => {
+    return fontEngine.onTypographyInvalidated(() => {
+      clearTextMeasureCache();
+      forceRedraw();
+      graphRef.current?.refresh?.();
+    });
+  }, [forceRedraw]);
+
   // Imperative Handle
   useImperativeHandle(
     ref,
@@ -800,6 +930,7 @@ export function useGraphCanvasController(
     gestureBridge,
     isPhysicsActive,
     isTransitioning,
+    relationshipDegradedInfo,
     minZoomLimit,
     layoutMode,
     canvasMode,
@@ -875,33 +1006,37 @@ export function useGraphCanvasController(
         const target = link.target as RenderNode;
         if (typeof source !== 'object' || typeof target !== 'object') return;
 
-        const sourceMode = resolveNodeSubtreeMode(
-          source.id,
-          layoutMode,
-          projection.parentByChild,
-          effectiveSubtreeOverrides,
-        );
-        const targetMode = resolveNodeSubtreeMode(
-          target.id,
-          layoutMode,
-          projection.parentByChild,
-          effectiveSubtreeOverrides,
-        );
+        const type = link.type ?? 'hierarchy';
+        const densePhysicsSettling =
+          isPhysicsActive && isSimulatingRef.current && displayData.links.length > 250;
+        if (densePhysicsSettling && type !== 'hierarchy') {
+          const sIdx = (source as RenderNode & { index?: number }).index ?? 0;
+          const tIdx = (target as RenderNode & { index?: number }).index ?? 0;
+          if ((sIdx + tIdx + simTickCountRef.current) % 2 !== 0) {
+            return;
+          }
+        }
+
+        const sourceMode = nodeSubtreeModeMap
+          ? (nodeSubtreeModeMap.get(source.id) ?? layoutMode)
+          : layoutMode;
+        const targetMode = nodeSubtreeModeMap
+          ? (nodeSubtreeModeMap.get(target.id) ?? layoutMode)
+          : layoutMode;
 
         if (
           sourceMode === 'fishbone' &&
           targetMode === 'fishbone' &&
-          (link.type ?? 'hierarchy') === 'hierarchy'
+          type === 'hierarchy'
         ) {
           return;
         }
 
-        const linkTypeKey = (link.type ?? 'hierarchy') as keyof typeof props.graphConfig.topology.styles;
+        const linkTypeKey = type as keyof typeof props.graphConfig.topology.styles;
         const style =
           props.graphConfig.topology.styles[linkTypeKey] ??
           props.graphConfig.topology.styles.backlink ??
           props.graphConfig.topology.styles.hierarchy;
-        const type = link.type ?? 'hierarchy';
         const defaultTypeStyle =
           defaultTopologyConfig.styles[linkTypeKey] ??
           defaultTopologyConfig.styles.backlink ??
@@ -930,6 +1065,12 @@ export function useGraphCanvasController(
           activeHoverId === target.id ||
           props.selectedNode?.id === source.id ||
           props.selectedNode?.id === target.id;
+        const suppressDenseDetails =
+          densePhysicsSettling ||
+          (isMindmapNonHierarchy &&
+            relationshipDegradedInfo.degraded &&
+            !isRelationshipFocused &&
+            displayData.links.length > 400);
 
         const strokeColor =
           rel?.color ??
@@ -974,8 +1115,10 @@ export function useGraphCanvasController(
             targetPaint?.topicShape ?? resolveEffectiveTopicShape(target, props.graphConfig.nodes),
           linkType: type,
           routedRelationship,
-          arrowMode: rel?.arrowMode ?? (isMindmapNonHierarchy ? 'forward' : undefined),
-          relationshipLabel: rel?.label,
+          arrowMode: suppressDenseDetails
+            ? 'none'
+            : rel?.arrowMode ?? (isMindmapNonHierarchy ? 'forward' : undefined),
+          relationshipLabel: suppressDenseDetails ? undefined : rel?.label,
           boxed: Boolean(
             engine.showLabels &&
               props.graphConfig.nodes.showLabels &&
@@ -992,18 +1135,26 @@ export function useGraphCanvasController(
           opacity: isMindmapNonHierarchy
             ? isRelationshipFocused
               ? 0.85
-              : 0.35
+              : relationshipDegradedInfo.degraded
+                ? 0.22
+                : 0.35
             : hierarchyPaint?.opacity ?? Math.min(1, style.opacity * opacityScale),
           dash: relDash,
           dimmed: pathway.size > 0 && !(pathway.has(source.id) && pathway.has(target.id)),
-          showArrow: isMindmapNonHierarchy
-            ? (rel?.arrowMode ?? 'forward') !== 'none'
-            : props.graphConfig.links.showArrows,
+          showArrow: suppressDenseDetails
+            ? false
+            : isMindmapNonHierarchy
+              ? (rel?.arrowMode ?? 'forward') !== 'none'
+              : props.graphConfig.links.showArrows,
           arrowLength: props.graphConfig.links.arrowLength,
           arrowRelPos: props.graphConfig.links.arrowRelPos,
           curvature: props.graphConfig.links.curvature,
           curveRotation: props.graphConfig.links.curveRotation,
-          particles: props.graphConfig.links.showParticles ? props.graphConfig.links.particles : 0,
+          particles: suppressDenseDetails
+            ? 0
+            : props.graphConfig.links.showParticles
+              ? props.graphConfig.links.particles
+              : 0,
           particleWidth: props.graphConfig.links.particleWidth,
           particleColor: hierarchyPaint ? hierarchyPaint.color : props.graphConfig.links.particleColor,
           particleProgress: atmosphere.particleProgress.current,
@@ -1014,6 +1165,17 @@ export function useGraphCanvasController(
       },
       renderDecorations: (ctx: CanvasRenderingContext2D, globalScale: number) => {
         atmosphere.renderDecorations(ctx, globalScale);
+      },
+      handleEngineTick: () => {
+        if (!isPhysicsActive) return;
+        isSimulatingRef.current = true;
+        simTickCountRef.current += 1;
+      },
+      handleEngineStop: () => {
+        if (isSimulatingRef.current) {
+          isSimulatingRef.current = false;
+          forceRedraw();
+        }
       },
       handleZoomEnd: () => {
         gestureBridge.updateToolbarPosition();

@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { toast } from 'sonner';
 import { useAuth } from '@/domains/auth/shared/hooks/useAuth';
 import { useGraphStore, useNodeStore, useVaultStore } from '@/global/stores';
 import { useLeafGraphConfig } from '@/domains/graph/shared/stores/useLeafGraphConfigStore';
@@ -7,6 +8,8 @@ import {
   useGraphInteractionStoreApi,
 } from '@/domains/graph/shared/stores/useGraphInteractionStore';
 import { useGraphData } from '@/domains/graph/shared/hooks/useGraphData';
+import { useSidraConfigStore } from '@/domains/settings/shared/stores/useSidraConfigStore';
+import { useAcademyTreeStore } from '@/domains/workspace/shared/stores/useAcademyTreeStore';
 import { useWorkspaceStore } from '@/domains/workspace/shared/stores/useWorkspaceStore';
 import type { ViewState } from '@/domains/workspace/shared/utils/workspace.types';
 import type { GraphCanvasHandle } from '@/domains/graph/components/GraphCanvas';
@@ -37,27 +40,75 @@ export function useGraphOrchestratorController(leafId: string, view?: ViewState)
   const vaultGraphData = useGraphData(graphConfig);
 
   const interactionApi = useGraphInteractionStoreApi();
-  const {
-    layoutMode,
-    setLayoutMode,
-    orientation,
-    setOrientation,
-    collapsedIds,
-    expandAll,
-    focusedRootId,
-    setFocusedRoot,
-    canvasMode,
-    setCanvasMode,
-    boundaries,
-    summaries,
-    relationships,
-    manualNodeOffsets,
-  } = useGraphInteractionStore();
+  const layoutMode = useGraphInteractionStore((s) => s.layoutMode);
+  const orientation = useGraphInteractionStore((s) => s.orientation);
+  const collapsedIds = useGraphInteractionStore((s) => s.collapsedIds);
+  const focusedRootId = useGraphInteractionStore((s) => s.focusedRootId);
+  const canvasMode = useGraphInteractionStore((s) => s.canvasMode);
+  const boundaries = useGraphInteractionStore((s) => s.boundaries);
+  const summaries = useGraphInteractionStore((s) => s.summaries);
+  const relationships = useGraphInteractionStore((s) => s.relationships);
+  const manualNodeOffsets = useGraphInteractionStore((s) => s.manualNodeOffsets);
+  const setLayoutMode = useGraphInteractionStore((s) => s.setLayoutMode);
+  const setOrientation = useGraphInteractionStore((s) => s.setOrientation);
+  const expandAll = useGraphInteractionStore((s) => s.expandAll);
+  const setFocusedRoot = useGraphInteractionStore((s) => s.setFocusedRoot);
+  const setCanvasMode = useGraphInteractionStore((s) => s.setCanvasMode);
 
-  // Sync leaf view <-> canvasMode (one-directional ref guard)
-  const prevViewCanvasModeRef = useRef<ViewState['canvasMode'] | undefined>(undefined);
+  // Sync leaf view <-> canvasMode (one-directional ref guard; initial mount honors store layoutMode)
+  const prevViewCanvasModeRef = useRef<ViewState['canvasMode'] | undefined>(view?.canvasMode);
   const prevStoreCanvasModeRef = useRef(canvasMode);
   const syncingFromPropRef = useRef<ViewState['canvasMode'] | null>(null);
+
+  const folderRollups = useAcademyTreeStore((s) => s.folderRollups);
+  const autoCollapseLocked = useSidraConfigStore(
+    (s) => s.config.academy.auto_collapse_locked_branches,
+  );
+  const prevLockedCourseIdsRef = useRef<Set<string>>(new Set());
+
+  // Hybrid XMind Multi-Structure (Course Folders -> timeline) & Auto-Collapse Locked Branches
+  useEffect(() => {
+    const rollups = Object.values(folderRollups);
+    if (rollups.length === 0) return;
+
+    const currentState = interactionApi.getState();
+    const nextOverrides = { ...currentState.subtreeLayoutOverrides };
+    let overridesChanged = false;
+    for (const r of rollups) {
+      if (r.isCourseFolder && !nextOverrides[r.folderId]) {
+        nextOverrides[r.folderId] = 'timeline';
+        overridesChanged = true;
+      }
+    }
+
+    const currentCollapsed = new Set(currentState.collapsedIds);
+    let collapsedChanged = false;
+    const nextLockedCourseIds = new Set<string>();
+
+    if (autoCollapseLocked) {
+      for (const r of rollups) {
+        if (!r.isCourseFolder) continue;
+        if (r.status === 'locked') {
+          nextLockedCourseIds.add(r.folderId);
+          if (!prevLockedCourseIdsRef.current.has(r.folderId) && !currentCollapsed.has(r.folderId)) {
+            currentCollapsed.add(r.folderId);
+            collapsedChanged = true;
+          }
+        } else if (prevLockedCourseIdsRef.current.has(r.folderId) && currentCollapsed.has(r.folderId)) {
+          currentCollapsed.delete(r.folderId);
+          collapsedChanged = true;
+        }
+      }
+    }
+    prevLockedCourseIdsRef.current = nextLockedCourseIds;
+
+    if (overridesChanged || collapsedChanged) {
+      interactionApi.setState({
+        ...(overridesChanged ? { subtreeLayoutOverrides: nextOverrides } : {}),
+        ...(collapsedChanged ? { collapsedIds: Array.from(currentCollapsed) } : {}),
+      });
+    }
+  }, [folderRollups, autoCollapseLocked, interactionApi]);
 
   useEffect(() => {
     if (view?.canvasMode && view.canvasMode !== prevViewCanvasModeRef.current) {
@@ -96,7 +147,7 @@ export function useGraphOrchestratorController(leafId: string, view?: ViewState)
     });
   }, [canvasMode, leafId]);
 
-  // XMIND-STEP-06 Sidecar Spatial Manifest (.vk/mindmap-layout.json + .obmap/ fallback)
+  // XMIND-STEP-06 Sidecar Spatial Manifest (.sidra/mindmap-layout.json)
   const loadedManifestVaultRef = useRef<string | null>(null);
   const canPersistEmptyManifestRef = useRef(false);
   useEffect(() => {
@@ -182,6 +233,22 @@ export function useGraphOrchestratorController(leafId: string, view?: ViewState)
 
   const handleOpen = useCallback((node: Node | null) => {
     if (!node) return;
+    const access = useAcademyTreeStore.getState().evaluateNodeAccess(node.id);
+    if (!access.allowed) {
+      const prereqLabel = access.blockingNode
+        ? `${access.blockingNode.code} (${access.blockingNode.title})`
+        : 'RPS prasyarat sebelumnya';
+      toast.warning(`Terkunci (Strict LMS Block): Selesaikan ${prereqLabel} terlebih dahulu.`);
+      if (access.blockingNode) {
+        const rawBlocking = useNodeStore
+          .getState()
+          .nodes.find((n) => n.id === access.blockingNode?.id);
+        if (rawBlocking) {
+          useNodeStore.getState().setSelectedNode(rawBlocking);
+        }
+      }
+      return;
+    }
     useWorkspaceStore.getState().openFile(node.id, node.name);
   }, []);
 

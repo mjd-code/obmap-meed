@@ -1,10 +1,8 @@
 /**
  * Feature toggles — user-facing on/off switches for optional app features.
- * State is persisted in localStorage, applied through the PluginRegistry
- * lifecycle, and broadcast on the event bus so features can react.
+ * State is persisted in localStorage and broadcast on the event bus so features can react.
  */
 
-import { pluginRegistry, type Feature } from '@/domains/settings/shared/api/pluginRegistry';
 import { eventBus, EventType } from '@/global/stores/events';
 
 const STORAGE_KEY = 'vault_feature_toggles';
@@ -94,30 +92,8 @@ export async function setFeatureEnabled(id: string, enabled: boolean): Promise<v
   map[id] = enabled;
   write(map);
 
-  if (pluginRegistry.get(id)) {
-    if (enabled) pluginRegistry.enable(id);
-    else await pluginRegistry.disable(id);
-  }
-
   eventBus.emit(enabled ? EventType.FEATURE_ENABLED : EventType.FEATURE_DISABLED, {
     featureId: id,
   });
   listeners.forEach((cb) => cb(map));
-}
-
-/** Registers the toggleable features with the plugin registry at bootstrap. */
-export function registerToggleableFeatures(): void {
-  const toggles = getFeatureToggles();
-  for (const f of TOGGLEABLE_FEATURES) {
-    if (pluginRegistry.get(f.id)) continue;
-    const feature: Feature = {
-      id: f.id,
-      name: f.name,
-      description: f.description,
-      version: '1.0.0',
-      enabled: toggles[f.id],
-    } as Feature;
-    pluginRegistry.register(feature);
-    if (!toggles[f.id]) void pluginRegistry.disable(f.id);
-  }
 }

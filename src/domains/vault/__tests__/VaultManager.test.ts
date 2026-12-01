@@ -1,10 +1,25 @@
 import { describe, expect, it, beforeEach, vi } from 'vitest';
 import { VaultManager } from '@/domains/vault/shared/api/VaultManager';
 import type { GraphNode, GraphLink } from '@/domains/graph/shared/api/RelationshipMapper';
+import type { VaultData } from '@/domains/vault/shared/utils/vault.types';
+
+interface VaultManagerInternals {
+  storage: {
+    initialize: ReturnType<typeof vi.fn>;
+    getAllVaults: ReturnType<typeof vi.fn>;
+    getVault: ReturnType<typeof vi.fn>;
+    saveVault: ReturnType<typeof vi.fn>;
+    deleteVault: ReturnType<typeof vi.fn>;
+    deleteVaultBackups: ReturnType<typeof vi.fn>;
+  };
+  backupService: {
+    stopAutoBackup: ReturnType<typeof vi.fn>;
+  };
+}
 
 describe('VaultManager Characterization Tests', () => {
   let vaultManager: VaultManager;
-  let mockStorageStore: Map<string, any>;
+  let mockStorageStore: Map<string, VaultData>;
 
   beforeEach(() => {
     mockStorageStore = new Map();
@@ -19,8 +34,8 @@ describe('VaultManager Characterization Tests', () => {
       length: 0,
       key: () => null,
     };
-    if (typeof vi !== 'undefined' && typeof (vi as any).stubGlobal === 'function') {
-      (vi as any).stubGlobal('localStorage', mockLocalStorage);
+    if (typeof vi !== 'undefined' && typeof vi.stubGlobal === 'function') {
+      vi.stubGlobal('localStorage', mockLocalStorage);
     } else {
       Object.defineProperty(globalThis, 'localStorage', {
         value: mockLocalStorage,
@@ -32,13 +47,14 @@ describe('VaultManager Characterization Tests', () => {
     vaultManager = new VaultManager();
 
     // Mock storage layer ke dalam memori agar tes berjalan deterministik dan instan
-    (vaultManager as any).storage = {
+    const internals = vaultManager as unknown as VaultManagerInternals;
+    internals.storage = {
       initialize: vi.fn().mockResolvedValue(undefined),
       getAllVaults: vi.fn().mockImplementation(async () =>
         Array.from(mockStorageStore.values()).map((v) => v.metadata)
       ),
       getVault: vi.fn().mockImplementation(async (id: string) => mockStorageStore.get(id)),
-      saveVault: vi.fn().mockImplementation(async (data: any) => {
+      saveVault: vi.fn().mockImplementation(async (data: VaultData) => {
         mockStorageStore.set(data.metadata.id, data);
       }),
       deleteVault: vi.fn().mockImplementation(async (id: string) => {
@@ -48,7 +64,7 @@ describe('VaultManager Characterization Tests', () => {
     };
 
     // Mock backup service
-    (vaultManager as any).backupService = {
+    internals.backupService = {
       stopAutoBackup: vi.fn(),
     };
   });

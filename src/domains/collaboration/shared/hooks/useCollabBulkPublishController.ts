@@ -8,7 +8,7 @@ import {
 } from "@/domains/collaboration/shared/api/BulkPublishService";
 import { getPublicNoteUrl } from "@/domains/collaboration/shared/utils/publicUrlHelper";
 import { useAuth } from "@/domains/auth/shared/hooks/useAuth";
-import type { ExplorerNode } from "@/domains/workspace/components/WorkspaceFileExplorerTree";
+import type { ExplorerNode } from "@/global/types/domainContracts";
 
 export interface BulkPublishModalProps {
   open: boolean;

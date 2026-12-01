@@ -11,6 +11,7 @@ import {
   Trash2,
   Pin,
   WrapText,
+  MoreVertical,
 } from "lucide-react";
 import {
   DropdownMenu,
@@ -19,6 +20,7 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/global/ui/dropdown-menu";
+import { useTranslation } from "@/global/i18n";
 
 interface EditorTableColumnHeaderMenuProps {
   colIndex: number;
@@ -51,125 +53,123 @@ export const EditorTableColumnHeaderMenu: React.FC<
   onDuplicateColumn,
   onDeleteColumn,
 }) => {
+  const { t } = useTranslation();
+
   return (
-    <div className="absolute -top-2.5 left-1/2 -translate-x-1/2 z-10 opacity-0 group-hover/th:opacity-100 transition-opacity">
-      <DropdownMenu>
-        <DropdownMenuTrigger asChild>
-          <button
-            type="button"
-            className="px-1 py-0.2 rounded bg-muted/90 text-muted-foreground hover:bg-primary hover:text-primary-foreground vk-text-2xs shadow-sm cursor-pointer"
-            title="Opsi Kolom"
-          >
-            :::
-          </button>
-        </DropdownMenuTrigger>
-        <DropdownMenuContent
-          align="center"
-          className="w-48 p-1 vk-text-xs backdrop-blur-md"
+    <DropdownMenu>
+      <DropdownMenuTrigger asChild>
+        <button
+          type="button"
+          onClick={(e) => e.stopPropagation()}
+          className="inline-flex h-6 w-6 shrink-0 items-center justify-center rounded text-muted-foreground/75 hover:bg-muted/80 hover:text-foreground opacity-100 md:opacity-0 md:group-hover/th:opacity-100 focus-visible:opacity-100 transition-opacity cursor-pointer"
+          title={t("editor.tableColOptions", { num: colIndex + 1 })}
+          aria-label={t("editor.tableColOptions", { num: colIndex + 1 })}
         >
-          <DropdownMenuItem
-            className="py-1 px-2 vk-text-xs gap-2 cursor-pointer"
-            onClick={() => onSort(colIndex, "asc")}
-          >
-            <ArrowUpAZ className="w-3.5 h-3.5 opacity-70" />
-            <span>Sort by column (A to Z)</span>
-          </DropdownMenuItem>
-          <DropdownMenuItem
-            className="py-1 px-2 vk-text-xs gap-2 cursor-pointer"
-            onClick={() => onSort(colIndex, "desc")}
-          >
-            <ArrowDownZA className="w-3.5 h-3.5 opacity-70" />
-            <span>Sort by column (Z to A)</span>
-          </DropdownMenuItem>
+          <MoreVertical className="w-3.5 h-3.5" />
+        </button>
+      </DropdownMenuTrigger>
+      <DropdownMenuContent
+        align="end"
+        className="w-52 p-1 sidra-text-xs backdrop-blur-md"
+      >
+        <DropdownMenuItem
+          className="py-1.5 px-2 sidra-text-xs gap-2 cursor-pointer"
+          onClick={() => onSort(colIndex, "asc")}
+        >
+          <ArrowUpAZ className="w-3.5 h-3.5 opacity-70" />
+          <span>{t("editor.tableSortAsc")}</span>
+        </DropdownMenuItem>
+        <DropdownMenuItem
+          className="py-1.5 px-2 sidra-text-xs gap-2 cursor-pointer"
+          onClick={() => onSort(colIndex, "desc")}
+        >
+          <ArrowDownZA className="w-3.5 h-3.5 opacity-70" />
+          <span>{t("editor.tableSortDesc")}</span>
+        </DropdownMenuItem>
 
-          <DropdownMenuSeparator className="my-0.5" />
+        <DropdownMenuSeparator className="my-0.5" />
 
-          <DropdownMenuItem
-            className="py-1 px-2 vk-text-xs gap-2 cursor-pointer"
-            onClick={() => onTogglePin(colIndex)}
-          >
-            <Pin className="w-3.5 h-3.5 opacity-70" />
-            <span>
-              {isPinned
-                ? "Unfreeze column"
-                : "Freeze column (pin to start)"}
-            </span>
-          </DropdownMenuItem>
-          <DropdownMenuItem
-            className="py-1 px-2 vk-text-xs gap-2 cursor-pointer"
-            onClick={() => onToggleWrap(colIndex)}
-          >
-            <WrapText className="w-3.5 h-3.5 opacity-70" />
-            <span>
-              {isWrapped
-                ? "Unwrap text (single line)"
-                : "Wrap text (multi-line)"}
-            </span>
-          </DropdownMenuItem>
+        <DropdownMenuItem
+          className="py-1.5 px-2 sidra-text-xs gap-2 cursor-pointer"
+          onClick={() => onTogglePin(colIndex)}
+        >
+          <Pin className="w-3.5 h-3.5 opacity-70" />
+          <span>
+            {isPinned ? t("editor.tableUnfreezeCol") : t("editor.tableFreezeCol")}
+          </span>
+        </DropdownMenuItem>
+        <DropdownMenuItem
+          className="py-1.5 px-2 sidra-text-xs gap-2 cursor-pointer"
+          onClick={() => onToggleWrap(colIndex)}
+        >
+          <WrapText className="w-3.5 h-3.5 opacity-70" />
+          <span>
+            {isWrapped ? t("editor.tableUnwrapText") : t("editor.tableWrapText")}
+          </span>
+        </DropdownMenuItem>
 
-          {!readOnly && (
-            <>
-              <DropdownMenuSeparator className="my-0.5" />
-              <DropdownMenuItem
-                className="py-1 px-2 vk-text-xs gap-2 cursor-pointer"
-                onClick={() => onAddColumn(colIndex)}
-              >
-                <ArrowLeft className="w-3.5 h-3.5 opacity-70" />
-                <span>Add column to left</span>
-              </DropdownMenuItem>
-              <DropdownMenuItem
-                className="py-1 px-2 vk-text-xs gap-2 cursor-pointer"
-                onClick={() => onAddColumn(colIndex + 1)}
-              >
-                <ArrowRight className="w-3.5 h-3.5 opacity-70" />
-                <span>Add column to right</span>
-              </DropdownMenuItem>
+        {!readOnly && (
+          <>
+            <DropdownMenuSeparator className="my-0.5" />
+            <DropdownMenuItem
+              className="py-1.5 px-2 sidra-text-xs gap-2 cursor-pointer"
+              onClick={() => onAddColumn(colIndex)}
+            >
+              <ArrowLeft className="w-3.5 h-3.5 opacity-70" />
+              <span>{t("editor.tableAddColLeft")}</span>
+            </DropdownMenuItem>
+            <DropdownMenuItem
+              className="py-1.5 px-2 sidra-text-xs gap-2 cursor-pointer"
+              onClick={() => onAddColumn(colIndex + 1)}
+            >
+              <ArrowRight className="w-3.5 h-3.5 opacity-70" />
+              <span>{t("editor.tableAddColRight")}</span>
+            </DropdownMenuItem>
 
-              <DropdownMenuSeparator className="my-0.5" />
-              <DropdownMenuItem
-                className="py-1 px-2 vk-text-xs gap-2 cursor-pointer"
-                onClick={() => onAlign(colIndex, "left")}
-              >
-                <AlignLeft className="w-3.5 h-3.5 opacity-70" />
-                <span>Align left</span>
-              </DropdownMenuItem>
-              <DropdownMenuItem
-                className="py-1 px-2 vk-text-xs gap-2 cursor-pointer"
-                onClick={() => onAlign(colIndex, "center")}
-              >
-                <AlignCenter className="w-3.5 h-3.5 opacity-70" />
-                <span>Align center</span>
-              </DropdownMenuItem>
-              <DropdownMenuItem
-                className="py-1 px-2 vk-text-xs gap-2 cursor-pointer"
-                onClick={() => onAlign(colIndex, "right")}
-              >
-                <AlignRight className="w-3.5 h-3.5 opacity-70" />
-                <span>Align right</span>
-              </DropdownMenuItem>
+            <DropdownMenuSeparator className="my-0.5" />
+            <DropdownMenuItem
+              className="py-1.5 px-2 sidra-text-xs gap-2 cursor-pointer"
+              onClick={() => onAlign(colIndex, "left")}
+            >
+              <AlignLeft className="w-3.5 h-3.5 opacity-70" />
+              <span>{t("editor.tableAlignLeft")}</span>
+            </DropdownMenuItem>
+            <DropdownMenuItem
+              className="py-1.5 px-2 sidra-text-xs gap-2 cursor-pointer"
+              onClick={() => onAlign(colIndex, "center")}
+            >
+              <AlignCenter className="w-3.5 h-3.5 opacity-70" />
+              <span>{t("editor.tableAlignCenter")}</span>
+            </DropdownMenuItem>
+            <DropdownMenuItem
+              className="py-1.5 px-2 sidra-text-xs gap-2 cursor-pointer"
+              onClick={() => onAlign(colIndex, "right")}
+            >
+              <AlignRight className="w-3.5 h-3.5 opacity-70" />
+              <span>{t("editor.tableAlignRight")}</span>
+            </DropdownMenuItem>
 
-              <DropdownMenuSeparator className="my-0.5" />
-              <DropdownMenuItem
-                className="py-1 px-2 vk-text-xs gap-2 cursor-pointer"
-                onClick={() => onDuplicateColumn(colIndex)}
-              >
-                <Copy className="w-3.5 h-3.5 opacity-70" />
-                <span>Duplicate column</span>
-              </DropdownMenuItem>
+            <DropdownMenuSeparator className="my-0.5" />
+            <DropdownMenuItem
+              className="py-1.5 px-2 sidra-text-xs gap-2 cursor-pointer"
+              onClick={() => onDuplicateColumn(colIndex)}
+            >
+              <Copy className="w-3.5 h-3.5 opacity-70" />
+              <span>{t("editor.tableDuplicateCol")}</span>
+            </DropdownMenuItem>
 
-              {columnsCount > 1 && (
-                <DropdownMenuItem
-                  className="py-1 px-2 vk-text-xs gap-2 text-destructive focus:text-destructive cursor-pointer"
-                  onClick={() => onDeleteColumn(colIndex)}
-                >
-                  <Trash2 className="w-3.5 h-3.5 opacity-70" />
-                  <span>Delete column</span>
-                </DropdownMenuItem>
-              )}
-            </>
-          )}
-        </DropdownMenuContent>
-      </DropdownMenu>
-    </div>
+            {columnsCount > 1 && (
+              <DropdownMenuItem
+                className="py-1.5 px-2 sidra-text-xs gap-2 text-destructive focus:text-destructive cursor-pointer"
+                onClick={() => onDeleteColumn(colIndex)}
+              >
+                <Trash2 className="w-3.5 h-3.5 opacity-70" />
+                <span>{t("editor.tableDeleteCol")}</span>
+              </DropdownMenuItem>
+            )}
+          </>
+        )}
+      </DropdownMenuContent>
+    </DropdownMenu>
   );
 };

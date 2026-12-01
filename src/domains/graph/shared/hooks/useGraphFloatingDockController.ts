@@ -2,7 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { CanvasMode, LayoutMode, MindmapOrientation, SkeletonPresetId } from '@/domains/graph/shared/utils/graph.types';
 import { isDeterministicLayout } from '@/domains/graph/shared/utils/layoutCategory';
 import { useGraphStore, useNodeStore, useUIStore } from '@/global/stores';
-import { useGraphInteractionStore } from '@/domains/graph/shared/stores/useGraphInteractionStore';
+import { useGraphInteractionStore, useGraphInteractionStoreApi } from '@/domains/graph/shared/stores/useGraphInteractionStore';
 import { useLeafGraphConfig, useLeafGraphConfigApi } from '@/domains/graph/shared/stores/useLeafGraphConfigStore';
 import type {
   ForceConfig,
@@ -102,13 +102,20 @@ export function useGraphFloatingDockController(params: UseGraphFloatingDockParam
   const config = leafApi && leafConfig ? leafConfig : globalConfig;
 
   const nodes = useNodeStore((s) => s.nodes);
-  const ix = useGraphInteractionStore();
+  const interactionApi = useGraphInteractionStoreApi();
+  const ixCanvasMode = useGraphInteractionStore((s) => s.canvasMode);
+  const ixLayoutMode = useGraphInteractionStore((s) => s.layoutMode);
+  const ixOrientation = useGraphInteractionStore((s) => s.orientation);
+  const ixCollapsedCount = useGraphInteractionStore((s) => s.collapsedIds.length);
+  const ixHasFocusedRoot = useGraphInteractionStore((s) => Boolean(s.focusedRootId));
+  const layoutArrangement = useGraphInteractionStore((s) => s.layoutArrangement);
+  const showMindmapRelationships = useGraphInteractionStore((s) => s.showMindmapRelationships);
 
-  const canvasMode = params.canvasMode ?? ix.canvasMode;
-  const layoutMode = params.layout ?? ix.layoutMode;
-  const orientation = params.orientation ?? ix.orientation;
-  const collapsedCount = params.collapsedCount ?? ix.collapsedIds.length;
-  const focused = params.focused ?? Boolean(ix.focusedRootId);
+  const canvasMode = params.canvasMode ?? ixCanvasMode;
+  const layoutMode = params.layout ?? ixLayoutMode;
+  const orientation = params.orientation ?? ixOrientation;
+  const collapsedCount = params.collapsedCount ?? ixCollapsedCount;
+  const focused = params.focused ?? ixHasFocusedRoot;
   const search = params.search ?? '';
   const minDepth = params.minDepth ?? 0;
   const maxDepth = params.maxDepth ?? 10;
@@ -160,16 +167,16 @@ export function useGraphFloatingDockController(params: UseGraphFloatingDockParam
 
   const { onCanvasModeChange, onLayoutChange, onOrientationChange } = params;
   const applyMode = useCallback(
-    (m: CanvasMode) => (onCanvasModeChange ? onCanvasModeChange(m) : ix.setCanvasMode(m)),
-    [onCanvasModeChange, ix],
+    (m: CanvasMode) => (onCanvasModeChange ? onCanvasModeChange(m) : interactionApi.getState().setCanvasMode(m)),
+    [onCanvasModeChange, interactionApi],
   );
   const applyLayout = useCallback(
-    (m: LayoutMode) => (onLayoutChange ? onLayoutChange(m) : ix.setLayoutMode(m)),
-    [onLayoutChange, ix],
+    (m: LayoutMode) => (onLayoutChange ? onLayoutChange(m) : interactionApi.getState().setLayoutMode(m)),
+    [onLayoutChange, interactionApi],
   );
   const applyOrientation = useCallback(
-    (o: MindmapOrientation) => (onOrientationChange ? onOrientationChange(o) : ix.setOrientation(o)),
-    [onOrientationChange, ix],
+    (o: MindmapOrientation) => (onOrientationChange ? onOrientationChange(o) : interactionApi.getState().setOrientation(o)),
+    [onOrientationChange, interactionApi],
   );
 
   const configBridge = useMemo(() => buildConfigBridge(leafApi), [leafApi]);
@@ -200,12 +207,13 @@ export function useGraphFloatingDockController(params: UseGraphFloatingDockParam
       applyLayout(value === 'mindmap-balanced' ? 'mindmap' : (value as LayoutMode));
     },
     applyDepthFold: (level: 1 | 2 | 3 | 'all') => {
+      const store = interactionApi.getState();
       if (level === 'all') {
         if (params.onExpandAll) params.onExpandAll();
-        else ix.expandAll();
+        else store.expandAll();
         return;
       }
-      ix.setCollapsed(nodes.filter((n) => n.depth >= level).map((n) => n.id));
+      store.setCollapsed(nodes.filter((n) => n.depth >= level).map((n) => n.id));
     },
     resetAllFilters: () => {
       params.onSearchChange?.('');
@@ -214,14 +222,21 @@ export function useGraphFloatingDockController(params: UseGraphFloatingDockParam
       params.onMinDepthChange?.(0);
       params.onMaxDepthChange?.(10);
     },
-    toggleShowRelationships: () => ix.setShowMindmapRelationships(!ix.showMindmapRelationships),
-    toggleArrangementMode: () =>
-      ix.layoutArrangement === 'auto' ? ix.setLayoutArrangement('custom') : ix.tidyUpLayout(),
+    toggleShowRelationships: () => {
+      const store = interactionApi.getState();
+      store.setShowMindmapRelationships(!store.showMindmapRelationships);
+    },
+    toggleArrangementMode: () => {
+      const store = interactionApi.getState();
+      if (store.layoutArrangement === 'auto') store.setLayoutArrangement('custom');
+      else store.tidyUpLayout();
+    },
     expandAllAndClearFocus: () => {
+      const store = interactionApi.getState();
       if (params.onExpandAll) params.onExpandAll();
-      else ix.expandAll();
+      else store.expandAll();
       if (params.onClearFocus) params.onClearFocus();
-      else ix.setFocusedRoot(null);
+      else store.setFocusedRoot(null);
     },
     smartZoom: (action: 'fit' | 'selection' | 'reset') => params.onSmartZoom?.(action),
     openWorkspaceGraphSettings: () => {
@@ -248,8 +263,8 @@ export function useGraphFloatingDockController(params: UseGraphFloatingDockParam
     canvasMode,
     layoutMode,
     orientation,
-    layoutArrangement: ix.layoutArrangement,
-    showMindmapRelationships: ix.showMindmapRelationships,
+    layoutArrangement,
+    showMindmapRelationships,
     activeCanvasTab,
     currentStructure,
     skeletonList,

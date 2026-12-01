@@ -5,10 +5,12 @@
  * dan konfigurasi ke dalam IndexedDB via VaultStorage.
  */
 
+import type { GraphNode } from '@/domains/graph/shared/api/RelationshipMapper';
 import { GraphService } from '@/domains/graph/shared/api/GraphService';
 import { VaultStorage } from '@/domains/vault/shared/api/VaultStorage';
 import { VaultHistory } from '@/domains/vault/shared/api/VaultHistory';
 import {
+  LegacyVaultMetadataFields,
   Vault,
   VaultData,
   VaultLocation,
@@ -44,7 +46,7 @@ export class IndexedDbVaultDriver implements IVaultStorageDriver {
     const graphService = new GraphService();
     graphService.initialize();
 
-    (vaultData.graphData?.nodes ?? []).forEach((node: any) =>
+    (vaultData.graphData?.nodes ?? []).forEach((node: GraphNode) =>
       graphService.setNode(node),
     );
     graphService.setLinks(vaultData.graphData?.links || []);
@@ -52,9 +54,10 @@ export class IndexedDbVaultDriver implements IVaultStorageDriver {
     const history = new VaultHistory();
     history.setState(vaultData.history);
 
+    const legacyMeta = vaultData.metadata as VaultMetadata & LegacyVaultMetadataFields;
     const legacy = migrateLegacyStrategy(
-      (vaultData.metadata as any).storageStrategy,
-      (vaultData.metadata as any).type,
+      legacyMeta.storageStrategy,
+      legacyMeta.type,
     );
     const location: VaultLocation =
       vaultData.metadata.location ?? legacy.location;

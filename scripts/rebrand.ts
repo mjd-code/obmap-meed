@@ -22,9 +22,9 @@ export interface RebrandCliOptions {
 
 const PROTECTED_PATH_PREFIXES = [
   'supabase/migrations/',
-  'docs/00-meta/00-1-quovadis.md',
-  'docs/changelogs/archive-',
-  'docs/_machine/changelog.jsonl',
+  '_archive/',
+  'docs/_archive/',
+  'docs/changelog/changelog.jsonl',
   'src/global/utils/storageKeyMigrator.ts',
 ];
 

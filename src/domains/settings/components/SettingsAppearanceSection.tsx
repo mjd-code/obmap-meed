@@ -1,61 +1,116 @@
 /**
- * Appearance & Accessibility Settings Section (UI-STEP-02, <= 250 lines, pure JSX).
+ * Appearance & Accessibility Settings Section (Wave B Appearance v2, <= 200 lines, pure JSX).
  * Driven by headless controller `useSettingsAppearanceController.ts`.
  */
 
-import { Label } from '@/global/ui/label';
 import {
   MODE_OPTIONS,
-  MONO_FONT_OPTIONS,
-  PROSE_FONT_OPTIONS,
-  UI_FONT_OPTIONS,
   useSettingsAppearanceController,
 } from '@/domains/settings/shared/hooks/useSettingsAppearanceController';
 import { SettingsAppearancePreviewCard } from '@/domains/settings/components/SettingsAppearancePreviewCard';
+import { SettingsThemeStudioPanel } from '@/domains/settings/components/SettingsThemeStudioPanel';
+import { SettingsFontManagerPanel } from '@/domains/settings/components/SettingsFontManagerPanel';
 import { SettingsAppearanceBehaviorPanel } from '@/domains/settings/components/SettingsAppearanceBehaviorPanel';
 import { Check, Lock } from 'lucide-react';
+import { HelpHint } from '@/global/components/HelpHint';
+import { useInterfaceProfile, useTranslation } from '@/global/i18n';
 import { cn } from '@/global/utils';
 
 export function SettingsAppearanceSection() {
-  const {
-    appearance,
-    presets,
-    activePreset,
-    contrastReport,
-    isLockedByAdmin,
-    sourceLayer,
-    cssDraft,
-    setCssDraft,
-    rejectedRules,
-    setMode,
-    updateTypography,
-    updateLayout,
-    updateMotion,
-    handleSelectPreset,
-    handleAutoAdjustContrast,
-    handleApplyCss,
-    handleReset,
-  } = useSettingsAppearanceController();
+  const ctrl = useSettingsAppearanceController();
+  const { t, locale, setLocale } = useTranslation();
+  const { interfaceProfile, setInterfaceProfile } = useInterfaceProfile();
 
   return (
     <div className="grid grid-cols-1 xl:grid-cols-[minmax(0,1fr)_300px] gap-6 items-start">
-      <fieldset disabled={isLockedByAdmin} className="space-y-6 min-w-0">
-        {isLockedByAdmin && (
-          <div className="flex items-center gap-2 rounded-lg border border-warning/40 bg-warning/10 px-3 py-2 text-warning vk-text-xs">
+      <fieldset disabled={ctrl.isLockedByAdmin} className="space-y-6 min-w-0">
+        {ctrl.isLockedByAdmin && (
+          <div className="flex items-center gap-2 rounded-lg border border-warning/40 bg-warning/10 px-3 py-2 text-warning sidra-text-xs">
             <Lock className="h-3.5 w-3.5 shrink-0" />
             <span>
-              Pengaturan Appearance dikunci oleh kebijakan organisasi ({sourceLayer}).
+              Pengaturan Appearance dikunci oleh kebijakan organisasi ({ctrl.sourceLayer}).
             </span>
           </div>
         )}
 
-        {/* 1. Mode & Visual Theme Presets */}
+        {/* 0. Language (EN/ID) & Interface Profile (Scope A) */}
+        <section className="grid grid-cols-1 sm:grid-cols-2 gap-3 rounded-lg border border-border bg-card/60 p-3.5">
+          <div className="space-y-1.5">
+            <p className="sidra-text-xs font-semibold text-foreground">{t('settings.languageLabel')}</p>
+            <p className="sidra-text-2xs text-muted-foreground">{t('settings.languageDesc')}</p>
+            <div data-testid="settings-locale-toggle" className="inline-flex rounded-md border border-border bg-background p-0.5">
+              {(['en', 'id'] as const).map((lang) => (
+                <button
+                  key={lang}
+                  type="button"
+                  data-testid={`settings-locale-${lang}`}
+                  aria-pressed={locale === lang}
+                  onClick={() => setLocale(lang)}
+                  className={cn(
+                    'px-2.5 py-1 rounded sidra-text-xs font-medium uppercase transition-colors',
+                    locale === lang ? 'bg-primary text-primary-foreground' : 'text-muted-foreground hover:text-foreground',
+                  )}
+                >
+                  {lang === 'en' ? 'English (EN)' : 'Indonesia (ID)'}
+                </button>
+              ))}
+            </div>
+          </div>
+
+          <div className="space-y-1.5">
+            <div className="flex items-center gap-1.5">
+              <p className="sidra-text-xs font-semibold text-foreground">{t('settings.interfaceProfileLabel')}</p>
+              <HelpHint topic="interface-profile" />
+            </div>
+            <p className="sidra-text-2xs text-muted-foreground">{t('settings.interfaceProfileDesc')}</p>
+            <div data-testid="settings-interface-profile-toggle" className="inline-flex flex-wrap rounded-md border border-border bg-background p-0.5">
+              {(['minimal', 'balanced', 'pro'] as const).map((profileId) => (
+                <button
+                  key={profileId}
+                  type="button"
+                  data-testid={`interface-profile-${profileId}`}
+                  aria-pressed={interfaceProfile === profileId}
+                  onClick={() => setInterfaceProfile(profileId)}
+                  className={cn(
+                    'px-2.5 py-1 rounded sidra-text-xs font-medium capitalize transition-colors',
+                    interfaceProfile === profileId ? 'bg-primary text-primary-foreground' : 'text-muted-foreground hover:text-foreground',
+                  )}
+                >
+                  {t(`profiles.${profileId}` as const)}
+                </button>
+              ))}
+              {interfaceProfile === 'custom' && (
+                <div className="flex items-center gap-1.5 px-1">
+                  <span
+                    data-testid="appearance-custom-profile-badge"
+                    className="px-1.5 py-0.5 sidra-text-xs font-semibold text-primary"
+                  >
+                    {t('profiles.custom')}
+                  </span>
+                  <button
+                    type="button"
+                    data-testid="appearance-reset-balanced-btn"
+                    onClick={() => setInterfaceProfile('balanced')}
+                    className="px-2 py-0.5 rounded border border-border sidra-text-2xs text-muted-foreground hover:text-foreground hover:bg-muted transition-colors"
+                  >
+                    {t('surface.resetBalanced')}
+                  </button>
+                </div>
+              )}
+            </div>
+            {interfaceProfile === 'custom' && (
+              <p className="sidra-text-2xs text-muted-foreground">{t('settings.customProfileNote')}</p>
+            )}
+          </div>
+        </section>
+
+        {/* 1. Official 6 Presets & Mode */}
         <section className="space-y-3">
           <div className="flex items-center justify-between gap-2">
             <div>
-              <h2 className="vk-text-sm font-semibold text-foreground">Tema & Mode Warna</h2>
-              <p className="vk-text-xs text-muted-foreground">
-                Menyelaraskan tampilan DOM, Editor Markdown, Reader, dan kanvas graf.
+              <h2 className="sidra-text-sm font-semibold text-foreground">Tema & Mode Warna</h2>
+              <p className="sidra-text-xs text-muted-foreground">
+                Menyelaraskan token 3-tier --sidra-* ke DOM, Editor Markdown, Reader, dan Canvas2D.
               </p>
             </div>
             <div className="inline-flex rounded-lg border border-border bg-muted/40 p-0.5">
@@ -63,10 +118,10 @@ export function SettingsAppearanceSection() {
                 <button
                   key={opt.value}
                   type="button"
-                  onClick={() => setMode(opt.value)}
+                  onClick={() => ctrl.setMode(opt.value)}
                   className={cn(
-                    'px-2.5 py-1 rounded-md vk-text-xs font-medium transition-colors',
-                    appearance.mode === opt.value
+                    'px-2.5 py-1 rounded-md sidra-text-xs font-medium transition-colors',
+                    ctrl.appearance.mode === opt.value
                       ? 'bg-background text-foreground shadow-sm'
                       : 'text-muted-foreground hover:text-foreground',
                   )}
@@ -78,15 +133,15 @@ export function SettingsAppearanceSection() {
           </div>
 
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5">
-            {presets.map((preset) => {
-              const isSelected = activePreset.id === preset.id;
+            {ctrl.presets.map((preset) => {
+              const isSelected = ctrl.activePreset.id === preset.id;
               return (
                 <button
                   key={preset.id}
                   type="button"
                   data-preset-id={preset.id}
                   aria-pressed={isSelected}
-                  onClick={() => handleSelectPreset(preset.id)}
+                  onClick={() => ctrl.handleSelectPreset(preset.id)}
                   className={cn(
                     'text-left rounded-lg border p-3 transition-all space-y-2',
                     isSelected
@@ -95,7 +150,7 @@ export function SettingsAppearanceSection() {
                   )}
                 >
                   <div className="flex items-center justify-between gap-2">
-                    <span className="vk-text-xs font-semibold text-foreground truncate">
+                    <span className="sidra-text-xs font-semibold text-foreground truncate">
                       {preset.label}
                     </span>
                     {isSelected && <Check className="h-3.5 w-3.5 text-primary shrink-0" />}
@@ -118,7 +173,7 @@ export function SettingsAppearanceSection() {
                       style={{ backgroundColor: `hsl(${preset.colors.foreground})` }}
                     />
                   </div>
-                  <p className="vk-text-2xs text-muted-foreground line-clamp-2">
+                  <p className="sidra-text-2xs text-muted-foreground line-clamp-2">
                     {preset.description}
                   </p>
                 </button>
@@ -127,117 +182,64 @@ export function SettingsAppearanceSection() {
           </div>
         </section>
 
-        {/* 2. Typography & Scale */}
-        <section className="rounded-lg border border-border bg-card/50 p-4 space-y-4">
-          <h2 className="vk-text-sm font-semibold text-foreground">Tipografi & Skala Teks</h2>
-          <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-            {[
-              { id: 'ui-font', label: 'UI Font', value: appearance.typography.uiFont, options: UI_FONT_OPTIONS, key: 'uiFont' as const },
-              { id: 'prose-font', label: 'Prose Font', value: appearance.typography.proseFont, options: PROSE_FONT_OPTIONS, key: 'proseFont' as const },
-              { id: 'mono-font', label: 'Mono Font', value: appearance.typography.monoFont, options: MONO_FONT_OPTIONS, key: 'monoFont' as const },
-            ].map((field) => (
-              <div key={field.id} className="space-y-1.5">
-                <Label htmlFor={field.id} className="vk-text-xs text-muted-foreground">
-                  {field.label}
-                </Label>
-                <select
-                  id={field.id}
-                  value={field.value}
-                  onChange={(e) => updateTypography({ [field.key]: e.target.value })}
-                  className="w-full h-8 rounded-md border border-border bg-background px-2.5 vk-text-xs text-foreground"
-                >
-                  {field.options.map((font) => (
-                    <option key={font} value={font}>
-                      {font}
-                    </option>
-                  ))}
-                </select>
-              </div>
-            ))}
-          </div>
+        {/* 2. Theme Studio (#theme-studio) */}
+        <SettingsThemeStudioPanel
+          activeThemeId={ctrl.activePreset.id}
+          effectivePalette={ctrl.effectivePalette}
+          tokenOverrides={ctrl.tokenOverrides}
+          customThemes={ctrl.customThemes}
+          contrastMatrix={ctrl.contrastMatrix}
+          colorblindPreview={ctrl.appearance.motion.colorblindPreview}
+          studioStatusMessage={ctrl.studioStatusMessage}
+          onSelectPreset={ctrl.handleSelectPreset}
+          onCreateCustomPreset={ctrl.handleCreateCustomPreset}
+          onDuplicateActivePreset={ctrl.handleDuplicateActivePreset}
+          onDeleteCustomPreset={ctrl.handleDeleteCustomPreset}
+          onUpdateToken={ctrl.handleUpdateToken}
+          onAutoFixContrast={ctrl.handleAutoFixMatrixContrast}
+          onSetColorblindPreview={ctrl.handleSetColorblindPreview}
+          onExportThemeJson={ctrl.handleExportThemeJson}
+          onImportThemeJson={ctrl.handleImportThemeJson}
+        />
 
-          <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-            <div className="space-y-1.5">
-              <div className="flex justify-between vk-text-xs">
-                <Label htmlFor="ui-scale">UI Scale</Label>
-                <span className="font-mono text-muted-foreground">
-                  {Math.round(appearance.typography.uiScale * 100)}%
-                </span>
-              </div>
-              <input
-                id="ui-scale"
-                type="range"
-                min="0.85"
-                max="1.25"
-                step="0.05"
-                value={appearance.typography.uiScale}
-                onChange={(e) => updateTypography({ uiScale: Number(e.target.value) })}
-                className="w-full accent-primary"
-              />
-            </div>
+        {/* 3. Universal Font Engine (#font-manager) */}
+        <SettingsFontManagerPanel
+          typography={ctrl.appearance.typography}
+          importedFonts={ctrl.importedFonts}
+          fontStatusMessage={ctrl.fontStatusMessage}
+          onUpdateTypography={ctrl.updateTypography}
+          onImportFont={ctrl.handleImportFont}
+          onRemoveFont={ctrl.handleRemoveFont}
+        />
 
-            <div className="space-y-1.5">
-              <div className="flex justify-between vk-text-xs">
-                <Label htmlFor="prose-size">Reading Size</Label>
-                <span className="font-mono text-muted-foreground">
-                  {appearance.typography.proseSize}px
-                </span>
-              </div>
-              <input
-                id="prose-size"
-                type="range"
-                min="12"
-                max="24"
-                step="1"
-                value={appearance.typography.proseSize}
-                onChange={(e) => updateTypography({ proseSize: Number(e.target.value) })}
-                className="w-full accent-primary"
-              />
-            </div>
-
-            <div className="space-y-1.5">
-              <div className="flex justify-between vk-text-xs">
-                <Label htmlFor="prose-lh">Line Height</Label>
-                <span className="font-mono text-muted-foreground">
-                  {appearance.typography.lineHeight}
-                </span>
-              </div>
-              <input
-                id="prose-lh"
-                type="range"
-                min="1.4"
-                max="2.0"
-                step="0.05"
-                value={appearance.typography.lineHeight}
-                onChange={(e) => updateTypography({ lineHeight: Number(e.target.value) })}
-                className="w-full accent-primary"
-              />
-            </div>
-          </div>
-        </section>
-
+        {/* 4. Density, Accessibility & Multi-Snippets (#css-snippets) */}
         <SettingsAppearanceBehaviorPanel
-          layout={appearance.layout}
-          motion={appearance.motion}
-          cssDraft={cssDraft}
-          rejectedRules={rejectedRules}
-          onUpdateLayout={updateLayout}
-          onUpdateMotion={updateMotion}
-          onCssDraftChange={setCssDraft}
-          onApplyCss={handleApplyCss}
-          onReset={handleReset}
+          layout={ctrl.appearance.layout}
+          motion={ctrl.appearance.motion}
+          cssDraft={ctrl.cssDraft}
+          rejectedRules={ctrl.rejectedRules}
+          snippetFiles={ctrl.snippetFiles}
+          onUpdateLayout={ctrl.updateLayout}
+          onUpdateMotion={ctrl.updateMotion}
+          onCssDraftChange={ctrl.setCssDraft}
+          onApplyCss={ctrl.handleApplyCss}
+          onSaveSnippetFile={ctrl.handleSaveSnippetFile}
+          onToggleSnippetFile={ctrl.handleToggleSnippetFile}
+          onReorderSnippetFile={ctrl.handleReorderSnippetFile}
+          onDeleteSnippetFile={ctrl.handleDeleteSnippetFile}
+          onReset={ctrl.handleReset}
         />
       </fieldset>
 
       {/* Right Sticky Live Preview */}
       <div className="xl:sticky xl:top-4">
         <SettingsAppearancePreviewCard
-          presetLabel={activePreset.label}
-          appearance={appearance}
-          contrastReport={contrastReport}
-          sourceLayer={sourceLayer}
-          isLockedByAdmin={isLockedByAdmin}
-          onAutoAdjustContrast={handleAutoAdjustContrast}
+          presetLabel={ctrl.activePreset.label}
+          appearance={ctrl.appearance}
+          contrastReport={ctrl.contrastReport}
+          sourceLayer={ctrl.sourceLayer}
+          isLockedByAdmin={ctrl.isLockedByAdmin}
+          onAutoAdjustContrast={ctrl.handleAutoAdjustContrast}
         />
       </div>
     </div>

@@ -1,7 +1,6 @@
 import React from 'react';
 import { VcsSidebarPanel } from '@/domains/vcs/components/VcsSidebarPanel';
 import { BranchSelector } from '@/domains/vcs/components/VcsBranchSelector';
-export { useVcsStore } from '@/domains/vcs/shared/stores/useVcsStore';
 
 /**
  * VcsOrchestrator: Entry point tunggal version control system & branching

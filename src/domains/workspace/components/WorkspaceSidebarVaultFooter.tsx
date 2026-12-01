@@ -3,15 +3,31 @@ import {
   Check,
   ChevronsUpDown,
   Cloud,
+  FolderKanban,
   FolderOpen,
   Settings,
 } from "lucide-react";
+import { useInRouterContext, useNavigate } from "react-router-dom";
 import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
+  DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/global/ui/dropdown-menu";
+
+function ProfileVaultsMenuItem() {
+  const navigate = useNavigate();
+  return (
+    <DropdownMenuItem
+      onSelect={() => navigate("/profile?tab=vaults")}
+      className="gap-2 py-2 cursor-pointer text-primary font-medium"
+    >
+      <FolderKanban className="h-4 w-4 shrink-0" />
+      <span className="text-xs">Semua Vault (Profile Hub)</span>
+    </DropdownMenuItem>
+  );
+}
 
 interface VaultSummaryItem {
   id: string;
@@ -40,6 +56,7 @@ export function WorkspaceSidebarVaultFooter({
   onSwitchVault,
   onOpenSettings,
 }: WorkspaceSidebarVaultFooterProps) {
+  const hasRouter = useInRouterContext();
   return (
     <div className="p-2 border-t border-sidebar-border bg-sidebar/50 shrink-0">
       <div className="flex items-center justify-between gap-1">
@@ -71,7 +88,7 @@ export function WorkspaceSidebarVaultFooter({
                   <VaultIcon className="h-4 w-4 shrink-0 text-muted-foreground" />
                   <div className="min-w-0 flex-1">
                     <p className="truncate text-xs font-medium">{vault.name}</p>
-                    <p className="vk-text-2xs text-muted-foreground">
+                    <p className="sidra-text-2xs text-muted-foreground">
                       {vault.nodeCount} {vault.nodeCount === 1 ? "item" : "items"}
                     </p>
                   </div>
@@ -81,6 +98,12 @@ export function WorkspaceSidebarVaultFooter({
                 </DropdownMenuItem>
               );
             })}
+            {hasRouter && (
+              <>
+                <DropdownMenuSeparator />
+                <ProfileVaultsMenuItem />
+              </>
+            )}
           </DropdownMenuContent>
         </DropdownMenu>
 
@@ -99,7 +122,7 @@ export function WorkspaceSidebarVaultFooter({
         </div>
       </div>
 
-      <div className="flex items-center gap-2 mt-1.5 px-2 vk-text-xs text-muted-foreground">
+      <div className="flex items-center gap-2 mt-1.5 px-2 sidra-text-xs text-muted-foreground">
         <span>
           {folderCount} {folderCount === 1 ? "folder" : "folders"}
         </span>

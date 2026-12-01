@@ -8,6 +8,13 @@ import {
 } from '@/global/ui/dialog';
 import { Button } from '@/global/ui/button';
 import { Input } from '@/global/ui/input';
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '@/global/ui/select';
 import { Textarea } from '@/global/ui/textarea';
 import { GitPullRequest, ArrowRight, Loader2 } from 'lucide-react';
 import { toast } from 'sonner';
@@ -64,8 +71,9 @@ export const VcsCreateMergeRequestModal: React.FC<VcsCreateMergeRequestModalProp
       setDescription('');
       onOpenChange(false);
       onCreated?.();
-    } catch (err: any) {
-      toast.error(err.message || 'Gagal mengajukan merge request');
+    } catch (err: unknown) {
+      const msg = err instanceof Error ? err.message : undefined;
+      toast.error(msg || 'Gagal mengajukan merge request');
     } finally {
       setIsSubmitting(false);
     }
@@ -74,7 +82,7 @@ export const VcsCreateMergeRequestModal: React.FC<VcsCreateMergeRequestModalProp
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="sm:max-w-md">
-        <DialogHeader>
+        <DialogHeader className="pr-8">
           <DialogTitle className="flex items-center gap-2 text-base font-semibold">
             <GitPullRequest className="w-4 h-4 text-primary" />
             Ajukan Merge Request
@@ -83,39 +91,41 @@ export const VcsCreateMergeRequestModal: React.FC<VcsCreateMergeRequestModalProp
 
         <div className="space-y-3 py-2 text-xs">
           {/* Pemilihan Cabang Sumber -> Tujuan */}
-          <div className="grid grid-cols-5 items-center gap-2 bg-muted/30 p-2.5 rounded border border-border/50">
-            <div className="col-span-2">
-              <label className="vk-text-2xs text-muted-foreground block mb-1">Sumber (Dari)</label>
-              <select
-                value={sourceBranchId}
-                onChange={(e) => setSourceBranchId(e.target.value)}
-                className="w-full h-7 rounded border border-border bg-background px-2 text-xs font-mono"
-              >
-                {branches.map((b) => (
-                  <option key={b.id} value={b.id}>
-                    {b.name}
-                  </option>
-                ))}
-              </select>
+          <div className="grid grid-cols-1 sm:grid-cols-5 items-center gap-2 bg-muted/30 p-2.5 rounded border border-border/50">
+            <div className="sm:col-span-2">
+              <label className="sidra-text-2xs text-muted-foreground block mb-1">Sumber (Dari)</label>
+              <Select value={sourceBranchId} onValueChange={setSourceBranchId}>
+                <SelectTrigger aria-label="Cabang sumber" className="w-full h-8 text-xs font-mono">
+                  <SelectValue placeholder="Pilih cabang sumber" />
+                </SelectTrigger>
+                <SelectContent>
+                  {branches.map((b) => (
+                    <SelectItem key={b.id} value={b.id} className="text-xs font-mono">
+                      {b.name}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
             </div>
 
-            <div className="flex justify-center pt-3">
-              <ArrowRight className="w-4 h-4 text-muted-foreground" />
+            <div className="flex justify-center sm:pt-3">
+              <ArrowRight className="w-4 h-4 text-muted-foreground rotate-90 sm:rotate-0" />
             </div>
 
-            <div className="col-span-2">
-              <label className="vk-text-2xs text-muted-foreground block mb-1">Tujuan (Ke)</label>
-              <select
-                value={targetBranchId}
-                onChange={(e) => setTargetBranchId(e.target.value)}
-                className="w-full h-7 rounded border border-border bg-background px-2 text-xs font-mono"
-              >
-                {branches.map((b) => (
-                  <option key={b.id} value={b.id}>
-                    {b.name} {b.isProtected ? '🔒' : ''}
-                  </option>
-                ))}
-              </select>
+            <div className="sm:col-span-2">
+              <label className="sidra-text-2xs text-muted-foreground block mb-1">Tujuan (Ke)</label>
+              <Select value={targetBranchId} onValueChange={setTargetBranchId}>
+                <SelectTrigger aria-label="Cabang tujuan" className="w-full h-8 text-xs font-mono">
+                  <SelectValue placeholder="Pilih cabang tujuan" />
+                </SelectTrigger>
+                <SelectContent>
+                  {branches.map((b) => (
+                    <SelectItem key={b.id} value={b.id} className="text-xs font-mono">
+                      {b.name} {b.isProtected ? '🔒' : ''}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
             </div>
           </div>
 

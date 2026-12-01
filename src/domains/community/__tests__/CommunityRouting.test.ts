@@ -70,6 +70,8 @@ describe("Community Routing & RESERVED_SLUGS (STEP-01.2)", () => {
     const coreSystemSlugs = [
       "app",
       "vaults",
+      "editor",
+      "profile",
       "auth",
       "admin",
       "explore",

@@ -1,4 +1,5 @@
 import { supabase } from "@/global/api/supabaseClient";
+import { importWithRetry } from "@/global/utils/lazyWithRetry";
 
 
 export interface VaultValidationResult {
@@ -99,7 +100,15 @@ export class VaultValidationService {
       let localVaults = existingVaults;
       if (!localVaults) {
         // Ambil instance singleton secara dinamis untuk memutus circular dependency
-        const { getVaultManager } = await import("@/domains/vault/shared/api/VaultManagerSingleton");
+        const { getVaultManager } = await importWithRetry(
+          () => import("@/domains/vault/shared/api/VaultManagerSingleton"),
+          {
+            moduleName: "VaultManagerSingleton",
+            retries: 2,
+            baseDelayMs: 200,
+            autoReloadOnChunkError: false,
+          },
+        );
         const vm = getVaultManager();
         localVaults = vm && typeof vm.getAllVaults === "function" ? vm.getAllVaults() : [];
       }
@@ -129,7 +138,8 @@ export class VaultValidationService {
     // -------------------------------------------------------------
     if (currentUserId) {
       try {
-        const { data, error } = await (supabase.from("user_vaults" as any) as any)
+        const { data, error } = await supabase
+          .from("user_vaults")
           .select("id, name, slug")
           .eq("user_id", currentUserId);
 

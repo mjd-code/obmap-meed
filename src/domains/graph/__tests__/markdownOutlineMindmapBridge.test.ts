@@ -120,7 +120,7 @@ describe('XMIND-STEP-06: In-Note Outline AST Bridge, YAML Sync & Sidecar Manifes
       pilarNew!.id,
     );
     expect(afterReparent).toContain('### Audit Kinerja');
-    expect(afterReparent).not.toMatch(/<!--\s*(xmind|vk|obmap)/i);
+    expect(afterReparent).not.toMatch(/<!--\s*(xmind|sidra)/i);
     expect(afterReparent).toContain('priority: 2');
     expect(afterReparent).toContain('- [ ] Task palsu di dalam kode');
 
@@ -173,12 +173,12 @@ describe('XMIND-STEP-06: In-Note Outline AST Bridge, YAML Sync & Sidecar Manifes
     expect(proj.byId.get('n1')?.branchColor).toBe('#3B82F6');
   });
 
-  it('saves and migrates sidecar manifest between legacy .obmap/ & canonical .vk/ paths', async () => {
-    expect(MINDMAP_MANIFEST_CANONICAL_PATH).toBe('.vk/mindmap-layout.json');
-    expect(MINDMAP_MANIFEST_LEGACY_PATH).toBe('.obmap/mindmap-layout.json');
+  it('saves and reads sidecar manifest at canonical .sidra/ path', async () => {
+    expect(MINDMAP_MANIFEST_CANONICAL_PATH).toBe('.sidra/mindmap-layout.json');
+    expect(MINDMAP_MANIFEST_LEGACY_PATH).toBe('.sidra/mindmap-layout.json');
 
     localStorage.setItem(
-      'obmap-mindmap-layout:v1',
+      'sidra-mindmap-layout:v1',
       JSON.stringify({
         version: 1,
         updatedAt: '2026-11-15T00:00:00Z',
@@ -188,10 +188,10 @@ describe('XMIND-STEP-06: In-Note Outline AST Bridge, YAML Sync & Sidecar Manifes
         manualNodeOffsets: { n2: { dx: 12, dy: -8 } },
       }),
     );
-    const migrated = loadVaultMindmapManifest('v1');
-    expect(migrated?.boundaries).toHaveLength(1);
-    expect(migrated?.manualNodeOffsets.n2).toEqual({ dx: 12, dy: -8 });
-    expect(localStorage.getItem('vk-mindmap-layout:v1')).not.toBeNull();
+    const loaded = loadVaultMindmapManifest('v1');
+    expect(loaded?.boundaries).toHaveLength(1);
+    expect(loaded?.manualNodeOffsets.n2).toEqual({ dx: 12, dy: -8 });
+    expect(localStorage.getItem('sidra-mindmap-layout:v1')).not.toBeNull();
 
     saveVaultMindmapManifest('v2', {
       boundaries: [],
@@ -222,27 +222,14 @@ describe('XMIND-STEP-06: In-Note Outline AST Bridge, YAML Sync & Sidecar Manifes
     });
 
     const mockRoot = makeDirHandle() as unknown as FileSystemDirectoryHandle;
-    files.set(
-      '.obmap/mindmap-layout.json',
-      JSON.stringify({
-        version: 1,
-        boundaries: [{ id: 'legacy-b', nodeIds: ['x'], shape: 'dashed', padding: 14 }],
-        summaries: [],
-        relationships: [],
-        manualNodeOffsets: {},
-      }),
-    );
-    const readLegacy = await readMindmapManifestFromDirectoryHandle(mockRoot);
-    expect(readLegacy?.boundaries[0].id).toBe('legacy-b');
-
     const ok = await writeMindmapManifestToDirectoryHandle(mockRoot, {
-      boundaries: [{ id: 'vk-b', nodeIds: ['y'], shape: 'rounded', padding: 16 }],
+      boundaries: [{ id: 'sidra-b', nodeIds: ['y'], shape: 'rounded', padding: 16 }],
       summaries: [],
       relationships: [],
       manualNodeOffsets: {},
     });
     expect(ok).toBe(true);
     const readCanonical = await readMindmapManifestFromDirectoryHandle(mockRoot);
-    expect(readCanonical?.boundaries[0].id).toBe('vk-b');
+    expect(readCanonical?.boundaries[0].id).toBe('sidra-b');
   });
 });

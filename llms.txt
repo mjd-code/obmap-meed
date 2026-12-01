@@ -1,39 +1,61 @@
-# System Documentation Index (for LLMs & Coding Agents)
+# Sidra (sidra-app v0.5.8)
 
-> **Unopinionated Data, Opinionated Lenses, Visual by Default, Connected by Design.** Local-First Visual Knowledge OS & High-Signal Social Knowledge Network combining **6 Reference Systems**: **Obsidian** (`.md` + `.app/config.json` + `@app/sdk` + `Freeform`), **Nodus Research** (opinionated Core Presets, Native BYO-AI / Ollama RAG, PDF/citations), **XMind** (deterministic Canvas2D solvers & `Deep Explorer`), **Notion** (knowledge-focused Derived Views & block comments — **Explicit Non-Goal: NOT an enterprise task/project board**), **Wikipedia** (`/explore` open index & dual-pane reader), and **LinkedIn × ResearchGate × GitHub** (`/:username`, `[[@user/vault/note]]`, Essential VCS: Snapshot/Visual Diff/Fork/KMR).
+> Local-First Visual Knowledge OS & Honest Social Knowledge Network. 5-Layer Orthogonal Taxonomy · 4-Scope Config (.sidra/config.json) · Extension SDK (@sidra/sdk).
 
-## Essential Constitution & Entrypoints
-- [Repository Rules & Guidelines (AGENTS.md)](AGENTS.md): Stack, 13 target domains (`community` + `dashboard`), 11 Mandatory Architectural Rules (Rule 11 = Changelog Sync).
-- [Documentation Portal](docs/README.md): Role-based reading paths and full directory map.
-- [Navigation Summary](docs/SUMMARY.md): Compact topic tree across all folders.
-- [Master Blueprint v2.0](docs/00-meta/00-0-master-blueprint.md): Authoritative product constitution (6 Reference DNA, `Deep Explorer` [4 visual lenses: `Graph`, `Diagram`, `Table`, `Cards` + dynamic grouping], Workspace Modes [`Freeform`, `Atlas`, `Studio`, `Academy` + `Community Presets`], Single `.app/config.json`, Unified `<SettingsHub />` Dual Navigator [`Account → Workspace → Vault`], 3 Development Tracks + `/prototype` Zero-Backend Snapshots, Essential VCS & Granular Vault/Node `AS & WITH`, `@app/sdk`).
-- [Canonical Glossary](docs/00-meta/glossary.md): Authoritative definitions for Vault, Folder/File-Node, Workspace Mode, `Deep Explorer`, Restructure & Reorganize, Presentation Lenses (`atlas`, `publication`, `course`, `template`), `<SettingsHub />` Dual Navigator, Three Development Tracks, Zero-Backend Prototype Snapshots (`src/prototype/snapshots/<stage-id>/`), and Academy 3-Layer Competence Tree.
-- [Quo Vadis v2.0](docs/00-meta/00-2-quovadis.md): 20-dimension readiness audit, 3-Stage Progressive Shipping Gate, `EPIC-01`–`15`, and Locked Architectural Decisions.
-- [Step-by-Step Execution Playbook](docs/02-planning/README.md): Ordered agent execution queue (`STEP-01.1` through `STEP-05.4` + `UI-STEP-07`) and **Three Development Tracks** (Spec-Driven, Mockup-Incubated `src/prototype/ → 1:1 main-app → src/prototype/snapshots/<stage-id>/`, Direct Rapid Experiment → docs sync).
+## L0 Hot Memory (Read First)
+- AGENTS.md — AI agent governance, 10 coding invariants, Anti-Watermelon rules, automation commands
+- docs/README.md — Peta navigasi dan protokol baca 4 lapis (L0-L3) serta graf ketergantungan Docs v2.1 untuk agen AI dan pengembang Sidra.
+- docs/context.md — Konteks runtime Sidra aktif: Docs v2.1 + ADR-0033/0034, Stage 2 (5D-5I), Stage 3 (6A-6D), & Final Stage 7 (AI/Billing) menuju v1.0.0.
 
-## Modular Changelog System (Read Last 15 Lines First)
-- [Machine Changelog Stream (JSONL)](docs/_machine/changelog.jsonl): Append-only JSON Lines stream (token-efficient recent context).
-- [Modular Changelog Hub](docs/changelogs/README.md): Rolling Top-10 summary and mandatory 3-step update SOP.
-- [Monthly Changelog (2026-11)](docs/changelogs/2026-11.md): Structured entries (`CHG-YYYYMMDD-NNN`).
-- [Archive Wave 1-3](docs/changelogs/archive-wave-1-to-3.md): Historical Wave 1–3 summary.
+## L1 Canonical Product & Architecture
+- docs/1-product/product.md — Product Constitution v2, 7 principles, 5-layer taxonomy, 4 behavioral modes
+- docs/1-product/glossary.md — Canonical 5-layer dictionary & retired legacy terms
+- docs/1-product/roadmap.md — Release progression Fase 0–7 (v0.0.0 -> v1.0.0) & technical dependency map (SHIPPED|MANDATORY|RECOMMENDED|OPTIONAL)
+- docs/3-architecture/overview.md — Stack, routing, 13 active domains + central _archive/
+- docs/3-architecture/data-and-security.md — SQL baseline v0.0.0, chronological migrations, RLS, 4-scope isolation
+- docs/_generated/graph.json — Auto-generated forward links, reverse backlinks & impact-radius graph (Docs v2.1)
 
-## Vision & Planning (`docs/01-visions/`, `docs/02-planning/`)
-- [Vision, Mission & Core Philosophy](docs/01-visions/vision-mission.md) · [6 Core Principles & Non-Goals](docs/01-visions/product-philosophy.md) · [6-DNA Positioning](docs/01-visions/positioning.md) · [5 Pillars, Modes & Presets](docs/01-visions/use-case-pillars.md)
-- [PRD](docs/02-planning/prd.md) · [BRD](docs/02-planning/brd.md) · [SRS (`FR-*`, `NFR-*`)](docs/02-planning/srs.md) · [SoW](docs/02-planning/sow.md) · [Personas (`PER-01`–`09`)](docs/02-planning/personas.md) · [Roadmap](docs/02-planning/roadmap.md) · [Traceability Matrix](docs/02-planning/traceability-matrix.md) · [UI/UX & Unified `<SettingsHub />` Plan](docs/02-planning/ui-ux-and-universal-design-system-plan.md) · [XMind Visual Engine Plan](docs/02-planning/xmind-obsidian-visual-engine-plan.md)
+## L1 Feature Specs (docs/2-specs/)
+- docs/2-specs/achievements-and-badges.md [planned] (community) — Penghargaan epistemik anti-vanity ala GitHub-Reddit (12 tiered Achievement Badges, Community Trophies, Earned Topic Flairs, Provenance Modal, RPC server, & opt-in privacy) pada Fase 5G (v0.5.9).
+- docs/2-specs/ai.md [idea] (metadata) — Integrasi AI lokal-pertama (Ollama, WebLLM), BYO-AI Keys, Local RAG + Whisper/OCR di atas Scope C derived_media_index, Zotero .bib/@citekey, & 3 persona epistemik pada Fase 7A (v0.9.0).
+- docs/2-specs/auth-and-roles.md [done] (auth) — Autentikasi Supabase, Two-Layer RBAC PolicyEngine simetris dengan Postgres RLS (6 peran kolaborasi 5E & Study roles 6A), 3-stage release gate, dan administrasi /admin.
+- docs/2-specs/billing.md [planned] (admin) — Paket, entitlements, dan kuota server-side dinamis di DB (/admin) pada Fase 7B (v0.9.5) dengan Xendit/Midtrans lalu Stripe, serta non-destructive downgrade (Teamspaces di 6A).
+- docs/2-specs/canvas-and-views.md [done] (graph) — Melebur Graph, Mindmap, dan Explorer ke 1 Canvas2D + Explorer Views, plus modernisasi vault_canvas_views 2-Column Live Preview parity dengan GraphFloatingDock (5D).
+- docs/2-specs/dashboard.md [partial] (dashboard) — Kokpit pemilik di /profile & /@:username, Mode Starters, serta komponen bersama <VaultPortfolioGrid /> untuk Profile & Workspace Settings vault_overview (5D, 5F).
+- docs/2-specs/editor.md [partial] (editor) — Workbench Reading-First, CM6 Live/Source, Obsidian table, Aa Reading & Writing tergabung (5D), dan lazy-load vendor-cm6 (5F).
+- docs/2-specs/explore.md [partial] (community) — Direktori /explore berbasis Public Format, Topic Hub, Typed Citations, Sparks, Hierarchical PublicReader (5E), Topic Flair pills (5G), & Scoped Fork preserving tree (4D, 5E).
+- docs/2-specs/graph-engine.md [done] (graph) — Mesin Canvas2D tunggal di balik Canvas View yang memisahkan Free-Force D3 vs solver deterministik komposit, Hierarchical Store Bridge, dan .sidra/mindmap-layout.json.
+- docs/2-specs/learning-tools.md [partial] (workspace) — Perangkat belajar otodidak & ketajaman epistemik non-blocking (Quick Recall, Vitality Decay Scope C, Active Slots, MVP Path, Re-Entry, Rabbit-Hole, 6 Epistemic Templates, & Wikipedia Importer) pada Fase 5 (5B SHIPPED v0.5.1, 5C SHIPPED v0.5.2, 5H–5I menyusul).
+- docs/2-specs/media-and-annotations.md [done] (vault) — Arsitektur 4-lapis untuk PDF, EPUB, Audio, Video, dan Gambar dengan file asli utuh, Companion .md Note, deep anchors, derived index Scope C, dan lazy viewer pada Fase 5A (v0.5.0).
+- docs/2-specs/onboarding.md [partial] (auth) — Landing Live Sandbox (< 65KB gzip), Local-First Start, 5-Persona Onboarding, plus Opt-In FirstVaultSetupFlow (Quick + Full Setup) terlokalisasi EN/ID (3C, 5D, 5F).
+- docs/2-specs/profile.md [partial] (community) — Rute /:username & /@:username (Works, Vaults, Network Constellation/Citations, Private My Learning), batas Public Profile vs Personal Profile Settings (5F), & Pinned Achievements/Flairs (5G).
+- docs/2-specs/sdk-and-themes.md [done] (settings) — Ekstensibilitas @sidra/sdk v1 (11 Domain Facades, Extension Safe Mode di vault_advanced 5D, Verified SDK 6B), token 3-tier --sidra-*, Font Engine, & Color Tokens WCAG.
+- docs/2-specs/settings-hub.md [done] (settings) — Workspace Settings kanonik (Setup 1: workspace_setup · Personal 8 · Vault 7 dengan unified Share & Publish), Opt-In Workspace Setup (Quick + Full + 4-Surface Preview), simetri personal_advanced/vault_advanced, & modernisasi sub-settings UI/UX (5D).
+- docs/2-specs/share-access-versions.md [done] (collaboration) — Notion-style 2-tab Share Popover & compact ShareModal (Share · Publish), Page History & Visual Diff (This Note · Vault & Proposals), Hierarchical Folder Publishing SQL, & Privacy Safety Gate (4D, 5E).
+- docs/2-specs/sidra-config.md [done] (settings) — Pemisahan 4 Scope Konfigurasi (UserPrefs Scope A <-> Vault Manifest v4 Scope B <-> Scope C <-> RLS), simetri PortableJsonConfigEditor & scoped reset aman (5D).
+- docs/2-specs/study-mode.md [done] (workspace) — Mode Study (Priority #4) memisahkan tegas Author View (kurikulum & conditioning rules) vs Learner View (sequential gate, checkpoint kuis, KMR, & learner_progress terpisah dari .md kursus).
+- docs/2-specs/sync.md [done] (sync) — Sinkronisasi cloud Supabase, antrean mutasi offline, perbaikan shortcut PWA, dan kewajiban test suite khusus domain sync.
+- docs/2-specs/templates-and-i18n.md [partial] (workspace) — Sistem template 2-level, kamus i18n EN/ID per-domain (~2.000+ kunci) dengan 100% cakupan UI + HardcodedUiStringGuard, pembersihan istilah pensiun, & HelpHint (2B, 3A, 5F).
+- docs/2-specs/vault-storage.md [done] (vault) — Isolasi driver penyimpanan multi-strategi (FS Access, IndexedDB, Cloud, Export/Import) dengan kedaulatan plaintext .md, .sidra/, & sinkronisasi node_type hierarkis (5E).
+- docs/2-specs/workspace-chrome.md [done] (workspace) — Arsitektur shell /editor berbasis 6 UI Registry, Zone Placement Contract 5 zona, WorkspaceLayoutPopover, & responsivitas 3-breakpoint WCAG 2.2 AA (0C, 1B, 5D).
+- docs/2-specs/workspace-modes.md [done] (workspace) — Kontrak perilaku nyata 4 Workspace Modes (Freeform -> Atlas -> Studio -> Study), impact preview, serta pemisahan Vault Storage Selector dari Mode.
 
-## Architecture & ADRs (`docs/03-architecture/`)
-- [System Overview & Unified `<SettingsHub />`](docs/03-architecture/system-overview.md) · [13-Domain Map](docs/03-architecture/domain-map.md) · [Repository Structure & `src/prototype/`](docs/03-architecture/repository-structure.md) · [Data & Single `.app/config.json`](docs/03-architecture/data-and-storage.md) · [`Deep Explorer` & Layout Engine](docs/03-architecture/layout-engine.md) · [Essential VCS & Granular `AS & WITH`](docs/03-architecture/collaboration-and-publishing.md)
-- [ADR Index (`ADR-0001`–`0013`)](docs/03-architecture/adr/README.md): `community` (`ADR-0007`), `dashboard` (`ADR-0008`), `ReleaseStageGate` (`ADR-0009`), visibility & `CC BY-SA 4.0` (`ADR-0010`), 6-layer config (`ADR-0011`), `@app/sdk` (`ADR-0012`), brand-agnostic storage & dynamic branding (`ADR-0013`).
+## L2 Engineering & Developer Guides
+- docs/4-engineering/coding-rules.md — Sepuluh aturan arsitektur wajib TypeScript, React, Zustand, Canvas2D, 4-Scope Config, Supabase, @sidra/sdk, English-first i18n, HelpHint, dan Zero Theater.
+- docs/4-engineering/docs-rules.md — Aturan 4-lapis Docs v2.1, standar pengkodean Fase 0-7 (<Angka><Huruf>), batas KB, skema frontmatter (depends_on/superseded_by/phases), graph.json, & Scorecard docs:check.
+- docs/4-engineering/prompts.md — Template prompt kerja agen berbasis Auto-Triage, 5-Layer Taxonomy, 4-Scope Config, dan Anti-Watermelon DoD.
+- docs/4-engineering/testing.md — Arsitektur pengujian 4-lapis (Domain Unit, Cross-Domain Integration, SQL/RLS Contracts, Playwright Critical E2E) berbasis Vitest di atas baseline 62 file / 352 test (v0.5.5).
+- docs/4-engineering/versioning.md — Standar SemVer mulai v0.0.0, ritme rilis sub-fase bertahap (PATCH vs --bump patch vs MINOR milestone), author sidra-dev, work:ship, rollback, squash, & backup .bundle.
+- docs/4-engineering/workflow.md — Alur pengembangan otomatis berbasis Auto-Triage, 7-Point Anti-Ambiguity Pre-Flight LLM, Hybrid Gate, Git Branch, dan aturan hemat token.
+- docs/5-developers/README.md — Pintu masuk developer ekosistem @sidra/sdk v1, pemisahan Internal Services vs SDK vs External API, Domain Facades (app.*), Runtime 3-Tier, & bundel .sidra/.
+- docs/5-developers/plugin-quickstart.md — Panduan membuat ekstensi @sidra/sdk v1 dengan manifest.json Zod/SPDX, 11 Domain API Facades (app.*), Auto-Disposal, 3-Tier Runtime, dan alur Core Absorption.
+- docs/5-developers/theme-guide.md — Panduan arsitektur token 3-tier --sidra-*, paket tema .sidra/themes/, Universal Font Engine (.sidra/fonts/), multi-snippet sanitizer, dan WCAG matrix.
 
-## Engineering, Features, Academy & Developer SDK (`04`–`07`)
-- [Feature Catalog](docs/04-features/feature-catalog.md) · [Academy 3-Layer Competence Tree Vision](docs/06-lms/lms-vision.md)
-- [Coding Standards](docs/05-engineering/coding-standards.md) · [Testing Strategy](docs/05-engineering/testing-strategy.md) · [Repository Rules](docs/05-engineering/repository-rules.md) · [Tech Debt Register](docs/05-engineering/tech-debt-register.md) · [Doc Drift Log](docs/05-engineering/doc-drift-log.md)
-- [Developer SDK Portal (`@app/sdk`)](docs/07-developers/README.md): [SDK Quickstart](docs/07-developers/plugin-sdk-quickstart.md) · [12 Extension Points](docs/07-developers/extension-points-reference.md) · [Theme Guide](docs/07-developers/theme-authoring-guide.md) · [Sandbox Security](docs/07-developers/security-and-sandbox.md)
-
-## Machine-Readable Metadata (`docs/_machine/`)
-- `docs/_machine/docs-index.json` · `docs/_machine/domains.json` · `docs/_machine/features.json` · `docs/_machine/requirements.json` · `docs/_machine/repo-map.json`
-
-# AGENT OPERATING DIRECTIVE
-1. Read `AGENTS.md`, `tail -n 15 docs/_machine/changelog.jsonl`, and `docs/02-planning/README.md` before coding to pick the next `[NEXT]`/`[PLANNED]` step (`STEP-01.1`..`05.4`).
-2. Enforce single central `.app/config.json` (no fragmented `preset.json`/`lms-policy.json`/`setting.json`; `.vk/` & `.obmap/` legacy fallback only), `Deep Explorer` (4 visual lenses) across modes, Unified Adaptive `<SettingsHub />` (*Dual Navigator*: Breadcrumb + Right Sidebar; `Account → Workspace → Vault`; no inline nav rail / tab-bar Quick Share or Quick View Lens), Track 2 zero-backend isolation in `src/prototype/` (`src/prototype/snapshots/<stage-id>/` immutable), Vault+Node granular `AS & WITH`, Xendit/Midtrans first, `CC BY-SA 4.0`, Headless Controller (`<= 300` lines), and explicit non-goal against enterprise project boards.
-3. Before ending ANY task touching code, SQL, config, or architecture docs, perform all 3 atomic changelog updates required by `AGENTS.md` Rule 11 (`docs/_machine/changelog.jsonl`, `docs/changelogs/YYYY-MM.md`, `docs/changelogs/README.md`).
+## Key Automation Commands
+- `npm run verify` — Typecheck, Vitest, ESLint, and Docs Scorecard
+- `npm run docs:build` / `npm run docs:check` — Build generated artifacts & validate Scorecard
+- `npm run work:start -- --type <feat|exp|fix|docs|refactor|test|chore> --slug <name>`
+- `npm run work:ship -- --type <feat|fix|docs|refactor|test|chore> [--phase <ID>] --area <domain> [--specs <path>] --summary "..."`
+- `npm run exp:abort -- [--archive]` — Abort an `exp/*` branch cleanly without touching `main` or docs
+- `npm run release:rollback -- [--soft|--hard]` / `npm run release:squash -- --from <vX.Y.Z> ...`
+- `npm run release -- --type <feat|fix|docs|refactor|test|chore|exp> [--phase <ID>] --area <domain> --specs <path> --summary "..."`

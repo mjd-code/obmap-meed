@@ -28,6 +28,7 @@ const isHidden = (name: string) => name.startsWith(".");
 export class FileSystemService {
   private vaultHandle: FileSystemDirectoryHandle | null = null;
   private nodeIdCounter = 0;
+  private writeChains = new Map<string, Promise<void>>();
 
   constructor() {
     eventBus.subscribe<NoteSyncRequestedPayload>(
@@ -60,14 +61,16 @@ export class FileSystemService {
   } | null> {
     // Feature detection first: browsers without the File System Access API
     // must get a clear message instead of a TypeError.
-    if (typeof (window as any).showDirectoryPicker !== "function") {
+    const pickerWindow = window as Window & {
+      showDirectoryPicker?: (options?: { mode?: "read" | "readwrite" }) => Promise<FileSystemDirectoryHandle>;
+    };
+    if (typeof pickerWindow.showDirectoryPicker !== "function") {
       throw new Error(
         "This browser cannot open folders on your computer — use Chrome or Edge on desktop.",
       );
     }
     try {
-      // @ts-ignore - File System Access API
-      const dirHandle = await window.showDirectoryPicker({ mode: "readwrite" });
+      const dirHandle = await pickerWindow.showDirectoryPicker({ mode: "readwrite" });
       this.attach(dirHandle);
       return { vaultName: dirHandle.name, handle: dirHandle };
     } catch (error) {
@@ -82,14 +85,17 @@ export class FileSystemService {
   async verifyPermission(handle?: FileSystemDirectoryHandle): Promise<boolean> {
     const target = handle ?? this.vaultHandle;
     if (!target) return false;
-    const anyHandle = target as any;
+    const permissionHandle = target as FileSystemDirectoryHandle & {
+      queryPermission?: (descriptor?: { mode?: "read" | "readwrite" }) => Promise<PermissionState>;
+      requestPermission?: (descriptor?: { mode?: "read" | "readwrite" }) => Promise<PermissionState>;
+    };
     try {
       if (
-        (await anyHandle.queryPermission?.({ mode: "readwrite" })) === "granted"
+        (await permissionHandle.queryPermission?.({ mode: "readwrite" })) === "granted"
       )
         return true;
       return (
-        (await anyHandle.requestPermission?.({ mode: "readwrite" })) ===
+        (await permissionHandle.requestPermission?.({ mode: "readwrite" })) ===
         "granted"
       );
     } catch {
@@ -99,7 +105,7 @@ export class FileSystemService {
 
   /**
    * Read vault structure and emit events for each discovered node.
-   * Hidden entries (dot-files, e.g. `.vault-config.json`) are ignored.
+   * Hidden entries (dot-files/dirs such as `.sidra/`) are ignored here and hydrated by `SidraBundleService`.
    */
   async readVaultStructure(
     dirHandle: FileSystemDirectoryHandle,
@@ -112,7 +118,7 @@ export class FileSystemService {
       parentId: string | null,
       path: string[],
     ): Promise<void> => {
-      // @ts-ignore
+      // @ts-expect-error - File System Access API iterator
       for await (const entry of handle.values()) {
         if (isHidden(entry.name)) continue;
 
@@ -174,7 +180,7 @@ export class FileSystemService {
     }[] = [];
 
     const walk = async (handle: FileSystemDirectoryHandle, path: string[]) => {
-      // @ts-ignore
+      // @ts-expect-error - File System Access API iterator
       for await (const entry of handle.values()) {
         if (isHidden(entry.name)) continue;
         if (entry.kind === "directory") {
@@ -227,24 +233,66 @@ export class FileSystemService {
     await this.saveFile(path, content);
   }
 
+  /** Wait until all queued file writes have settled. */
+  async flushPendingWrites(): Promise<void> {
+    if (this.writeChains.size === 0) return;
+    await Promise.allSettled([...this.writeChains.values()]);
+  }
+
   async saveFile(path: string[], content: string): Promise<void> {
-    if (!this.vaultHandle) {
+    const handle = this.vaultHandle;
+    if (!handle) {
       throw new Error("No vault is currently open");
     }
 
-    // Disk writes work offline; only cloud pushes are queued (SyncEngine).
-    const fileHandle = await this.getFileHandle(this.vaultHandle, path);
-    if (!fileHandle) throw new Error("Could not access file");
+    // Bind path, content, and handle immutably before any async hop
+    const frozenPath = [...path];
+    const frozenContent = String(content);
+    const key = frozenPath.join("/");
 
-    const writable = await fileHandle.createWritable();
-    await writable.write(content);
-    await writable.close();
+    const prev = this.writeChains.get(key) ?? Promise.resolve();
+    const task = prev.catch(() => undefined).then(async () => {
+      // Disk writes work offline; only cloud pushes are queued (SyncEngine).
+      const fileHandle = await this.getFileHandle(handle, frozenPath);
+      if (!fileHandle) throw new Error("Could not access file");
 
-    eventBus.emit(EventType.NOTE_UPDATED, { id: path.join("/"), content });
+      const writable = await fileHandle.createWritable();
+      try {
+        await writable.write(frozenContent);
+        await writable.close();
+      } catch (error) {
+        try {
+          await (writable as FileSystemWritableFileStream & { abort?: () => Promise<void> }).abort?.();
+        } catch {
+          // ignore abort failure
+        }
+        throw error;
+      }
+
+      eventBus.emit(EventType.NOTE_UPDATED, { id: key, content: frozenContent });
+    });
+
+    const chainTail = task.catch(() => undefined).finally(() => {
+      if (this.writeChains.get(key) === chainTail) {
+        this.writeChains.delete(key);
+      }
+    });
+    this.writeChains.set(key, chainTail);
+
+    return task;
   }
 
   async deleteEntry(path: string[], type: "file" | "folder"): Promise<boolean> {
     if (!this.vaultHandle || path.length === 0) return false;
+    const key = path.join("/");
+    const prefix = `${key}/`;
+    const pending = [...this.writeChains.entries()]
+      .filter(([k]) => k === key || (type === "folder" && k.startsWith(prefix)))
+      .map(([, p]) => p);
+    if (pending.length > 0) {
+      await Promise.allSettled(pending);
+    }
+
     try {
       const parent = await this.getDirectoryHandle(path.slice(0, -1), false);
       if (!parent) return false;
@@ -265,7 +313,21 @@ export class FileSystemService {
     type: "file" | "folder",
   ): Promise<boolean> {
     if (!this.vaultHandle || from.length === 0 || to.length === 0) return false;
-    if (from.join("/") === to.join("/")) return true;
+    const fromKey = from.join("/");
+    const toKey = to.join("/");
+    if (fromKey === toKey) return true;
+
+    const pending = [...this.writeChains.entries()]
+      .filter(
+        ([k]) =>
+          k === fromKey ||
+          k === toKey ||
+          (type === "folder" && (k.startsWith(`${fromKey}/`) || k.startsWith(`${toKey}/`))),
+      )
+      .map(([, p]) => p);
+    if (pending.length > 0) {
+      await Promise.allSettled(pending);
+    }
 
     try {
       if (type === "file") {
@@ -291,7 +353,7 @@ export class FileSystemService {
     to: string[],
   ): Promise<void> {
     await this.ensureDirectory(to);
-    // @ts-ignore
+    // @ts-expect-error - File System Access API iterator
     for await (const entry of source.values()) {
       if (entry.kind === "directory") {
         await this.copyDirectory(entry, [...to, entry.name]);

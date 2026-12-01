@@ -1,0 +1,18 @@
+#!/bin/sh
+# Sidra Conventional Commits validator hook
+MSG_FILE="$1"
+FIRST_LINE=$(head -n 1 "$MSG_FILE" | tr -d '\r')
+
+if echo "$FIRST_LINE" | grep -qiE '^(changes|wip|update|fix|temp|test|commit|asdf)\.?$'; then
+  echo "[commit-msg] ERROR: Generic commit message rejected: '$FIRST_LINE'"
+  echo "[commit-msg] Use Conventional Commits: <type>(<scope>): <meaningful summary >= 5 chars>"
+  exit 1
+fi
+
+if ! echo "$FIRST_LINE" | grep -qE '^(feat|fix|refactor|docs|test|chore|exp|perf|style)(\([a-z0-9,._-]+\))?!?: .{5,}'; then
+  echo "[commit-msg] ERROR: Invalid commit message format: '$FIRST_LINE'"
+  echo "[commit-msg] Expected: ^(feat|fix|refactor|docs|test|chore|exp|perf|style)(\(<scope>\))?!?: <description >= 5 chars>"
+  exit 1
+fi
+
+exit 0

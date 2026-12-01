@@ -1,9 +1,9 @@
-import React from "react";
-import { UserPlus, Trash2, Loader2, Cloud, Search } from "lucide-react";
+import React, { useState } from "react";
+import { Trash2, Loader2, Cloud } from "lucide-react";
 import { Avatar, AvatarFallback, AvatarImage } from "@/global/ui/avatar";
 import { Badge } from "@/global/ui/badge";
 import { Button } from "@/global/ui/button";
-import { Input } from "@/global/ui/input";
+import { ConfirmDestructiveDialog } from "@/global/ui/ConfirmDestructiveDialog";
 import {
   Select,
   SelectContent,
@@ -11,6 +11,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/global/ui/select";
+import { VaultMemberInvitePopover } from "@/domains/vault/components/VaultMemberInvitePopover";
 import {
   VAULT_MEMBER_ROLE_CONFIG,
   useVaultMemberController,
@@ -46,6 +47,7 @@ export const VaultMemberSection: React.FC<VaultMemberSectionProps> = ({
     suggestions,
     isSearching,
     showSuggestions,
+    setShowSuggestions,
     selectedUser,
     selectedRole,
     setSelectedRole,
@@ -59,6 +61,11 @@ export const VaultMemberSection: React.FC<VaultMemberSectionProps> = ({
     handleRemoveMember,
   } = useVaultMemberController({ vaultId, isCloud, currentUserId });
 
+  const [pendingRemoveMember, setPendingRemoveMember] = useState<{
+    userId: string;
+    label: string;
+  } | null>(null);
+
   // 1. Kondisi jika Local Vault: Tampilkan Ajakan Cloud Sync yang Ramah
   if (!isCloud) {
     return (
@@ -68,7 +75,7 @@ export const VaultMemberSection: React.FC<VaultMemberSectionProps> = ({
         </div>
         <div>
           <p className="text-xs font-medium text-foreground">Kolaborasi Khusus Cloud Vault</p>
-          <p className="vk-text-xs text-muted-foreground mt-0.5">
+          <p className="sidra-text-xs text-muted-foreground mt-0.5">
             Aktifkan Sinkronisasi Cloud untuk mengundang kolaborator ke vault ini.
           </p>
         </div>
@@ -84,109 +91,36 @@ export const VaultMemberSection: React.FC<VaultMemberSectionProps> = ({
 
   return (
     <div className="space-y-3 pt-2 text-xs">
-      {/* Form Tambah Anggota (Khusus Owner/Admin) */}
       {isOwnerOrAdmin && (
-        <div className="p-2.5 rounded-lg border border-border/70 bg-secondary/20 space-y-2">
-          <div className="flex items-center gap-1.5 text-muted-foreground font-medium vk-text-xs">
-            <UserPlus className="w-3.5 h-3.5 text-primary" />
-            <span>Undang Kolaborator ke {vaultName}</span>
-          </div>
-
-          <div className="flex flex-col sm:flex-row gap-2">
-            {/* Input Pencarian dengan Floating Popover */}
-            <div ref={searchBoxRef} className="relative flex-1">
-              <div className="relative">
-                <Input
-                  placeholder="Ketik Gmail atau User ID..."
-                  value={searchQuery}
-                  onChange={(e) => handleSearchChange(e.target.value)}
-                  onFocus={handleSearchFocus}
-                  className="h-8 text-xs pl-8 pr-7 bg-background"
-                />
-                <Search className="w-3.5 h-3.5 text-muted-foreground absolute left-2.5 top-2.5" />
-                {isSearching && (
-                  <Loader2 className="w-3.5 h-3.5 animate-spin text-muted-foreground absolute right-2.5 top-2.5" />
-                )}
-              </div>
-
-              {/* Floating Dropdown Autocomplete */}
-              {showSuggestions && suggestions.length > 0 && (
-                <div className="absolute z-50 left-0 right-0 mt-1 max-h-48 overflow-y-auto rounded-md border border-border bg-popover p-1 shadow-md animate-in fade-in-50">
-                  {suggestions.map((user) => (
-                    <button
-                      key={user.id}
-                      type="button"
-                      onClick={() => handleSelectUser(user)}
-                      className="w-full flex items-center gap-2 px-2 py-1.5 rounded text-left hover:bg-muted text-xs transition-colors"
-                    >
-                      <Avatar className="w-5 h-5 shrink-0">
-                        <AvatarImage src={user.avatar_url || ""} />
-                        <AvatarFallback className="vk-text-2xs">
-                          {(user.display_name || user.email || "U").charAt(0).toUpperCase()}
-                        </AvatarFallback>
-                      </Avatar>
-                      <div className="min-w-0 flex-1">
-                        <p className="font-medium text-foreground truncate">
-                          {user.display_name || "Pengguna Terdaftar"}
-                        </p>
-                        <p className="vk-text-2xs text-muted-foreground truncate">{user.email || user.id}</p>
-                      </div>
-                    </button>
-                  ))}
-                </div>
-              )}
-
-              {showSuggestions && !isSearching && suggestions.length === 0 && searchQuery.length >= 2 && (
-                <div className="absolute z-50 left-0 right-0 mt-1 rounded-md border border-border bg-popover p-2 text-center vk-text-xs text-muted-foreground shadow-md">
-                  Tidak ada pengguna cocok ditemukan.
-                </div>
-              )}
-            </div>
-
-            {/* Pemilih Peran */}
-            <Select value={selectedRole} onValueChange={(v) => setSelectedRole(v as VaultMemberRole)}>
-              <SelectTrigger className="h-8 text-xs w-full sm:w-32 bg-background shrink-0">
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent>
-                {INVITABLE_ROLES.map((r) => {
-                  const cfg = VAULT_MEMBER_ROLE_CONFIG[r];
-                  const Icon = cfg.icon;
-                  return (
-                    <SelectItem key={r} value={r} className="text-xs">
-                      <div className="flex items-center gap-1.5">
-                        <Icon className="w-3.5 h-3.5" />
-                        <span>{cfg.label}</span>
-                      </div>
-                    </SelectItem>
-                  );
-                })}
-              </SelectContent>
-            </Select>
-
-            {/* Tombol Undang */}
-            <Button
-              size="sm"
-              onClick={handleInvite}
-              disabled={!selectedUser || isSubmitting}
-              className="h-8 text-xs px-3 shrink-0 gap-1"
-            >
-              {isSubmitting ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <UserPlus className="w-3.5 h-3.5" />}
-              <span>Undang</span>
-            </Button>
-          </div>
-        </div>
+        <VaultMemberInvitePopover
+          vaultName={vaultName}
+          invitableRoles={INVITABLE_ROLES}
+          searchBoxRef={searchBoxRef}
+          searchQuery={searchQuery}
+          suggestions={suggestions}
+          isSearching={isSearching}
+          showSuggestions={showSuggestions}
+          setShowSuggestions={setShowSuggestions}
+          selectedUser={selectedUser}
+          selectedRole={selectedRole}
+          setSelectedRole={setSelectedRole}
+          isSubmitting={isSubmitting}
+          onSearchChange={handleSearchChange}
+          onSearchFocus={handleSearchFocus}
+          onSelectUser={handleSelectUser}
+          onInvite={handleInvite}
+        />
       )}
 
       {/* Daftar Anggota Aktif */}
       <div className="space-y-1.5">
-        <div className="flex items-center justify-between vk-text-xs text-muted-foreground px-0.5">
+        <div className="flex items-center justify-between sidra-text-xs text-muted-foreground px-0.5">
           <span>Anggota Vault ({members.length})</span>
           {loading && <Loader2 className="w-3 h-3 animate-spin" />}
         </div>
 
         {members.length === 0 && !loading ? (
-          <p className="vk-text-xs text-muted-foreground text-center py-2 bg-muted/10 rounded-md border border-border/40">
+          <p className="sidra-text-xs text-muted-foreground text-center py-2 bg-muted/10 rounded-md border border-border/40">
             Belum ada kolaborator luar yang ditambahkan ke vault ini.
           </p>
         ) : (
@@ -203,22 +137,22 @@ export const VaultMemberSection: React.FC<VaultMemberSectionProps> = ({
                   <div className="flex items-center gap-2 min-w-0">
                     <Avatar className="w-6 h-6 shrink-0">
                       <AvatarImage src={member.avatar_url || ""} />
-                      <AvatarFallback className="vk-text-2xs">
+                      <AvatarFallback className="sidra-text-2xs">
                         {(member.display_name || member.email || "U").charAt(0).toUpperCase()}
                       </AvatarFallback>
                     </Avatar>
                     <div className="min-w-0">
-                      <p className="font-medium text-foreground truncate vk-text-xs">
+                      <p className="font-medium text-foreground truncate sidra-text-xs">
                         {member.display_name || member.email || "Anggota"}
-                        {isSelf && <span className="ml-1 vk-text-2xs text-muted-foreground">(Anda)</span>}
+                        {isSelf && <span className="ml-1 sidra-text-2xs text-muted-foreground">(Anda)</span>}
                       </p>
-                      <p className="vk-text-2xs text-muted-foreground truncate">{member.email || member.user_id}</p>
+                      <p className="sidra-text-2xs text-muted-foreground truncate">{member.email || member.user_id}</p>
                     </div>
                   </div>
 
                   <div className="flex items-center gap-1.5 shrink-0">
                     {isOwnerRow ? (
-                      <Badge variant="outline" className={`vk-text-2xs h-5 px-1.5 font-medium ${cfg.color}`}>
+                      <Badge variant="outline" className={`sidra-text-2xs h-5 px-1.5 font-medium ${cfg.color}`}>
                         Pemilik Utama
                       </Badge>
                     ) : isOwnerOrAdmin && !isSelf ? (
@@ -227,12 +161,12 @@ export const VaultMemberSection: React.FC<VaultMemberSectionProps> = ({
                           value={member.role}
                           onValueChange={(val) => handleRoleChange(member.user_id, val as VaultMemberRole)}
                         >
-                          <SelectTrigger className="h-6 vk-text-2xs px-2 w-24">
+                          <SelectTrigger className="h-6 sidra-text-2xs px-2 w-24">
                             <SelectValue />
                           </SelectTrigger>
                           <SelectContent>
                             {INVITABLE_ROLES.map((r) => (
-                              <SelectItem key={r} value={r} className="vk-text-xs">
+                              <SelectItem key={r} value={r} className="sidra-text-xs">
                                 {VAULT_MEMBER_ROLE_CONFIG[r].label}
                               </SelectItem>
                             ))}
@@ -242,15 +176,21 @@ export const VaultMemberSection: React.FC<VaultMemberSectionProps> = ({
                         <Button
                           variant="ghost"
                           size="icon"
-                          className="h-6 w-6 text-destructive hover:bg-destructive/10"
-                          onClick={() => handleRemoveMember(member.user_id)}
+                          className="h-7 w-7 text-destructive hover:bg-destructive/10"
+                          onClick={() =>
+                            setPendingRemoveMember({
+                              userId: member.user_id,
+                              label: member.display_name || member.email || member.user_id,
+                            })
+                          }
                           title="Cabut Akses"
+                          aria-label={`Cabut akses ${member.display_name || member.email || "anggota"}`}
                         >
                           <Trash2 className="w-3 h-3" />
                         </Button>
                       </>
                     ) : (
-                      <Badge variant="outline" className={`vk-text-2xs h-5 px-1.5 font-medium ${cfg.color}`}>
+                      <Badge variant="outline" className={`sidra-text-2xs h-5 px-1.5 font-medium ${cfg.color}`}>
                         {cfg.label}
                       </Badge>
                     )}
@@ -261,6 +201,22 @@ export const VaultMemberSection: React.FC<VaultMemberSectionProps> = ({
           </div>
         )}
       </div>
+
+      <ConfirmDestructiveDialog
+        open={Boolean(pendingRemoveMember)}
+        onOpenChange={(next) => {
+          if (!next) setPendingRemoveMember(null);
+        }}
+        title="Cabut Akses Kolaborator?"
+        description={`Anggota "${pendingRemoveMember?.label ?? ""}" tidak lagi memiliki akses ke vault "${vaultName}".`}
+        confirmLabel="Ya, Cabut Akses"
+        onConfirm={async () => {
+          if (pendingRemoveMember) {
+            await handleRemoveMember(pendingRemoveMember.userId);
+            setPendingRemoveMember(null);
+          }
+        }}
+      />
     </div>
   );
 };

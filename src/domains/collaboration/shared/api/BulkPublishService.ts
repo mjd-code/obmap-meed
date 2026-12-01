@@ -15,8 +15,8 @@ import {
   ensurePublicNoteLicense,
   isNoteExcludedFromPublic,
 } from "@/domains/auth/shared/api/policyEngine";
-import type { Node } from "@/domains/graph/shared/utils/graph.types";
-import type { ExplorerNode } from "@/domains/workspace/components/WorkspaceFileExplorerTree";
+import type { Node } from "@/global/types/graph.types";
+import type { ExplorerNode } from "@/global/types/domainContracts";
 
 export type BulkItemStatus = "idle" | "bundling" | "publishing" | "success" | "failed";
 
@@ -202,11 +202,12 @@ export class BulkPublishService {
 
       onStateChange?.(successState);
       return successState;
-    } catch (err: any) {
+    } catch (err: unknown) {
+      const message = err instanceof Error ? err.message : undefined;
       const failedState: BulkPublishItemState = {
         ...item,
         status: "failed",
-        errorReason: err?.message || "Gagal mempublikasikan item.",
+        errorReason: message || "Gagal mempublikasikan item.",
       };
 
       onStateChange?.(failedState);

@@ -3,8 +3,8 @@
  * backup settings.
  *
  * Previously these lived in `localStorage['vault_backup_configs']`. That key is
- * read once as a migration and then removed; from then on the values belong to
- * the configuration vault (ConfigService section "backup").
+ * read once as a migration and then removed; from then on the values are managed
+ * in memory by `useBackupConfigStore`.
  */
 
 import { create } from 'zustand';

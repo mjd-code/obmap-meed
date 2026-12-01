@@ -8,6 +8,7 @@ import { useGraphStore, useNodeStore } from '@/global/stores';
 import { useGraphEngineStore } from '@/domains/graph/shared/stores/useGraphEngineStore';
 import { globalGraphInteractionStore } from '@/domains/graph/shared/stores/useGraphInteractionStore';
 import { defaultHierarchyColorConfig } from '@/domains/graph/shared/utils/hierarchyColors';
+import type { RenderNode } from '@/domains/graph/shared/utils/graph.types';
 
 describe('XMIND-STEP-05 + FloatingDock: Unified Floating Dock, Label Modes & Context Style Menu', () => {
   let container: HTMLDivElement;
@@ -92,7 +93,7 @@ describe('XMIND-STEP-05 + FloatingDock: Unified Floating Dock, Label Modes & Con
             <GraphCanvasUtilityDock
               depths={[0, 1]}
               hierarchy={defaultHierarchyColorConfig}
-              nodes={useNodeStore.getState().nodes}
+              nodes={useNodeStore.getState().nodes as unknown as RenderNode[]}
               links={[]}
               graphRef={{ current: undefined }}
               viewportWidth={1024}
@@ -270,7 +271,7 @@ describe('XMIND-STEP-05 + FloatingDock: Unified Floating Dock, Label Modes & Con
 
     // 7. GraphCanvasUtilityDock remains bottom-right
     const utilityDock = container.querySelector('button[aria-label="Mini-map"]')?.closest('div');
-    expect(utilityDock?.className).toContain('bottom-3');
+    expect(utilityDock?.className).toContain('bottom-10');
     expect(utilityDock?.className).toContain('right-3');
 
     // 8. Node Context Menu Style & Format popover works without side inspector panel

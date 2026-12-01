@@ -11,9 +11,18 @@ import type {
   MentionsResponse,
 } from "@/domains/metadata/shared/api/mentions.worker";
 import { scanMentions } from "@/domains/metadata/shared/api/mentions.worker";
-import type { Node } from "@/domains/graph/shared/utils/graph.types";
+import type { Node } from "@/global/types/graph.types";
 
 const DEBOUNCE_MS = 150;
+
+function hashContent(input: string): string {
+  let hash = 0x811c9dc5;
+  for (let i = 0; i < input.length; i += 1) {
+    hash ^= input.charCodeAt(i);
+    hash = Math.imul(hash, 0x01000193);
+  }
+  return (hash >>> 0).toString(36);
+}
 
 export function useUnlinkedMentions(
   nodes: Node[],
@@ -32,13 +41,15 @@ export function useUnlinkedMentions(
   const signature = useMemo(
     () =>
       files
-        .map((f) => `${f.id}:${f.name}:${(f.content ?? "").length}`)
+        .map((f) => `${f.id}:${f.name}:${hashContent(f.content ?? "")}`)
         .join("|"),
     [files],
   );
 
   useEffect(() => {
     let cancelled = false;
+    let activeWorker: Worker | null = null;
+    let activeHandle: ((event: MessageEvent<MentionsResponse>) => void) | null = null;
 
     const docs = files.map((f) => ({
       id: f.id,
@@ -63,10 +74,15 @@ export function useUnlinkedMentions(
         const worker = workerRef.current;
         const requestId = ++requestRef.current;
         const handle = (event: MessageEvent<MentionsResponse>) => {
-          if (cancelled || event.data.requestId !== requestRef.current) return;
-          setMentions(event.data.mentions);
+          if (event.data.requestId !== requestId) return;
           worker.removeEventListener("message", handle);
+          activeHandle = null;
+          if (!cancelled && event.data.requestId === requestRef.current) {
+            setMentions(event.data.mentions);
+          }
         };
+        activeWorker = worker;
+        activeHandle = handle;
         worker.addEventListener("message", handle);
         const message: MentionsRequest = { requestId, docs, patterns };
         worker.postMessage(message);
@@ -78,6 +94,10 @@ export function useUnlinkedMentions(
     return () => {
       cancelled = true;
       window.clearTimeout(timer);
+      if (activeWorker && activeHandle) {
+        activeWorker.removeEventListener("message", activeHandle);
+        activeHandle = null;
+      }
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [signature]);

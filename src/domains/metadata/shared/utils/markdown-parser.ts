@@ -20,7 +20,7 @@ export interface ParsedContent {
  */
 export function extractWikilinks(content: string): WikiLink[] {
   const wikilinks: WikiLink[] = [];
-  const wikilinkRegex = /\[\[([^\]|]+)(?:\|([^\]]+))?\]\]/g;
+  const wikilinkRegex = /\[\[((?:\[[^\]]*\]|[^\]|[\n]|\[(?![^\]]*\]))+)(?:\|([^\]]+))?\]\]/g;
   
   let match;
   while ((match = wikilinkRegex.exec(content)) !== null) {

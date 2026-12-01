@@ -4,8 +4,7 @@ import type { GraphConfigState } from '@/domains/graph/shared/stores/useGraphSto
 import type { LayoutMode, MindmapOrientation } from '@/domains/graph/shared/utils/graph.types';
 import { defaultGraphConfig, mergeGraphConfig } from '@/domains/graph/shared/stores/useGraphStore';
 import {
-  LEGACY_OBMAP_KEYS,
-  VK_STORAGE_KEYS,
+  SIDRA_STORAGE_KEYS,
   createMigratingStateStorage,
 } from '@/global/utils/storageKeyMigrator';
 
@@ -89,12 +88,9 @@ export const useGraphTemplatesStore = create<GraphTemplatesState>()(
         }),
     }),
     {
-      name: VK_STORAGE_KEYS.LS_GRAPH_TEMPLATES,
+      name: SIDRA_STORAGE_KEYS.LS_GRAPH_TEMPLATES,
       storage: createJSONStorage(() =>
-        createMigratingStateStorage(
-          VK_STORAGE_KEYS.LS_GRAPH_TEMPLATES,
-          LEGACY_OBMAP_KEYS.LS_GRAPH_TEMPLATES,
-        ),
+        createMigratingStateStorage(SIDRA_STORAGE_KEYS.LS_GRAPH_TEMPLATES),
       ),
     }
   )

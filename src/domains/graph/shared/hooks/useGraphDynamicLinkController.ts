@@ -10,7 +10,7 @@ export interface DynamicLinkNode {
   depth: number;
   tags: string[];
   wikilinks?: string[];
-  mediaType?: "image" | "audio" | "video" | "pdf";
+  mediaType?: "image" | "audio" | "video" | "pdf" | "epub";
 }
 
 export interface DynamicLinkItem {

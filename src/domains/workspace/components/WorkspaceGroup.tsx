@@ -6,25 +6,21 @@
 
 import { useState } from "react";
 import { cn } from "@/global/utils";
-import {
-  X,
-  Pin,
-  SplitSquareHorizontal,
-  SplitSquareVertical,
-  Plus,
-  FolderTree,
-  Settings2,
-} from "lucide-react";
-import { useUIStore } from "@/global/stores"; // <-- PASTIKAN DI-IMPORT
-import { Button } from "@/global/ui/button";
+import { useUIStore } from "@/global/stores";
+import { useIsMobile } from "@/global/hooks/useMobile";
+import { useMobileKeyboardCompact } from "@/global/hooks/useVisualViewport";
 import { LeafView } from "@/domains/workspace/components/WorkspaceViewRegistry";
+import { WorkspaceSlidingPanes } from "@/domains/workspace/components/WorkspaceSlidingPanes";
+import { WorkspaceGroupTabStrip } from "@/domains/workspace/components/WorkspaceGroupTabStrip";
 import { useWorkspaceStore } from "@/domains/workspace/shared/stores/useWorkspaceStore";
+import { useSidraConfigStore } from "@/domains/settings/shared/stores/useSidraConfigStore";
+import {
+  sidebarDockRegistry,
+  useChromeRegistryVersion,
+} from "@/domains/workspace/shared/api/WorkspaceChromeRegistries";
 import type { WorkspaceGroup } from "@/domains/workspace/shared/utils/workspace.types";
-import { TabContextMenu } from "@/domains/workspace/components/WorkspaceTabContextMenu";
 
 type Edge = "left" | "right" | "top" | "bottom" | null;
-
-const DRAG_KEY = "application/x-workspace-leaf";
 
 export function WorkspaceGroup({
   group,
@@ -46,8 +42,24 @@ export function WorkspaceGroup({
 
   const [dropIndex, setDropIndex] = useState<number | null>(null);
   const [edge, setEdge] = useState<Edge>(null);
+  const isMobile = useIsMobile();
+  const hideChromeForMobileIme = useMobileKeyboardCompact();
+  const config = useSidraConfigStore((s) => s.config);
+  useChromeRegistryVersion();
+
+  const tabBarPosition = isMobile
+    ? config.appearance.chrome.mobile.tab_bar_position
+    : config.appearance.chrome.desktop.tab_bar_position;
+  const topbarMode = isMobile
+    ? config.appearance.chrome.mobile.topbar_mode
+    : config.appearance.chrome.desktop.topbar_mode;
+  const isFullscreenAutoHide = topbarMode === "auto-hide" || topbarMode === "hidden";
+  const tabStyle = config.appearance.chrome.desktop.tab_style;
+
   const isLeftSidebarOpen = useUIStore(
-    (s) => s.activeTool === "files" || s.activeTool === "vcs",
+    (s) =>
+      s.activeTool !== null &&
+      !sidebarDockRegistry.getPanelsForSide("right", config).some((p) => p.id === s.activeTool),
   );
   const rightSidebarOpen = useUIStore((s) => s.rightSidebarOpen);
 
@@ -55,9 +67,6 @@ export function WorkspaceGroup({
     group.leaves.find((l) => l.id === group.activeLeafId) ??
     group.leaves[0] ??
     null;
-
-  const readLeafId = (e: React.DragEvent) =>
-    e.dataTransfer.getData(DRAG_KEY) || e.dataTransfer.getData("text/plain");
 
   const edgeFromEvent = (e: React.DragEvent<HTMLDivElement>): Edge => {
     const rect = e.currentTarget.getBoundingClientRect();
@@ -72,6 +81,8 @@ export function WorkspaceGroup({
 
   return (
     <div
+      data-tab-bar-position={tabBarPosition}
+      data-tab-style={tabStyle}
       className={cn(
         "flex flex-col min-w-0 min-h-0 h-full bg-background",
         isActive && "ring-1 ring-inset ring-sidebar-ring/40",
@@ -83,166 +94,33 @@ export function WorkspaceGroup({
         - Mobile & Tablet (< lg): Menjadi BOTTOM BAR (order-2) dengan border-t
         - Desktop (>= lg): Tetap menjadi HEADER/TOP BAR (lg:order-1) dengan border-b
       */}
-      <div className="h-10 flex items-stretch border-t lg:border-t-0 lg:border-b border-border bg-muted/30 shrink-0 select-none order-2 lg:order-1">
+      {tabBarPosition !== "hidden" && !hideChromeForMobileIme && (
+        <WorkspaceGroupTabStrip
+          group={group}
+          activeLeaf={activeLeaf}
+          tabBarPosition={tabBarPosition}
+          tabStyle={tabStyle}
+          isFullscreenAutoHide={isFullscreenAutoHide}
+          isLeftSidebarOpen={isLeftSidebarOpen}
+          rightSidebarOpen={rightSidebarOpen}
+          dropIndex={dropIndex}
+          setDropIndex={setDropIndex}
+          setActiveLeaf={setActiveLeaf}
+          setActiveGroup={setActiveGroup}
+          closeLeaf={closeLeaf}
+          moveLeaf={moveLeaf}
+          openView={openView}
+          splitGroup={splitGroup}
+        />
+      )}
 
-        {/* 1. Fixed Left: Explorer Sidebar Toggle Button (Muncul di mobile) */}
-        <Button
-          type="button"
-          variant="ghost"
-          size="icon"
-          onClick={() => {
-            useUIStore.getState().setActiveTool(isLeftSidebarOpen ? null : "files");
-          }}
-          className={cn(
-            "h-10 w-10 rounded-none border-r border-border shrink-0 text-muted-foreground hover:text-foreground hover:bg-accent/50 md:hidden",
-            isLeftSidebarOpen && "bg-accent/60 text-primary",
-          )}
-          title="Toggle Explorer Sidebar (Files)"
-          aria-label="Toggle Sidebar"
-        >
-          <FolderTree className="w-3.5 h-3.5" />
-        </Button>
-
-        {/* 2. Scrollable Middle: Khusus deretan Tabs Window yang bisa discroll */}
-        <div className="flex-1 flex items-stretch min-w-0 overflow-x-auto no-scrollbar">
-          {group.leaves.map((leaf, index) => {
-            const isLastPinned = leaf.pinned && !group.leaves[index + 1]?.pinned;
-
-            return (
-              <TabContextMenu key={leaf.id} leaf={leaf} group={group} index={index}>
-                <div
-                  draggable
-                  onDragStart={(e) => {
-                    e.dataTransfer.setData(DRAG_KEY, leaf.id);
-                    e.dataTransfer.setData("text/plain", leaf.id);
-                    e.dataTransfer.effectAllowed = "move";
-                  }}
-                  onDragOver={(e) => {
-                    e.preventDefault();
-                    setDropIndex(index);
-                  }}
-                  onDragLeave={() => setDropIndex((i) => (i === index ? null : i))}
-                  onDrop={(e) => {
-                    e.preventDefault();
-                    e.stopPropagation();
-                    const id = readLeafId(e);
-                    setDropIndex(null);
-                    if (id) moveLeaf(id, group.id, index);
-                  }}
-                  onClick={() => setActiveLeaf(group.id, leaf.id)}
-                  onDoubleClick={(e) => {
-                    e.currentTarget.dispatchEvent(
-                      new MouseEvent("contextmenu", {
-                        bubbles: true,
-                        cancelable: true,
-                        clientX: e.clientX,
-                        clientY: e.clientY,
-                      })
-                    );
-                  }}
-                  className={cn(
-                    "group relative flex items-center gap-2 px-3 text-xs cursor-pointer select-none whitespace-nowrap border-r border-border shrink-0 transition-colors",
-                    leaf.id === activeLeaf?.id
-                      ? "bg-background text-foreground shadow-xs font-medium"
-                      : "text-muted-foreground hover:bg-accent/40 hover:text-foreground",
-                    leaf.pinned && "bg-muted/40 font-medium",
-                    isLastPinned && "border-r-2 border-r-border/80 shadow-[1px_0_0_0_hsl(var(--border))]",
-                    dropIndex === index && "border-l-2 border-l-primary"
-                  )}
-                  title={leaf.pinned ? `[Pinned] ${leaf.view.title}` : leaf.view.title}
-                >
-                  {leaf.pinned && <Pin className="w-3 h-3 shrink-0 text-primary rotate-45" />}
-                  <span className={cn("truncate", leaf.pinned ? "max-w-[7rem]" : "max-w-[12rem]")}>
-                    {leaf.view.title}
-                  </span>
-                  {!leaf.pinned && (
-                    <button
-                      aria-label={`Close ${leaf.view.title}`}
-                      className="opacity-0 group-hover:opacity-100 hover:text-foreground p-0.5 rounded transition-opacity"
-                      onClick={(e) => {
-                        e.stopPropagation();
-                        closeLeaf(leaf.id);
-                      }}
-                    >
-                      <X className="w-3 h-3" />
-                    </button>
-                  )}
-                </div>
-              </TabContextMenu>
-            );
-          })}
-
-          <div
-            className="flex-1 min-w-8"
-            onDragOver={(e) => e.preventDefault()}
-            onDrop={(e) => {
-              e.preventDefault();
-              const id = readLeafId(e);
-              if (id) moveLeaf(id, group.id);
-            }}
-          />
-        </div>
-
-        {/* 3. Fixed Right: Add Tab, Split Tabs (Desktop), & Settings Sidebar (Mobile) */}
-        <div className="flex items-center gap-0.5 px-1 shrink-0 border-l border-border bg-muted/30">
-          <Button
-            variant="ghost"
-            size="icon"
-            className="h-7 w-7 text-muted-foreground hover:text-foreground"
-            aria-label="New tab"
-            title="New tab"
-            onClick={() => {
-              setActiveGroup(group.id);
-              openView({ type: "empty", title: "New tab" });
-            }}
-          >
-            <Plus className="w-3.5 h-3.5" />
-          </Button>
-          <Button
-            variant="ghost"
-            size="icon"
-            className="hidden md:inline-flex h-7 w-7 text-muted-foreground hover:text-foreground"
-            aria-label="Split right"
-            title="Split right"
-            onClick={() => splitGroup(group.id, "horizontal")}
-          >
-            <SplitSquareHorizontal className="w-3.5 h-3.5" />
-          </Button>
-          <Button
-            variant="ghost"
-            size="icon"
-            className="hidden md:inline-flex h-7 w-7 text-muted-foreground hover:text-foreground"
-            aria-label="Split down"
-            title="Split down"
-            onClick={() => splitGroup(group.id, "vertical")}
-          >
-            <SplitSquareVertical className="w-3.5 h-3.5" />
-          </Button>
-        </div>
-
-        <Button
-          type="button"
-          variant="ghost"
-          size="icon"
-          onClick={() => useUIStore.getState().toggleRightSidebar()}
-          className={cn(
-            "h-10 w-10 rounded-none border-l border-border shrink-0 text-muted-foreground hover:text-foreground hover:bg-accent/50 md:hidden",
-            rightSidebarOpen && "bg-accent/60 text-primary",
-          )}
-          title="Toggle Settings Sidebar"
-          aria-label="Toggle Settings Sidebar"
-        >
-          <Settings2 className="w-3.5 h-3.5" />
-        </Button>
-      </div>
-
-      {/* 
-        CONTENT AREA (Leaf View):
-        - Mobile & Tablet (< lg): Berada di bagian atas/tengah (order-1)
-        - Desktop (>= lg): Berada di bawah Tab strip (lg:order-2)
-      */}
       <div
-        className="relative flex-1 min-h-0 overflow-hidden order-1 lg:order-2"
+        className={cn(
+          "relative flex-1 min-h-0 overflow-hidden",
+          tabBarPosition === "top" && "order-2",
+          tabBarPosition === "bottom" && "order-1",
+          tabBarPosition === "adaptive" && "order-1 lg:order-2",
+        )}
         onDragOver={(e) => {
           e.preventDefault();
           setEdge(edgeFromEvent(e));
@@ -250,7 +128,9 @@ export function WorkspaceGroup({
         onDragLeave={() => setEdge(null)}
         onDrop={(e) => {
           e.preventDefault();
-          const id = readLeafId(e);
+          const id =
+            e.dataTransfer.getData("application/x-workspace-leaf") ||
+            e.dataTransfer.getData("text/plain");
           const where = edgeFromEvent(e);
           setEdge(null);
           if (!id) return;
@@ -266,18 +146,27 @@ export function WorkspaceGroup({
           );
         }}
       >
-        {group.leaves.map((leaf) => {
-          const isTabActive = leaf.id === activeLeaf?.id;
-          return (
-            <div
-              key={leaf.id}
-              className={cn("w-full h-full min-h-0", !isTabActive && "hidden")}
-              aria-hidden={!isTabActive}
-            >
-              <LeafView leaf={leaf} isActive={isTabActive} />
-            </div>
-          );
-        })}
+        {tabStyle === "stacked" ? (
+          <WorkspaceSlidingPanes
+            groupId={group.id}
+            leaves={group.leaves}
+            activeLeafId={activeLeaf?.id ?? null}
+            onSelectLeaf={setActiveLeaf}
+          />
+        ) : (
+          group.leaves.map((leaf) => {
+            const isTabActive = leaf.id === activeLeaf?.id;
+            return (
+              <div
+                key={leaf.id}
+                className={cn("w-full h-full min-h-0", !isTabActive && "hidden")}
+                aria-hidden={!isTabActive}
+              >
+                <LeafView leaf={leaf} isActive={isTabActive} />
+              </div>
+            );
+          })
+        )}
 
         {edge && (
           <div

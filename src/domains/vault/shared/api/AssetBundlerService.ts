@@ -63,7 +63,8 @@ export class AssetBundlerService {
       );
 
       for (const slug of wikilinkSlugs) {
-        const status = (noteStatusMap.get(slug) as any) || "missing";
+        const status =
+          (noteStatusMap.get(slug) as GhostLinkAudit["status"] | undefined) || "missing";
         const isGhost = status !== "published";
         ghostLinks.push({ targetSlug: slug, status, isGhost });
       }

@@ -10,7 +10,7 @@
 export type VaultRepositoryKind = "memory" | "indexeddb" | "filesystem" | "cloud";
 
 export interface VaultCapabilities {
-  /** Can write the derived `.vault-config.json` next to the notes. */
+  /** Can write the portable `.sidra/config.json` bundle next to the notes. */
   canWriteFolderConfig: boolean;
   /** Can remember a directory handle across page loads. */
   canPersistHandle: boolean;

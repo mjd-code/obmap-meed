@@ -38,7 +38,7 @@ export function GraphFloatingDockPopoverContent({ cluster, ctrl }: GraphFloating
       <div className="space-y-3">
         {ctrl.isDeterministic && (
           <div className="rounded-xl border border-warning/40 bg-warning/10 p-3 space-y-2">
-            <p className="vk-text-xs text-foreground leading-relaxed">
+            <p className="sidra-text-xs text-foreground leading-relaxed">
               Simulasi fisika dinonaktifkan pada layout deterministik agar koordinat node tetap presisi tanpa jitter.
             </p>
             <Button
@@ -53,7 +53,13 @@ export function GraphFloatingDockPopoverContent({ cluster, ctrl }: GraphFloating
             </Button>
           </div>
         )}
-        <div className={cn(ctrl.isDeterministic && 'opacity-50 pointer-events-none select-none')}>
+        <div
+          ref={(el) => {
+            if (el) el.inert = ctrl.isDeterministic;
+          }}
+          aria-disabled={ctrl.isDeterministic}
+          className={cn(ctrl.isDeterministic && 'opacity-50 pointer-events-none select-none')}
+        >
           <FreeForceControls forces={ctrl.config.forces} onUpdate={ctrl.actions.updateForceConfig} />
         </div>
       </div>
@@ -85,11 +91,11 @@ export function GraphFloatingDockPopoverContent({ cluster, ctrl }: GraphFloating
         <div className="rounded-xl border border-border/70 bg-card/60 p-2.5 space-y-1.5">
           <Button type="button" variant={ctrl.layoutArrangement === 'custom' ? 'secondary' : 'ghost'} size="sm" onClick={ctrl.actions.toggleArrangementMode} className="w-full h-8 justify-between text-xs">
             <span className="flex items-center gap-2"><Sparkles className="h-3.5 w-3.5" />Tata Letak Manual</span>
-            <span className="vk-text-2xs font-mono text-muted-foreground">{ctrl.layoutArrangement === 'custom' ? 'Flex' : 'Strict'}</span>
+            <span className="sidra-text-2xs font-mono text-muted-foreground">{ctrl.layoutArrangement === 'custom' ? 'Flex' : 'Strict'}</span>
           </Button>
           <Button type="button" variant={ctrl.showMindmapRelationships ? 'secondary' : 'ghost'} size="sm" aria-pressed={ctrl.showMindmapRelationships} onClick={ctrl.actions.toggleShowRelationships} className="w-full h-8 justify-between text-xs">
             <span className="flex items-center gap-2"><Link2 className="h-3.5 w-3.5" />Relasi [[Wikilinks]]</span>
-            <span className="vk-text-2xs font-mono text-muted-foreground">{ctrl.showMindmapRelationships ? 'On' : 'Off'}</span>
+            <span className="sidra-text-2xs font-mono text-muted-foreground">{ctrl.showMindmapRelationships ? 'On' : 'Off'}</span>
           </Button>
         </div>
       </div>

@@ -33,7 +33,7 @@ export function SchemaSettings() {
   const {
     setStrictMode,
     addProperty,
-    updateProperty,
+    updatePropertyAtIndex,
     removeProperty,
     moveProperty,
     resetSchema,
@@ -86,14 +86,14 @@ export function SchemaSettings() {
       <div className="space-y-3">
         {schema.properties.map((rule, index) => (
           <div
-            key={rule.key}
+            key={index}
             className="rounded-lg border border-border p-3 space-y-3"
           >
             <div className="flex items-center gap-2">
               <Input
                 value={rule.key}
                 onChange={(e) =>
-                  updateProperty(rule.key, { key: e.target.value })
+                  updatePropertyAtIndex(index, { key: e.target.value })
                 }
                 className="h-8 font-mono text-xs"
                 aria-label="Property name"
@@ -101,7 +101,7 @@ export function SchemaSettings() {
               {rule.required && (
                 <Badge
                   variant="secondary"
-                  className="vk-text-2xs flex-shrink-0"
+                  className="sidra-text-2xs flex-shrink-0"
                 >
                   Mandatory
                 </Badge>
@@ -143,7 +143,7 @@ export function SchemaSettings() {
                 <Select
                   value={rule.type}
                   onValueChange={(v) =>
-                    updateProperty(rule.key, { type: v as SchemaPropertyType })
+                    updatePropertyAtIndex(index, { type: v as SchemaPropertyType })
                   }
                 >
                   <SelectTrigger className="h-8 text-xs">
@@ -170,7 +170,7 @@ export function SchemaSettings() {
                 <Select
                   value={rule.visibility}
                   onValueChange={(v) =>
-                    updateProperty(rule.key, {
+                    updatePropertyAtIndex(index, {
                       visibility: v as PropertyVisibility,
                     })
                   }
@@ -199,7 +199,7 @@ export function SchemaSettings() {
                 <Input
                   value={rule.defaultValue ?? ""}
                   onChange={(e) =>
-                    updateProperty(rule.key, { defaultValue: e.target.value })
+                    updatePropertyAtIndex(index, { defaultValue: e.target.value })
                   }
                   className="h-8 text-xs"
                   placeholder="empty"
@@ -213,7 +213,7 @@ export function SchemaSettings() {
                 <Input
                   value={rule.taxonomyPrefix ?? ""}
                   onChange={(e) =>
-                    updateProperty(rule.key, { taxonomyPrefix: e.target.value })
+                    updatePropertyAtIndex(index, { taxonomyPrefix: e.target.value })
                   }
                   className="h-8 text-xs font-mono"
                   placeholder="century/"
@@ -226,7 +226,7 @@ export function SchemaSettings() {
               <Switch
                 checked={rule.required}
                 onCheckedChange={(v) =>
-                  updateProperty(rule.key, { required: v })
+                  updatePropertyAtIndex(index, { required: v })
                 }
               />
             </div>

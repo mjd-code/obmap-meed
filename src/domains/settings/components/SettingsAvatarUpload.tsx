@@ -88,7 +88,9 @@ export function AvatarUpload({ size = "lg" }: AvatarUploadProps) {
         type="button"
         size="icon"
         variant="secondary"
-        className="absolute bottom-0 right-0 h-8 w-8 rounded-full shadow-md opacity-0 group-hover:opacity-100 transition-opacity"
+        aria-label="Unggah foto profil"
+        title="Unggah foto profil"
+        className="absolute bottom-0 right-0 h-8 w-8 rounded-full shadow-md opacity-100 md:opacity-0 md:group-hover:opacity-100 focus-visible:opacity-100 transition-opacity"
         onClick={() => inputRef.current?.click()}
         disabled={isUploading}
       >

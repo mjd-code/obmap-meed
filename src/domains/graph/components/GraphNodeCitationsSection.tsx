@@ -17,6 +17,7 @@ import {
   Edit2,
 } from "lucide-react";
 import { useGraphNodeCitationsController } from "@/domains/graph/shared/hooks/useGraphNodeCitationsController";
+import { useTranslation } from "@/global/i18n";
 
 export interface NodeCitationsSectionProps {
   content: string;
@@ -31,6 +32,7 @@ export const NodeCitationsSection = ({
   onChange,
   onCitationClick,
 }: NodeCitationsSectionProps) => {
+  const { t } = useTranslation();
   const ctrl = useGraphNodeCitationsController({ content, onContentChange, onChange });
 
   if (ctrl.totalCount === 0 && !ctrl.isOpen) return null;
@@ -42,7 +44,7 @@ export const NodeCitationsSection = ({
       className="mt-2 pt-2 border-t border-border/30"
       id="node-citations-section"
     >
-      <CollapsibleTrigger className="flex items-center justify-between w-full py-1 text-xs font-medium text-muted-foreground hover:text-foreground transition-colors group">
+      <CollapsibleTrigger className="flex items-center justify-between w-full py-1 sidra-text-xs font-medium text-muted-foreground hover:text-foreground transition-colors group">
         <div className="flex items-center gap-1.5">
           {ctrl.isOpen ? (
             <ChevronDown className="w-3.5 h-3.5 transition-transform" />
@@ -50,19 +52,19 @@ export const NodeCitationsSection = ({
             <ChevronRight className="w-3.5 h-3.5 transition-transform" />
           )}
           <Bookmark className="w-3.5 h-3.5 text-primary/70" />
-          <span>Footnotes & Citations</span>
+          <span>{t("editor.citationsTitle")}</span>
         </div>
         <div className="flex items-center gap-1.5">
           {ctrl.unresolved.length > 0 && (
             <span
-              title={`${ctrl.unresolved.length} kutipan belum memiliki definisi`}
-              className="flex items-center vk-text-2xs text-warning font-normal gap-1"
+              title={t("editor.citationsPending", { count: ctrl.unresolved.length })}
+              className="flex items-center sidra-text-2xs text-warning font-normal gap-1"
             >
               <AlertCircle className="w-3 h-3" />
-              <span>{ctrl.unresolved.length} pending</span>
+              <span>{t("editor.citationsPending", { count: ctrl.unresolved.length })}</span>
             </span>
           )}
-          <Badge variant="secondary" className="vk-text-2xs h-4 px-1.5 font-normal">
+          <Badge variant="secondary" className="sidra-text-2xs h-4 px-1.5 font-normal">
             {ctrl.totalCount}
           </Badge>
         </div>
@@ -76,25 +78,25 @@ export const NodeCitationsSection = ({
             <div
               key={def.label}
               id={`citation-def-${def.label}`}
-              className="p-1.5 rounded-md bg-muted/20 hover:bg-muted/30 transition-all border border-border/20 text-xs space-y-1 group"
+              className="p-1.5 rounded-md bg-muted/20 hover:bg-muted/30 transition-all border border-border/20 sidra-text-xs space-y-1 group"
             >
               <div className="flex items-center justify-between">
                 <div className="flex items-center gap-1.5 min-w-0">
-                  <span className="shrink-0 px-1 py-0.2 rounded vk-text-2xs font-mono font-semibold bg-primary/10 text-primary border border-primary/20">
+                  <span className="shrink-0 px-1 py-0.5 rounded sidra-text-2xs font-mono font-semibold bg-primary/10 text-primary border border-primary/20">
                     [^{def.label}]
                   </span>
                   {!isCurrentlyEditing && (
                     <span
                       onClick={() => onCitationClick?.(def.label)}
-                      className="truncate vk-text-xs text-foreground/90 cursor-pointer hover:text-primary transition-colors select-text"
-                      title={def.text || "Belum ada teks"}
+                      className="truncate sidra-text-xs text-foreground/90 cursor-pointer hover:text-primary transition-colors select-text"
+                      title={def.text || t("editor.citationsEmpty")}
                     >
-                      {def.text || <em className="text-muted-foreground">Belum diisi</em>}
+                      {def.text || <em className="text-muted-foreground">{t("editor.citationsEmpty")}</em>}
                     </span>
                   )}
                 </div>
 
-                <div className="flex items-center gap-1 opacity-70 group-hover:opacity-100 transition-opacity shrink-0">
+                <div className="flex items-center gap-1 opacity-100 md:opacity-70 md:group-hover:opacity-100 transition-opacity shrink-0">
                   {def.url && (
                     <a
                       href={def.url}
@@ -114,8 +116,9 @@ export const NodeCitationsSection = ({
                         ? ctrl.handleSaveEdit(def.label)
                         : ctrl.handleStartEdit(def.label, def.text)
                     }
-                    className="h-5 px-1.5 vk-text-2xs text-muted-foreground hover:text-foreground"
-                    title={isCurrentlyEditing ? "Simpan" : "Edit Cepat"}
+                    className="h-6 px-1.5 sidra-text-2xs text-muted-foreground hover:text-foreground"
+                    title={isCurrentlyEditing ? t("editor.citationsSave") : t("editor.citationsQuickEdit")}
+                    aria-label={isCurrentlyEditing ? t("editor.citationsSave") : t("editor.citationsQuickEdit")}
                   >
                     {isCurrentlyEditing ? (
                       <Check className="w-3 h-3 text-primary" />
@@ -127,8 +130,9 @@ export const NodeCitationsSection = ({
                     variant="ghost"
                     size="sm"
                     onClick={() => ctrl.handleDelete(def.label)}
-                    className="h-5 px-1.5 vk-text-2xs text-muted-foreground hover:text-destructive"
-                    title="Hapus"
+                    className="h-6 px-1.5 sidra-text-2xs text-muted-foreground hover:text-destructive"
+                    title={t("editor.citationsDelete")}
+                    aria-label={t("editor.citationsDelete")}
                   >
                     <Trash2 className="w-3 h-3" />
                   </Button>
@@ -145,26 +149,26 @@ export const NodeCitationsSection = ({
                         ctrl.handleSaveEdit(def.label);
                       }
                     }}
-                    placeholder="Tulis definisi kutipan / footnote..."
+                    placeholder={t("editor.citationsPlaceholder")}
                     rows={2}
-                    className="w-full text-xs p-1.5 rounded bg-background border border-border/50 outline-none focus:border-primary/60 resize-none leading-relaxed"
+                    className="w-full sidra-text-xs p-1.5 rounded bg-background border border-border/50 outline-none focus:border-primary/60 resize-none leading-relaxed"
                   />
                   <div className="flex justify-end gap-1">
                     <Button
                       variant="ghost"
                       size="sm"
                       onClick={() => ctrl.setEditingLabel(null)}
-                      className="h-5 vk-text-2xs px-2"
+                      className="h-6 sidra-text-2xs px-2"
                     >
-                      Batal
+                      {t("editor.cancel")}
                     </Button>
                     <Button
                       variant="default"
                       size="sm"
                       onClick={() => ctrl.handleSaveEdit(def.label)}
-                      className="h-5 vk-text-2xs px-2"
+                      className="h-6 sidra-text-2xs px-2"
                     >
-                      Simpan
+                      {t("editor.citationsSave")}
                     </Button>
                   </div>
                 </div>
@@ -175,12 +179,12 @@ export const NodeCitationsSection = ({
 
         {ctrl.unresolved.length > 0 && (
           <div className="pt-1 flex flex-wrap gap-1 items-center">
-            <span className="vk-text-2xs text-muted-foreground/70 mr-1">Belum terisi:</span>
+            <span className="sidra-text-2xs text-muted-foreground/70 mr-1">{t("editor.citationsUnfilled")}</span>
             {ctrl.unresolved.map((u) => (
               <Badge
                 key={u.label}
                 variant="outline"
-                className="vk-text-2xs h-4 px-1 text-warning border-warning/30 cursor-pointer hover:bg-warning/10"
+                className="sidra-text-2xs h-4 px-1 text-warning border-warning/30 cursor-pointer hover:bg-warning/10"
                 onClick={() => ctrl.handleStartEdit(u.label, "")}
               >
                 [^{u.label}] +
@@ -194,10 +198,10 @@ export const NodeCitationsSection = ({
             variant="ghost"
             size="sm"
             onClick={ctrl.handleAddNew}
-            className="w-full h-6 vk-text-2xs text-muted-foreground hover:text-foreground justify-center gap-1 border border-dashed border-border/40"
+            className="w-full h-7 sidra-text-2xs text-muted-foreground hover:text-foreground justify-center gap-1 border border-dashed border-border/40"
           >
             <Plus className="w-3 h-3" />
-            Tambah Kutipan [^{ctrl.nextNumber}]
+            {t("editor.citationsAdd", { num: ctrl.nextNumber })}
           </Button>
         </div>
       </CollapsibleContent>

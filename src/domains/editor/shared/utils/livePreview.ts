@@ -8,7 +8,10 @@ import {
 } from "@codemirror/view";
 import { RangeSetBuilder } from "@codemirror/state";
 import { syntaxTree } from "@codemirror/language";
-import { tableLivePreviewPlugin } from "@/domains/editor/shared/utils/cmTableWidget";
+import {
+  tableLivePreviewPlugin,
+  type TablePreviewContextGetter,
+} from "@/domains/editor/shared/utils/cmTableWidget";
 
 /**
  * Live preview: hides markdown syntax markers on lines the cursor is not on,
@@ -107,7 +110,20 @@ function buildDecorations(view: EditorView): DecorationSet {
         if (HIDDEN_MARKS.has(node.name)) {
           const lineNumber = state.doc.lineAt(node.from).number;
           if (!cursorLines.has(lineNumber)) {
-            builder.add(node.from, node.to, Decoration.replace({}));
+            let hideTo = node.to;
+            // Hide the single trailing space after `#` HeaderMark so live headings align flush left
+            if (node.name === "HeaderMark" && state.sliceDoc(node.to, node.to + 1) === " ") {
+              hideTo = node.to + 1;
+            }
+            builder.add(node.from, hideTo, Decoration.replace({}));
+          }
+          return;
+        }
+
+        if (node.name === "HorizontalRule") {
+          const lineNumber = state.doc.lineAt(node.from).number;
+          if (!cursorLines.has(lineNumber)) {
+            builder.add(node.from, node.to, Decoration.mark({ class: "cm-md-hr" }));
           }
         }
       },
@@ -116,6 +132,56 @@ function buildDecorations(view: EditorView): DecorationSet {
 
   return builder.finish();
 }
+
+const HIGHLIGHT_RE = /==([^=\n]+)==/g;
+
+/** Highlights `==text==` in Live Preview, hiding `==` markers off-cursor. */
+const highlightLiveMarks = ViewPlugin.fromClass(
+  class {
+    decorations: DecorationSet;
+    constructor(view: EditorView) {
+      this.decorations = this.build(view);
+    }
+    update(update: ViewUpdate) {
+      if (update.docChanged || update.viewportChanged || update.selectionSet) {
+        this.decorations = this.build(update.view);
+      }
+    }
+    build(view: EditorView): DecorationSet {
+      const builder = new RangeSetBuilder<Decoration>();
+      const { state } = view;
+      const cursorLines = new Set(
+        state.selection.ranges.flatMap((r) => {
+          const from = state.doc.lineAt(r.from).number;
+          const to = state.doc.lineAt(r.to).number;
+          const out: number[] = [];
+          for (let n = from; n <= to; n++) out.push(n);
+          return out;
+        }),
+      );
+
+      for (const { from, to } of view.visibleRanges) {
+        const text = state.sliceDoc(from, to);
+        HIGHLIGHT_RE.lastIndex = 0;
+        let m: RegExpExecArray | null;
+        while ((m = HIGHLIGHT_RE.exec(text)) !== null) {
+          const mFrom = from + m.index;
+          const mTo = mFrom + m[0].length;
+          const lineNum = state.doc.lineAt(mFrom).number;
+          if (!cursorLines.has(lineNum)) {
+            builder.add(mFrom, mFrom + 2, Decoration.replace({}));
+            builder.add(mFrom + 2, mTo - 2, Decoration.mark({ class: "cm-md-highlight" }));
+            builder.add(mTo - 2, mTo, Decoration.replace({}));
+          } else {
+            builder.add(mFrom, mTo, Decoration.mark({ class: "cm-md-highlight" }));
+          }
+        }
+      }
+      return builder.finish();
+    }
+  },
+  { decorations: (v) => v.decorations },
+);
 
 /** Marks applied as line/inline classes (separate pass, safe ordering). */
 const styleMarks = ViewPlugin.fromClass(
@@ -173,8 +239,8 @@ const hideMarks = ViewPlugin.fromClass(
   }
 );
 
-export function livePreview() {
-  return [styleMarks, hideMarks, tableLivePreviewPlugin()];
+export function livePreview(getTableContext?: TablePreviewContextGetter) {
+  return [styleMarks, hideMarks, highlightLiveMarks, ...tableLivePreviewPlugin(getTableContext)];
 }
 
 export function sourceHighlighting() {

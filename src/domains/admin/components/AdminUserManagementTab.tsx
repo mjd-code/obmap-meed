@@ -1,15 +1,17 @@
-import React from "react";
+import React, { useState } from "react";
 import type { UserWithRole } from "@/types/admin";
-import type { AppRole } from "@/types/collaboration";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/global/ui/table";
 import { Badge } from "@/global/ui/badge";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/global/ui/select";
 import { Avatar, AvatarFallback, AvatarImage } from "@/global/ui/avatar";
 import { Input } from "@/global/ui/input";
 import { Button } from "@/global/ui/button";
-import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/global/ui/dialog";
 import { useAdminUserManagementController } from "@/domains/admin/shared/hooks/useAdminUserManagementController";
 import { AdminReleaseStageBar } from "@/domains/admin/components/AdminReleaseStageBar";
+import {
+  AdminUserInspectDialogs,
+  type PendingUserAction,
+} from "@/domains/admin/components/AdminUserInspectDialogs";
 import {
   ShieldCheck,
   UserCheck,
@@ -19,8 +21,6 @@ import {
   CheckCircle,
   Clock,
   Eye,
-  Database,
-  Calendar,
 } from "lucide-react";
 
 interface Props {
@@ -58,6 +58,8 @@ export const UserManagementTab: React.FC<Props> = ({ users: initialUsers, onRefr
     users: initialUsers,
     onRefresh,
   });
+
+  const [pendingAction, setPendingAction] = useState<PendingUserAction>(null);
 
   return (
     <div className="space-y-4">
@@ -133,12 +135,12 @@ export const UserManagementTab: React.FC<Props> = ({ users: initialUsers, onRefr
                           <div className="text-sm font-semibold flex items-center gap-1.5">
                             {u.display_name || "Tanpa Nama"}
                             {isSelf && (
-                              <Badge variant="outline" className="vk-text-2xs px-1 py-0">
+                              <Badge variant="outline" className="sidra-text-2xs px-1 py-0">
                                 Anda
                               </Badge>
                             )}
                           </div>
-                          <div className="vk-text-xs text-muted-foreground font-mono">
+                          <div className="sidra-text-xs text-muted-foreground font-mono">
                             {u.id.substring(0, 8)}...
                           </div>
                         </div>
@@ -149,12 +151,12 @@ export const UserManagementTab: React.FC<Props> = ({ users: initialUsers, onRefr
 
                     <TableCell>
                       {u.role === "superadmin" ? (
-                        <Badge className="bg-primary text-primary-foreground flex items-center gap-1 w-fit vk-text-xs">
+                        <Badge className="bg-primary text-primary-foreground flex items-center gap-1 w-fit sidra-text-xs">
                           <ShieldCheck className="h-3 w-3" />
                           Superadmin
                         </Badge>
                       ) : (
-                        <Badge variant="secondary" className="flex items-center gap-1 w-fit vk-text-xs">
+                        <Badge variant="secondary" className="flex items-center gap-1 w-fit sidra-text-xs">
                           <UserCheck className="h-3 w-3" />
                           Member
                         </Badge>
@@ -163,18 +165,18 @@ export const UserManagementTab: React.FC<Props> = ({ users: initialUsers, onRefr
 
                     <TableCell>
                       {isSuspended ? (
-                        <Badge variant="destructive" className="vk-text-2xs gap-1">
+                        <Badge variant="destructive" className="sidra-text-2xs gap-1">
                           <Ban className="w-2.5 h-2.5" /> Ditangguhkan
                         </Badge>
                       ) : u.status === "pending_approval" ? (
                         <Badge
                           variant="outline"
-                          className="vk-text-2xs gap-1 text-warning border-warning/40"
+                          className="sidra-text-2xs gap-1 text-warning border-warning/40"
                         >
                           <Clock className="w-2.5 h-2.5" /> Pending Approval
                         </Badge>
                       ) : (
-                        <Badge variant="outline" className="vk-text-2xs gap-1 text-success border-success/30">
+                        <Badge variant="outline" className="sidra-text-2xs gap-1 text-success border-success/30">
                           <CheckCircle className="w-2.5 h-2.5" /> Aktif
                         </Badge>
                       )}
@@ -200,6 +202,7 @@ export const UserManagementTab: React.FC<Props> = ({ users: initialUsers, onRefr
                           size="icon"
                           className="h-8 w-8 text-muted-foreground"
                           title="Lihat Detail Pengguna"
+                          aria-label={`Lihat detail ${u.display_name || u.email || "pengguna"}`}
                           onClick={() => setInspectUser(u)}
                         >
                           <Eye className="w-3.5 h-3.5" />
@@ -209,9 +212,13 @@ export const UserManagementTab: React.FC<Props> = ({ users: initialUsers, onRefr
                           <Select
                             disabled={updatingId === u.id}
                             value={u.role}
-                            onValueChange={(val) => handleRoleChange(u.id, val as AppRole)}
+                            onValueChange={(val) => {
+                              if (val !== u.role) {
+                                setPendingAction({ kind: "role", user: u, nextRole: val as AppRole });
+                              }
+                            }}
                           >
-                            <SelectTrigger className="h-8 text-xs">
+                            <SelectTrigger aria-label={`Ubah peran ${u.email || u.id}`} className="h-8 text-xs">
                               <SelectValue />
                             </SelectTrigger>
                             <SelectContent>
@@ -225,10 +232,11 @@ export const UserManagementTab: React.FC<Props> = ({ users: initialUsers, onRefr
                           <Button
                             variant={isSuspended ? "outline" : "ghost"}
                             size="sm"
+                            disabled={updatingId === u.id}
                             className={`h-8 text-xs ${
                               isSuspended ? "text-success" : "text-destructive hover:bg-destructive/10"
                             }`}
-                            onClick={() => handleToggleSuspension(u.id, u.status)}
+                            onClick={() => setPendingAction({ kind: "suspend", user: u })}
                           >
                             {isSuspended ? "Aktifkan" : "Suspend"}
                           </Button>
@@ -251,46 +259,15 @@ export const UserManagementTab: React.FC<Props> = ({ users: initialUsers, onRefr
         </span>
       </div>
 
-      {/* Drill-down User Modal */}
-      {inspectUser && (
-        <Dialog open={!!inspectUser} onOpenChange={() => setInspectUser(null)}>
-          <DialogContent className="max-w-md">
-            <DialogHeader>
-              <DialogTitle className="text-base flex items-center gap-2">
-                <Database className="w-4 h-4 text-primary" />
-                Rincian Akun & Vault
-              </DialogTitle>
-              <DialogDescription className="text-xs">
-                Informasi detail akun pengguna terdaftar pada basis data.
-              </DialogDescription>
-            </DialogHeader>
-
-            <div className="space-y-3 py-2 text-xs">
-              <div className="p-3 rounded-lg border bg-muted/20 space-y-1">
-                <p className="font-semibold text-foreground text-sm">{inspectUser.display_name || "Tanpa Nama"}</p>
-                <p className="text-muted-foreground">{inspectUser.email}</p>
-                <p className="font-mono vk-text-2xs text-muted-foreground">UUID: {inspectUser.id}</p>
-              </div>
-
-              <div className="grid grid-cols-2 gap-2 text-center">
-                <div className="p-2.5 rounded-lg border bg-card">
-                  <p className="text-muted-foreground vk-text-xs">Total Vault Dimiliki</p>
-                  <p className="text-lg font-bold text-foreground mt-0.5">{inspectUser.vault_count || 0}</p>
-                </div>
-                <div className="p-2.5 rounded-lg border bg-card">
-                  <p className="text-muted-foreground vk-text-xs">Status Akses</p>
-                  <p className="text-sm font-bold text-foreground mt-1 capitalize">{inspectUser.status || "active"}</p>
-                </div>
-              </div>
-
-              <div className="flex items-center gap-2 text-muted-foreground pt-1">
-                <Calendar className="w-3.5 h-3.5" />
-                <span>Terdaftar: {new Date(inspectUser.created_at).toLocaleDateString("id-ID", { dateStyle: "long" })}</span>
-              </div>
-            </div>
-          </DialogContent>
-        </Dialog>
-      )}
+      <AdminUserInspectDialogs
+        inspectUser={inspectUser}
+        onCloseInspect={() => setInspectUser(null)}
+        pendingAction={pendingAction}
+        onClosePending={() => setPendingAction(null)}
+        updatingId={updatingId}
+        onRoleChange={handleRoleChange}
+        onToggleSuspension={handleToggleSuspension}
+      />
     </div>
   );
 };

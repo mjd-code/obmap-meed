@@ -591,7 +591,9 @@ export function drawLink(
     const pillW = textW + padX * 2;
     const pillH = 16;
     traceRoundedRectPath(ctx, mid.x - pillW / 2, mid.y - pillH / 2, pillW, pillH, 8);
-    ctx.fillStyle = state.theme.labelBackground || 'rgba(15, 23, 42, 0.85)';
+    ctx.fillStyle =
+      state.theme.labelBackground ||
+      (state.theme.isDark ? 'rgba(15, 23, 42, 0.85)' : 'rgba(255, 255, 255, 0.92)');
     ctx.fill();
     ctx.strokeStyle = dim(state.color, Math.min(1, state.opacity * 0.9));
     ctx.lineWidth = 1;
@@ -633,7 +635,7 @@ export function drawLink(
       ctx.arc(point.x, point.y, glowOuter, 0, Math.PI * 2);
       ctx.fill();
 
-      ctx.fillStyle = '#ffffff';
+      ctx.fillStyle = state.theme.isDark ? '#ffffff' : state.particleColor;
       ctx.beginPath();
       ctx.arc(point.x, point.y, particleRadius * 0.65, 0, Math.PI * 2);
       ctx.fill();

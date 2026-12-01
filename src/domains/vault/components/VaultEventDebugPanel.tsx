@@ -64,11 +64,6 @@ export function EventDebugPanel() {
   const eventIdRef = useRef(0);
   const scrollRef = useRef<HTMLDivElement>(null);
 
-  // Only show in development
-  if (!import.meta.env.DEV) {
-    return null;
-  }
-
   // Subscribe to all events
   useAllVaultEvents(
     (event) => {
@@ -82,7 +77,7 @@ export function EventDebugPanel() {
 
       setEvents((prev) => [...prev.slice(-99), entry]); // Keep last 100 events
     },
-    { enabled: isOpen },
+    { enabled: import.meta.env.DEV && isOpen },
   );
 
   // Auto-scroll to bottom when new events arrive
@@ -91,6 +86,11 @@ export function EventDebugPanel() {
       scrollRef.current.scrollTop = scrollRef.current.scrollHeight;
     }
   }, [events, isPaused]);
+
+  // Only show in development
+  if (!import.meta.env.DEV) {
+    return null;
+  }
 
   const toggleExpand = (id: number) => {
     setExpandedEvents((prev) => {
@@ -129,7 +129,7 @@ export function EventDebugPanel() {
       >
         <Bug className="h-4 w-4" />
         {events.length > 0 && (
-          <span className="absolute -top-1 -right-1 h-4 w-4 rounded-full bg-primary vk-text-2xs flex items-center justify-center text-primary-foreground">
+          <span className="absolute -top-1 -right-1 h-4 w-4 rounded-full bg-primary sidra-text-2xs flex items-center justify-center text-primary-foreground">
             {events.length > 99 ? "99+" : events.length}
           </span>
         )}
@@ -216,7 +216,7 @@ export function EventDebugPanel() {
                     <span className="text-xs font-mono flex-1 truncate">
                       {formatEventType(entry.event.type)}
                     </span>
-                    <span className="vk-text-2xs opacity-70 flex-shrink-0">
+                    <span className="sidra-text-2xs opacity-70 flex-shrink-0">
                       {entry.timestamp.toLocaleTimeString("en-US", {
                         hour12: false,
                         hour: "2-digit",
@@ -233,12 +233,12 @@ export function EventDebugPanel() {
                 </CollapsibleTrigger>
                 <CollapsibleContent>
                   <div className="mt-1 ml-5 p-2 rounded bg-muted/30 border border-border/50">
-                    <pre className="vk-text-2xs font-mono text-muted-foreground overflow-x-auto whitespace-pre-wrap">
+                    <pre className="sidra-text-2xs font-mono text-muted-foreground overflow-x-auto whitespace-pre-wrap">
                       {JSON.stringify(entry.event.payload, null, 2)}
                     </pre>
                     {entry.event.vaultId && (
                       <div className="mt-1 pt-1 border-t border-border/30">
-                        <span className="vk-text-2xs text-muted-foreground">
+                        <span className="sidra-text-2xs text-muted-foreground">
                           Vault: {entry.event.vaultId}
                         </span>
                       </div>

@@ -5,8 +5,8 @@
  * - location: 'folder' (Markdown files in a real folder) or 'cloud' (in the account)
  * - cloudSync: whether the vault is mirrored to the user's cloud account
  *
- * Folder vaults get a derived `.vault-config.json` export at their root.
- * Cloud vaults keep the same structure in IndexedDB + the cloud record.
+ * Folder vaults synchronize their portable `.sidra/config.json` bundle in `.sidra/`.
+ * Cloud vaults keep the same structure in IndexedDB (`SidraAssetsDB`) + the cloud record.
  */
 
 import { GraphService } from "@/domains/graph/shared/api/GraphService";
@@ -16,19 +16,23 @@ import { VaultBackupService } from "@/domains/vault/shared/api/VaultBackupServic
 import type { FileSystemService } from "@/domains/vault/shared/api/FileSystemService";
 import { getFileSystemService } from "@/domains/vault/shared/api/FileSystemServiceSingleton";
 import { directoryHandleStore } from "@/domains/vault/shared/api/directoryHandleStore";
-import { writeVaultConfigFile } from "@/domains/settings/shared/api/VaultConfigFile";
+import { getDomainPort, resolveDomainPort } from "@/global/utils/domainPorts";
+import { sidraBundleService } from "@/domains/vault/shared/api/SidraBundleService";
 import {
-  LEGACY_OBMAP_KEYS,
-  VK_STORAGE_KEYS,
+  SIDRA_STORAGE_KEYS,
   readMigratedLocalStorageItem,
   removeBothLocalStorageKeys,
   writeCanonicalLocalStorageItem,
 } from "@/global/utils/storageKeyMigrator";
+import type { GraphNode } from "@/domains/graph/shared/api/RelationshipMapper";
 import {
   BackupConfig,
+  BackupSnapshot,
+  LegacyVaultMetadataFields,
   VaultLocation,
   VaultGraphConfig,
   VaultConfigSnapshot,
+  VaultMetadata,
   migrateLegacyStrategy,
 } from "@/domains/vault/shared/utils/vault.types";
 import {
@@ -39,6 +43,7 @@ import {
 } from "@/global/stores/events";
 import { VaultValidationService } from "@/domains/vault/shared/api/VaultValidationService";
 import { cloudVaultService } from "@/domains/vault/shared/api/CloudVaultService";
+import { importWithRetry } from "@/global/utils/lazyWithRetry";
 import { calculateVaultStats } from "@/domains/vault/shared/utils/vaultStatsCalculator";
 import {
   buildStoragePayloadForVault,
@@ -66,8 +71,8 @@ export interface Vault {
   lastModified: number;
   graphConfig?: VaultGraphConfig | null;
   backupConfig?: BackupConfig | null;
-  settings?: Record<string, any>;
-  workspaceLayout?: any;
+  settings?: Record<string, unknown>;
+  workspaceLayout?: unknown;
 }
 
 const newVaultId = (): string =>
@@ -78,7 +83,7 @@ const newVaultId = (): string =>
 export class VaultManager {
   private vaults: Map<string, Vault> = new Map();
   private activeVaultId: string | null = null;
-  private static readonly ACTIVE_KEY = VK_STORAGE_KEYS.LS_ACTIVE_VAULT_ID;
+  private static readonly ACTIVE_KEY = SIDRA_STORAGE_KEYS.LS_ACTIVE_VAULT_ID;
   private storage: VaultStorage;
   private backupService: VaultBackupService;
   private initialized = false;
@@ -112,13 +117,15 @@ export class VaultManager {
   private async loadVaultsFromStorage(): Promise<void> {
     const vaultMetadata = await this.storage.getAllVaults();
 
-    for (const metadata of vaultMetadata) {
+    for (const metadata of vaultMetadata as Array<
+      VaultMetadata & LegacyVaultMetadataFields
+    >) {
       const { location } = migrateLegacyStrategy(
-        (metadata as any).storageStrategy,
-        (metadata as any).type,
+        metadata.storageStrategy,
+        metadata.type,
       );
       const resolvedLocation: VaultLocation =
-        (metadata as any).location ?? location;
+        metadata.location ?? location;
 
       if (resolvedLocation === "folder") {
         const restored = await tryRestoreFolderVaultFromHandle(
@@ -139,10 +146,7 @@ export class VaultManager {
 
   private restoreActiveVault(): void {
     try {
-      const saved = readMigratedLocalStorageItem(
-        VaultManager.ACTIVE_KEY,
-        LEGACY_OBMAP_KEYS.LS_ACTIVE_VAULT_ID,
-      );
+      const saved = readMigratedLocalStorageItem(VaultManager.ACTIVE_KEY);
       if (saved && this.vaults.has(saved)) {
         this.activeVaultId = saved;
         return;
@@ -159,10 +163,7 @@ export class VaultManager {
       if (this.activeVaultId)
         writeCanonicalLocalStorageItem(VaultManager.ACTIVE_KEY, this.activeVaultId);
       else
-        removeBothLocalStorageKeys(
-          VaultManager.ACTIVE_KEY,
-          LEGACY_OBMAP_KEYS.LS_ACTIVE_VAULT_ID,
-        );
+        removeBothLocalStorageKeys(VaultManager.ACTIVE_KEY);
     } catch {
       /* ignore */
     }
@@ -354,8 +355,14 @@ export class VaultManager {
 
     if (cloudId && wasCloudVault && navigator.onLine) {
       try {
-        const { cloudVaultService: cloudSvc } = await import(
-          "@/domains/vault/shared/api/CloudVaultService"
+        const { cloudVaultService: cloudSvc } = await importWithRetry(
+          () => import("@/domains/vault/shared/api/CloudVaultService"),
+          {
+            moduleName: "CloudVaultService",
+            retries: 2,
+            baseDelayMs: 200,
+            autoReloadOnChunkError: false,
+          },
         );
         await cloudSvc.deleteVault(cloudId);
       } catch (error) {
@@ -372,6 +379,7 @@ export class VaultManager {
     this.vaults.delete(vaultId);
     await this.storage.deleteVault(vaultId);
     await directoryHandleStore.remove(vaultId);
+    await sidraBundleService.deleteVaultBundle(vaultId);
 
     if (this.activeVaultId === vaultId) {
       this.activeVaultId = this.vaults.keys().next().value ?? null;
@@ -484,7 +492,7 @@ export class VaultManager {
         await cloudVaultService.updateVault(vault.cloudId || vault.id, {
           name: vault.name,
           slug: check.slug,
-        } as any);
+        });
       } catch (cloudErr) {
         console.warn(
           "VaultManager: Gagal memperbarui nama di cloud:",
@@ -504,7 +512,9 @@ export class VaultManager {
   }
 
   private async writeConfigExport(vault: Vault): Promise<void> {
-    await writeVaultConfigFile(vault.directoryHandle);
+    const configPort =
+      getDomainPort("configSync") ?? (await resolveDomainPort("configSync"));
+    await configPort?.syncVaultToDirectoryHandle(vault.id, vault.directoryHandle);
   }
 
   async setCloudId(vaultId: string, cloudId: string): Promise<void> {
@@ -549,13 +559,13 @@ export class VaultManager {
     await this.persistVault(vault);
   }
 
-  getSettings(vaultId: string): Record<string, any> {
+  getSettings(vaultId: string): Record<string, unknown> {
     return this.vaults.get(vaultId)?.settings ?? {};
   }
 
   async setSettings(
     vaultId: string,
-    settings: Record<string, any>,
+    settings: Record<string, unknown>,
   ): Promise<void> {
     const vault = this.vaults.get(vaultId);
     if (!vault) return;
@@ -565,11 +575,10 @@ export class VaultManager {
     await this.persistVault(vault);
   }
 
-  async setWorkspaceLayout(vaultId: string, layout: any): Promise<void> {
+  async setWorkspaceLayout(vaultId: string, layout: unknown): Promise<void> {
     const vault = this.vaults.get(vaultId);
     if (!vault) return;
     vault.workspaceLayout = layout;
-    await this.writeConfigExport(vault);
     await this.persistVault(vault);
   }
 
@@ -597,7 +606,7 @@ export class VaultManager {
     await this.storage.pruneOldBackups(vaultId, config.maxSnapshots);
   }
 
-  async getBackups(vaultId: string): Promise<any[]> {
+  async getBackups(vaultId: string): Promise<BackupSnapshot[]> {
     const config = this.getBackupConfig(vaultId);
     return this.storage.getBackups(vaultId, config.maxSnapshots);
   }
@@ -611,7 +620,7 @@ export class VaultManager {
     if (!backup) return false;
 
     vault.graphService.clearGraph();
-    backup.nodes.forEach((node: any) => vault.graphService.setNode(node));
+    backup.nodes.forEach((node: GraphNode) => vault.graphService.setNode(node));
     vault.graphService.setLinks(backup.links || []);
 
     vault.history.clear();

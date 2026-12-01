@@ -12,24 +12,34 @@ import type { VaultMemberWithProfile } from "@/types/admin";
 
 export const ROLE_DEFINITIONS = [
   {
-    name: "Admin",
+    name: "Full access (Admin)",
     role: "admin",
-    desc: "Kontrol penuh: kelola anggota vault, skema, dan publikasi web.",
+    desc: "Manage collaborators, share links, vault settings, and web publishing.",
   },
   {
-    name: "Editor",
+    name: "Can edit (Editor)",
     role: "editor",
-    desc: "Meninjau draf kontributor, menyetujui perubahan, & menerbitkan catatan.",
+    desc: "Edit notes directly, review contributor drafts, and publish pages.",
   },
   {
-    name: "Contributor",
+    name: "Can contribute (Contributor)",
     role: "contributor",
-    desc: "Dapat membuat & mengedit draf lokal; mengajukan review ke Editor.",
+    desc: "Create and edit draft notes and submit Change Proposals for review.",
   },
   {
-    name: "Viewer",
+    name: "Can comment (Commenter)",
+    role: "commenter",
+    desc: "Read shared notes and leave inline review comments.",
+  },
+  {
+    name: "Can view (Viewer)",
     role: "viewer",
-    desc: "Hanya dapat membaca catatan; tidak dapat mengubah isi atau menerbitkan.",
+    desc: "Read-only access to shared and published notes in this vault.",
+  },
+  {
+    name: "Can view (Guest)",
+    role: "guest",
+    desc: "Scoped read-only access for external guests and reviewers.",
   },
 ];
 
@@ -56,12 +66,19 @@ export function useSettingsRolesController() {
   }, []);
 
   const loadMembers = useCallback(async () => {
-    if (!currentVaultId) return;
+    if (!user || !currentVaultId || !/^[0-9a-f-]{36}$/i.test(currentVaultId)) {
+      setMembers([]);
+      setLoadingMembers(false);
+      return;
+    }
     setLoadingMembers(true);
-    const data = await VaultMemberService.getVaultMembers(currentVaultId);
-    setMembers(data);
-    setLoadingMembers(false);
-  }, [currentVaultId]);
+    try {
+      const data = await VaultMemberService.getVaultMembers(currentVaultId);
+      setMembers(data);
+    } finally {
+      setLoadingMembers(false);
+    }
+  }, [currentVaultId, user]);
 
   useEffect(() => {
     loadMembers();

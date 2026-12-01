@@ -11,8 +11,34 @@
 import type { BackupConfig } from "@/domains/vault/shared/utils/vault.types";
 import { supabase } from "@/global/api/supabaseClient";
 import { cloudVaultService, CloudVault } from "@/domains/vault/shared/api/CloudVaultService";
+import { sidraAssetsDB } from "@/domains/vault/shared/api/SidraAssetsDB";
+import { SIDRA_CONFIG_REL_PATH, sidraBundleService } from "@/domains/vault/shared/api/SidraBundleService";
 import { VaultManager } from "@/domains/vault/shared/api/VaultManager";
-import { syncEngine } from "@/domains/sync/shared/api/SyncEngine";
+import { getDomainPort, registerDomainPort, resolveDomainPort } from "@/global/utils/domainPorts";
+
+async function persistEmbeddedManifestFromCloud(
+  vaultId: string,
+  vaultName: string,
+  graphConfig: Record<string, unknown>,
+): Promise<void> {
+  const rawEmbedded =
+    (graphConfig as { sidra_manifest_v4?: unknown; sidra_config_v3?: unknown }).sidra_manifest_v4 ??
+    (graphConfig as { sidra_config_v3?: unknown }).sidra_config_v3;
+  if (!rawEmbedded || typeof rawEmbedded !== "object") return;
+  const configPort = getDomainPort("configSync") ?? (await resolveDomainPort("configSync"));
+  if (!configPort) return;
+  const migrated = configPort.normalizeToVaultManifestV4(rawEmbedded, { vaultId, name: vaultName });
+  await sidraBundleService.saveTextAsset(
+    vaultId,
+    SIDRA_CONFIG_REL_PATH,
+    JSON.stringify(migrated.manifest, null, 2),
+  );
+  if (migrated.migratedFromV3 && migrated.extractedPluginKv) {
+    for (const [pluginId, kv] of Object.entries(migrated.extractedPluginKv)) {
+      await sidraAssetsDB.writePluginKv(vaultId, pluginId, kv);
+    }
+  }
+}
 
 export type SyncStatus = "idle" | "syncing" | "synced" | "error" | "offline";
 
@@ -94,6 +120,7 @@ export class VaultSyncService {
     this.setStatus("syncing");
 
     const vaults = vaultManager.getCloudVaults();
+    const engine = await resolveDomainPort("syncEngine");
     let syncedCount = 0;
     const conflicts: string[] = [];
     let lastError: string | undefined;
@@ -106,7 +133,9 @@ export class VaultSyncService {
         message: `Syncing ${vault.name}`,
       });
 
-      const outcome = await syncEngine.syncVault(vaultManager, vault.id);
+      const outcome = engine
+        ? await engine.syncVault(vaultManager, vault.id)
+        : { success: false, error: "SyncEngine unavailable" };
       if (outcome.success) {
         syncedCount++;
         if (outcome.conflicts?.length) conflicts.push(...outcome.conflicts);
@@ -155,6 +184,7 @@ export class VaultSyncService {
         };
       }
 
+      const engine = await resolveDomainPort("syncEngine");
       let syncedCount = 0;
       const conflicts: string[] = [];
 
@@ -168,7 +198,7 @@ export class VaultSyncService {
         if (localVault) {
           const cloudUpdated = new Date(cloudVault.updated_at).getTime();
           const hasLocalEdits =
-            syncEngine.getDirty(localVault.id).length > 0;
+            (engine?.getDirty(localVault.id).length ?? 0) > 0;
 
           if (cloudUpdated > localVault.lastModified || hasLocalEdits) {
             const remote = (cloudVault.graph_data || {
@@ -176,20 +206,30 @@ export class VaultSyncService {
               links: [],
             }) as { nodes: never[]; links: never[] };
 
-            const merged = syncEngine.applyRemoteSnapshot(
-              vaultManager,
-              localVault.id,
-              remote,
-              {
-                cloudId: cloudVault.id,
-                remoteUpdatedAt: cloudVault.updated_at,
-              },
-            );
+            const merged = engine
+              ? engine.applyRemoteSnapshot(
+                  vaultManager,
+                  localVault.id,
+                  remote,
+                  {
+                    cloudId: cloudVault.id,
+                    remoteUpdatedAt: cloudVault.updated_at,
+                  },
+                )
+              : [];
             conflicts.push(...merged);
             localVault.lastModified = Math.max(
               cloudUpdated,
               localVault.lastModified,
             );
+            if (cloudVault.graph_config) {
+              await vaultManager.setGraphConfig(localVault.id, cloudVault.graph_config);
+              await persistEmbeddedManifestFromCloud(
+                localVault.id,
+                cloudVault.name,
+                cloudVault.graph_config as Record<string, unknown>,
+              );
+            }
             syncedCount++;
           }
           continue;
@@ -234,22 +274,28 @@ export class VaultSyncService {
 
     await vaultManager.setCloudId(vaultId, cloudVault.id);
 
+    const engine = await resolveDomainPort("syncEngine");
     const graphData = (cloudVault.graph_data || { nodes: [], links: [] }) as {
       nodes: never[];
       links: never[];
     };
-    syncEngine.applyRemoteSnapshot(vaultManager, vaultId, graphData, {
+    engine?.applyRemoteSnapshot(vaultManager, vaultId, graphData, {
       cloudId: cloudVault.id,
       remoteUpdatedAt: cloudVault.updated_at,
     });
 
     if (cloudVault.graph_config) {
       await vaultManager.setGraphConfig(vaultId, cloudVault.graph_config);
+      await persistEmbeddedManifestFromCloud(
+        vaultId,
+        cloudVault.name,
+        cloudVault.graph_config as Record<string, unknown>,
+      );
     }
     if (cloudVault.backup_config) {
       await vaultManager.setBackupConfig(
         vaultId,
-        cloudVault.backup_config as BackupConfig,
+        cloudVault.backup_config as unknown as BackupConfig,
       );
     }
   }
@@ -266,7 +312,10 @@ export class VaultSyncService {
     vaultManager: VaultManager,
     vaultId: string,
   ): Promise<SyncResult> {
-    const outcome = await syncEngine.syncVault(vaultManager, vaultId);
+    const engine = await resolveDomainPort("syncEngine");
+    const outcome = engine
+      ? await engine.syncVault(vaultManager, vaultId)
+      : { success: false, error: "SyncEngine unavailable" };
     if (outcome.success) {
       this.lastSyncTime = new Date();
       this.setStatus("synced");
@@ -320,7 +369,8 @@ export class VaultSyncService {
   async clearLocalData(): Promise<void> {
     this.syncDebounceTimers.forEach((timer) => clearTimeout(timer));
     this.syncDebounceTimers.clear();
-    await syncEngine.clearQueue();
+    const engine = await resolveDomainPort("syncEngine");
+    await engine?.clearQueue();
     this.lastSyncTime = null;
     this.setStatus("idle");
 
@@ -335,3 +385,7 @@ export class VaultSyncService {
 }
 
 export const vaultSyncService = new VaultSyncService();
+
+registerDomainPort("vaultSync", {
+  clearLocalData: () => vaultSyncService.clearLocalData(),
+});

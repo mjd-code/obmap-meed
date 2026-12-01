@@ -7,13 +7,13 @@ export const editorTheme = EditorView.theme({
   "&": {
     color: "hsl(var(--foreground))",
     backgroundColor: "transparent",
-    fontSize: "var(--vk-prose-size, 0.95rem)",
+    fontSize: "var(--sidra-prose-size, 0.95rem)",
     height: "100%",
   },
   ".cm-scroller": {
-    fontFamily: "var(--vk-font-prose, inherit)",
-    lineHeight: "var(--vk-prose-line-height, 1.7)",
-    letterSpacing: "var(--vk-prose-letter-spacing, 0em)",
+    fontFamily: "var(--sidra-font-prose, inherit)",
+    lineHeight: "var(--sidra-prose-line-height, 1.7)",
+    letterSpacing: "var(--sidra-prose-letter-spacing, 0em)",
     overflow: "auto",
     overflowX: "hidden",
   },
@@ -78,15 +78,27 @@ export const editorTheme = EditorView.theme({
   ".cm-md-strong": { fontWeight: "700" },
   ".cm-md-em": { fontStyle: "italic" },
   ".cm-md-strike": { textDecoration: "line-through", opacity: "0.7" },
+  ".cm-md-highlight": {
+    backgroundColor: "hsl(48 96% 53% / 0.28)",
+    borderRadius: "4px",
+    padding: "0.05em 0.25em",
+  },
+  ".cm-md-hr": {
+    display: "inline-block",
+    width: "100%",
+    borderBottom: "1px solid hsl(var(--border))",
+    color: "transparent",
+    lineHeight: "0.5",
+  },
   ".cm-md-code": {
-    fontFamily: "var(--vk-font-mono, ui-monospace, SFMono-Regular, Menlo, monospace)",
+    fontFamily: "var(--sidra-font-mono, ui-monospace, SFMono-Regular, Menlo, monospace)",
     fontSize: "0.9em",
     backgroundColor: "hsl(var(--muted) / 0.6)",
     borderRadius: "4px",
     padding: "0.1em 0.3em",
   },
   ".cm-md-fenced": {
-    fontFamily: "var(--vk-font-mono, ui-monospace, SFMono-Regular, Menlo, monospace)",
+    fontFamily: "var(--sidra-font-mono, ui-monospace, SFMono-Regular, Menlo, monospace)",
     fontSize: "0.9em",
   },
   ".cm-md-quote": { color: "hsl(var(--muted-foreground))", fontStyle: "italic" },
@@ -96,6 +108,26 @@ export const editorTheme = EditorView.theme({
     textDecoration: "none",
   },
   ".cm-md-wikilink:hover": { textDecoration: "underline" },
+  ".cm-wikilink-open-chip": {
+    display: "inline-flex",
+    alignItems: "center",
+    gap: "2px",
+    marginLeft: "4px",
+    padding: "0 6px",
+    height: "1.45em",
+    borderRadius: "999px",
+    fontSize: "0.75em",
+    fontWeight: "600",
+    color: "hsl(var(--primary))",
+    backgroundColor: "hsl(var(--primary) / 0.14)",
+    border: "1px solid hsl(var(--primary) / 0.35)",
+    cursor: "pointer",
+    verticalAlign: "middle",
+    userSelect: "none",
+  },
+  ".cm-wikilink-open-chip:hover": {
+    backgroundColor: "hsl(var(--primary) / 0.24)",
+  },
   ".cm-md-tag": {
     color: "hsl(var(--primary))",
     backgroundColor: "hsl(var(--primary) / 0.1)",
@@ -216,6 +248,66 @@ export const editorTheme = EditorView.theme({
     "&:hover": {
       backgroundColor: "hsl(var(--primary) / 0.22)",
     },
+  },
+
+  // Themed @codemirror/search Find & Replace Panel (`--sidra-*`)
+  ".cm-panels": {
+    backgroundColor: "hsl(var(--card))",
+    color: "hsl(var(--foreground))",
+    borderColor: "hsl(var(--border))",
+    borderRadius: "0.5rem",
+    marginBottom: "0.5rem",
+  },
+  ".cm-panels.cm-panels-bottom, .cm-panels.cm-panels-top": {
+    border: "1px solid hsl(var(--border) / 0.7)",
+  },
+  ".cm-search": {
+    padding: "0.5rem 0.75rem",
+    display: "flex",
+    flexWrap: "wrap",
+    alignItems: "center",
+    gap: "0.4rem",
+    fontSize: "0.75rem",
+  },
+  ".cm-search .cm-textfield": {
+    backgroundColor: "hsl(var(--background))",
+    color: "hsl(var(--foreground))",
+    border: "1px solid hsl(var(--border))",
+    borderRadius: "0.375rem",
+    padding: "0.25rem 0.5rem",
+    fontSize: "0.75rem",
+    outline: "none",
+  },
+  ".cm-search .cm-textfield:focus": {
+    borderColor: "hsl(var(--primary))",
+  },
+  ".cm-search .cm-button": {
+    backgroundImage: "none",
+    backgroundColor: "hsl(var(--muted))",
+    color: "hsl(var(--foreground))",
+    border: "1px solid hsl(var(--border) / 0.8)",
+    borderRadius: "0.375rem",
+    padding: "0.2rem 0.55rem",
+    fontSize: "0.75rem",
+    cursor: "pointer",
+  },
+  ".cm-search .cm-button:hover": {
+    backgroundColor: "hsl(var(--accent) / 0.2)",
+  },
+  ".cm-search label": {
+    color: "hsl(var(--muted-foreground))",
+    display: "inline-flex",
+    alignItems: "center",
+    gap: "0.25rem",
+    fontSize: "0.75rem",
+  },
+  ".cm-searchMatch": {
+    backgroundColor: "hsl(38 92% 58% / 0.35)",
+    borderRadius: "2px",
+  },
+  ".cm-searchMatch.cm-searchMatch-selected": {
+    backgroundColor: "hsl(var(--primary) / 0.45)",
+    outline: "1px solid hsl(var(--primary))",
   },
 });
 

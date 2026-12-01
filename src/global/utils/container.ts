@@ -183,7 +183,7 @@ export const container = new Container();
 export const ServiceIds = {
 	// Core services
 	EventBus: Symbol('EventBus'),
-	PluginRegistry: Symbol('PluginRegistry'),
+	ExtensionHost: Symbol('ExtensionHost'),
 	CommandRegistry: Symbol('CommandRegistry'),
 
 	// Vault services
@@ -206,9 +206,6 @@ export const ServiceIds = {
 
 	// Integration services
 	SupabaseClient: Symbol('SupabaseClient'),
-
-	// API services
-	ApiKeyService: Symbol('ApiKeyService'),
 
 	// Sync engine
 	SyncEngine: Symbol('SyncEngine'),

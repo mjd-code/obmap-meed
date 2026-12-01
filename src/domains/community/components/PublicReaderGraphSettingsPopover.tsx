@@ -23,7 +23,6 @@ import {
 import { PublicReaderGraphSettingsSections } from "@/domains/community/components/PublicReaderGraphSettingsSections";
 import { Settings2, RotateCcw, Maximize2, Palette, Network, Sparkles } from "lucide-react";
 
-export { AVAILABLE_LAYOUTS, GRAPH_THEME_PRESETS };
 export type { ColorThemePreset };
 
 export interface PublicGraphSettingsPopoverProps {
@@ -65,9 +64,11 @@ export const PublicGraphSettingsPopover: React.FC<PublicGraphSettingsPopoverProp
           <TooltipTrigger asChild>
             <PopoverTrigger asChild>
               <Button
+                type="button"
                 variant="secondary"
                 size="icon"
-                className="h-8 w-8 rounded-full border border-border/80 bg-background/90 backdrop-blur-md shadow-md hover:bg-muted text-muted-foreground hover:text-foreground transition-all"
+                aria-label="Pengaturan Graf Publik"
+                className="h-9 w-9 sm:h-8 sm:w-8 rounded-full border border-border/80 bg-background/90 backdrop-blur-md shadow-md hover:bg-muted text-muted-foreground hover:text-foreground transition-all"
               >
                 <Settings2 className="w-4 h-4 text-primary" />
               </Button>
@@ -83,7 +84,7 @@ export const PublicGraphSettingsPopover: React.FC<PublicGraphSettingsPopoverProp
           side="top"
           align="start"
           sideOffset={8}
-          className="w-80 sm:w-96 p-3 rounded-2xl border border-border/80 bg-card/98 backdrop-blur-xl shadow-2xl text-xs select-none z-50 max-h-[440px] overflow-x-hidden overflow-y-auto [scrollbar-width:thin] [scrollbar-color:hsl(var(--muted-foreground)/0.25)_transparent] [&::-webkit-scrollbar]:w-1.5 [&::-webkit-scrollbar-track]:bg-transparent [&::-webkit-scrollbar-thumb]:bg-muted-foreground/20 [&::-webkit-scrollbar-thumb]:rounded-full hover:[&::-webkit-scrollbar-thumb]:bg-muted-foreground/40"
+          className="w-80 sm:w-96 max-w-[calc(100vw-1rem)] p-3 rounded-2xl border border-border/80 bg-card/[0.98] backdrop-blur-xl shadow-2xl text-xs select-none z-50 max-h-[440px] overflow-x-hidden overflow-y-auto [scrollbar-width:thin] [scrollbar-color:hsl(var(--muted-foreground)/0.25)_transparent] [&::-webkit-scrollbar]:w-1.5 [&::-webkit-scrollbar-track]:bg-transparent [&::-webkit-scrollbar-thumb]:bg-muted-foreground/20 [&::-webkit-scrollbar-thumb]:rounded-full hover:[&::-webkit-scrollbar-thumb]:bg-muted-foreground/40"
         >
           {/* Header Panel */}
           <div className="flex items-center justify-between pb-2 border-b border-border/60">
@@ -95,10 +96,12 @@ export const PublicGraphSettingsPopover: React.FC<PublicGraphSettingsPopoverProp
               <Tooltip>
                 <TooltipTrigger asChild>
                   <Button
+                    type="button"
                     variant="ghost"
                     size="icon"
+                    aria-label="Fokus Seluruh Graf"
                     onClick={onFitCamera}
-                    className="h-6 w-6 text-muted-foreground hover:text-foreground"
+                    className="h-7 w-7 text-muted-foreground hover:text-foreground"
                   >
                     <Maximize2 className="w-3.5 h-3.5" />
                   </Button>
@@ -109,10 +112,12 @@ export const PublicGraphSettingsPopover: React.FC<PublicGraphSettingsPopoverProp
               <Tooltip>
                 <TooltipTrigger asChild>
                   <Button
+                    type="button"
                     variant="ghost"
                     size="icon"
+                    aria-label="Reset Pengaturan Graf"
                     onClick={handleReset}
-                    className="h-6 w-6 text-muted-foreground hover:text-foreground"
+                    className="h-7 w-7 text-muted-foreground hover:text-foreground"
                   >
                     <RotateCcw className="w-3.5 h-3.5" />
                   </Button>
@@ -125,7 +130,7 @@ export const PublicGraphSettingsPopover: React.FC<PublicGraphSettingsPopoverProp
           <div className="space-y-3.5 pt-2">
             {/* 1. Pilihan Layout */}
             <div className="space-y-1.5">
-              <div className="flex items-center gap-1.5 font-medium text-foreground vk-text-xs">
+              <div className="flex items-center gap-1.5 font-medium text-foreground sidra-text-xs">
                 <Network className="w-3 h-3 text-primary" />
                 <span>Pilihan Layout</span>
               </div>
@@ -142,8 +147,8 @@ export const PublicGraphSettingsPopover: React.FC<PublicGraphSettingsPopoverProp
                           : "bg-background/40 border-border/50 text-muted-foreground hover:bg-muted hover:text-foreground"
                       }`}
                     >
-                      <span className="vk-text-xs font-semibold">{layout.label}</span>
-                      <span className="vk-text-2xs opacity-75 leading-tight truncate">
+                      <span className="sidra-text-xs font-semibold">{layout.label}</span>
+                      <span className="sidra-text-2xs opacity-75 leading-tight truncate">
                         {layout.desc}
                       </span>
                     </button>
@@ -156,12 +161,12 @@ export const PublicGraphSettingsPopover: React.FC<PublicGraphSettingsPopoverProp
 
             {/* 2. Tema Warna */}
             <div className="space-y-1.5">
-              <div className="flex items-center justify-between font-medium text-foreground vk-text-xs">
+              <div className="flex items-center justify-between font-medium text-foreground sidra-text-xs">
                 <div className="flex items-center gap-1.5">
                   <Palette className="w-3 h-3 text-primary" />
                   <span>Tema Warna</span>
                 </div>
-                <Badge variant="outline" className="vk-text-2xs h-4 font-normal px-1.5">
+                <Badge variant="outline" className="sidra-text-2xs h-4 font-normal px-1.5">
                   {activeThemeName}
                 </Badge>
               </div>
@@ -171,8 +176,10 @@ export const PublicGraphSettingsPopover: React.FC<PublicGraphSettingsPopoverProp
                   return (
                     <button
                       key={preset.id}
+                      type="button"
                       onClick={() => handleApplyTheme(preset)}
                       title={preset.name}
+                      aria-label={`Pilih tema warna ${preset.name}`}
                       className={`relative w-6 h-6 rounded-full border-2 transition-transform flex items-center justify-center p-0.5 ${
                         isSelected
                           ? "border-primary scale-110 shadow-sm"

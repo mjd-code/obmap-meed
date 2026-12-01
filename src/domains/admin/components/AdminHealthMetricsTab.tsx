@@ -48,7 +48,7 @@ export const HealthMetricsTab: React.FC<Props> = ({ metrics, auditLogs }) => {
           <CardContent>
             <div className="text-2xl font-bold flex items-baseline gap-1.5">
               {metrics ? `${metrics.dbPingMs} ms` : "..."}
-              <Badge variant="outline" className="vk-text-2xs text-success bg-success/10">
+              <Badge variant="outline" className="sidra-text-2xs text-success bg-success/10">
                 Lancar
               </Badge>
             </div>
@@ -151,12 +151,12 @@ export const HealthMetricsTab: React.FC<Props> = ({ metrics, auditLogs }) => {
                               {log.action}
                             </span>
                             <span className="text-muted-foreground text-xs">pada entitas</span>
-                            <Badge variant="outline" className="vk-text-2xs">
+                            <Badge variant="outline" className="sidra-text-2xs">
                               {log.resource_type}
                             </Badge>
                           </div>
                           {log.metadata && Object.keys(log.metadata).length > 0 && (
-                            <pre className="vk-text-xs text-muted-foreground font-mono mt-1 bg-muted/30 p-1.5 rounded overflow-x-auto max-w-xl">
+                            <pre className="sidra-text-xs text-muted-foreground font-mono mt-1 bg-muted/30 p-1.5 rounded overflow-x-auto max-w-xl">
                               {JSON.stringify(log.metadata)}
                             </pre>
                           )}

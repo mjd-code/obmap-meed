@@ -23,10 +23,31 @@ interface ExportToFileSystemProps {
   vaultName: string;
   nodes: Node[];
   trigger?: React.ReactNode;
+  open?: boolean;
+  onOpenChange?: (open: boolean) => void;
+  hideTrigger?: boolean;
 }
 
-export const ExportToFileSystem = ({ vaultName, nodes, trigger }: ExportToFileSystemProps) => {
-  const [isOpen, setIsOpen] = useState(false);
+function sanitizeFsName(raw: string, fallback: string): string {
+  // eslint-disable-next-line no-control-regex
+  const cleaned = raw.replace(/[<>:"/\\|?*\x00-\x1F]/g, "").trim().replace(/\.+$/, "");
+  return cleaned || fallback;
+}
+
+export const ExportToFileSystem = ({
+  vaultName,
+  nodes,
+  trigger,
+  open: controlledOpen,
+  onOpenChange: controlledOnOpenChange,
+  hideTrigger = false,
+}: ExportToFileSystemProps) => {
+  const [internalOpen, setInternalOpen] = useState(false);
+  const isOpen = controlledOpen ?? internalOpen;
+  const setIsOpen = (next: boolean) => {
+    controlledOnOpenChange?.(next);
+    if (controlledOpen === undefined) setInternalOpen(next);
+  };
   const [isExporting, setIsExporting] = useState(false);
   const [progress, setProgress] = useState(0);
   const [status, setStatus] = useState<"idle" | "exporting" | "success" | "error">("idle");
@@ -47,12 +68,12 @@ export const ExportToFileSystem = ({ vaultName, nodes, trigger }: ExportToFileSy
 
     try {
       // Request directory access
-      // @ts-ignore - File System Access API
+      // @ts-expect-error - File System Access API
       const directoryHandle = await window.showDirectoryPicker({ mode: "readwrite" });
 
       // Create vault folder
       const vaultFolderHandle = await directoryHandle.getDirectoryHandle(
-        vaultName.replace(/[^a-zA-Z0-9-_\s]/g, ""),
+        sanitizeFsName(vaultName, "sidra-vault"),
         { create: true }
       );
 
@@ -69,14 +90,14 @@ export const ExportToFileSystem = ({ vaultName, nodes, trigger }: ExportToFileSy
           : vaultFolderHandle;
         
         const folderHandle = await parentHandle.getDirectoryHandle(
-          folder.name.replace(/[^a-zA-Z0-9-_\s]/g, ""),
+          sanitizeFsName(folder.name, folder.id),
           { create: true }
         );
         folderHandles.set(folder.id, folderHandle);
       }
 
       // Second pass: create all files
-      const files = nodes.filter(n => n.type === "file" || n.type === "media");
+      const files = nodes.filter(n => n.type === "file" || n.type === "media" || n.type === "pdf");
       const totalFiles = files.length;
 
       for (let i = 0; i < files.length; i++) {
@@ -87,23 +108,25 @@ export const ExportToFileSystem = ({ vaultName, nodes, trigger }: ExportToFileSy
 
         if (file.type === "file") {
           // Create markdown file
-          const fileName = file.name.endsWith(".md") ? file.name : `${file.name}.md`;
+          const safeBase = sanitizeFsName(file.name, file.id);
+          const fileName = safeBase.endsWith(".md") ? safeBase : `${safeBase}.md`;
           const fileHandle = await parentHandle.getFileHandle(fileName, { create: true });
           const writable = await fileHandle.createWritable();
           
-          // Add frontmatter with tags if present
+          // Add frontmatter with tags only if the note doesn't already have YAML frontmatter
           let content = file.content;
-          if (file.tags && file.tags.length > 0) {
+          if (file.tags && file.tags.length > 0 && !content.trimStart().startsWith("---")) {
             const frontmatter = `---\ntags: [${file.tags.join(", ")}]\n---\n\n`;
             content = frontmatter + content;
           }
           
           await writable.write(content);
           await writable.close();
-        } else if (file.type === "media" && file.dataUrl) {
-          // Create media file from dataUrl
-          const extension = getExtensionFromMimeType(file.mimeType || "");
-          const fileName = file.name.includes(".") ? file.name : `${file.name}${extension}`;
+        } else if ((file.type === "media" || file.type === "pdf") && file.dataUrl) {
+          // Create media or PDF file from dataUrl
+          const extension = file.type === "pdf" ? ".pdf" : getExtensionFromMimeType(file.mimeType || "");
+          const safeBase = sanitizeFsName(file.name, file.id);
+          const fileName = safeBase.includes(".") ? safeBase : `${safeBase}${extension}`;
           const fileHandle = await parentHandle.getFileHandle(fileName, { create: true });
           const writable = await fileHandle.createWritable();
           
@@ -145,6 +168,7 @@ export const ExportToFileSystem = ({ vaultName, nodes, trigger }: ExportToFileSy
       "audio/ogg": ".ogg",
       "video/mp4": ".mp4",
       "video/webm": ".webm",
+      "application/pdf": ".pdf",
     };
     return mimeMap[mimeType] || "";
   };
@@ -158,15 +182,27 @@ export const ExportToFileSystem = ({ vaultName, nodes, trigger }: ExportToFileSy
   };
 
   return (
-    <Dialog open={isOpen} onOpenChange={handleClose}>
-      <DialogTrigger asChild>
-        {trigger || (
-          <Button variant="outline" size="sm" onClick={() => setIsOpen(true)}>
-            <Download className="w-4 h-4 mr-2" />
-            Export to File System
-          </Button>
-        )}
-      </DialogTrigger>
+    <Dialog
+      open={isOpen}
+      onOpenChange={(nextOpen) => {
+        if (!nextOpen && isExporting) return;
+        setIsOpen(nextOpen);
+        if (!nextOpen) {
+          setStatus("idle");
+          setProgress(0);
+        }
+      }}
+    >
+      {!hideTrigger && (
+        <DialogTrigger asChild>
+          {trigger || (
+            <Button variant="outline" size="sm" onClick={() => setIsOpen(true)}>
+              <Download className="w-4 h-4 mr-2" />
+              Export to File System
+            </Button>
+          )}
+        </DialogTrigger>
+      )}
       <DialogContent>
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2">

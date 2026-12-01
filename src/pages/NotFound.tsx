@@ -21,7 +21,7 @@ const NotFound = () => {
         </div>
 
         <div className="space-y-2">
-          <p className="vk-text-xs font-mono uppercase tracking-widest text-muted-foreground">
+          <p className="sidra-text-xs font-mono uppercase tracking-widest text-muted-foreground">
             {brand.name} · 404
           </p>
           <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-foreground">
@@ -36,7 +36,7 @@ const NotFound = () => {
             <code className="rounded bg-muted px-1.5 py-0.5 font-mono text-xs text-foreground">
               /@username
             </code>{" "}
-            atau buka Vault Dashboard Anda.
+            atau buka Profil &amp; Dasbor Vault Anda.
           </p>
         </div>
 
@@ -48,9 +48,9 @@ const NotFound = () => {
             </Link>
           </Button>
           <Button asChild variant="outline" size="sm" className="gap-1.5">
-            <Link to="/vaults">
+            <Link to="/profile">
               <FolderKanban className="h-3.5 w-3.5" />
-              Buka Vault Dashboard
+              Buka Profil &amp; Vaults
             </Link>
           </Button>
         </div>

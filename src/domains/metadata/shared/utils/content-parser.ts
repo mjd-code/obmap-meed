@@ -10,7 +10,7 @@
 export interface ParsedContent {
   wikilinks: string[];
   tags: string[];
-  frontmatter: Record<string, any>;
+  frontmatter: Record<string, unknown>;
 }
 
 export class ContentParser {
@@ -51,7 +51,7 @@ export class ContentParser {
    * Parse frontmatter from markdown content
    */
   parseFrontmatter(content: string): {
-    metadata: Record<string, any>;
+    metadata: Record<string, unknown>;
     contentWithoutFrontmatter: string;
   } {
     const frontmatterRegex = /^---\n([\s\S]*?)\n---\n([\s\S]*)$/;
@@ -62,7 +62,7 @@ export class ContentParser {
     }
 
     const [, frontmatterText, mainContent] = match;
-    const metadata: Record<string, any> = {};
+    const metadata: Record<string, unknown> = {};
 
     frontmatterText.split('\n').forEach(line => {
       const colonIndex = line.indexOf(':');
@@ -98,7 +98,9 @@ export class ContentParser {
   parse(content: string): ParsedContent {
     const { metadata, contentWithoutFrontmatter } = this.parseFrontmatter(content);
     const wikilinks = this.extractWikilinks(contentWithoutFrontmatter).map(wl => wl.target);
-    const tags = metadata.tags || this.extractTags(contentWithoutFrontmatter);
+    const tags = Array.isArray(metadata.tags)
+      ? metadata.tags.map(String)
+      : this.extractTags(contentWithoutFrontmatter);
 
     return {
       wikilinks,

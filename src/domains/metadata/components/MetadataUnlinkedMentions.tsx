@@ -6,7 +6,7 @@
 import { FileText, Link2 } from 'lucide-react';
 import { Badge } from '@/global/ui/badge';
 import { Button } from '@/global/ui/button';
-import type { Node } from '@/domains/graph/shared/utils/graph.types';
+import type { Node } from '@/global/types/graph.types';
 import { useUnlinkedMentions } from '@/domains/metadata/shared/hooks/useUnlinkedMentions';
 
 interface UnlinkedMentionsProps {
@@ -47,7 +47,7 @@ export function UnlinkedMentions({
                   {hit.nodeName}
                 </button>
                 {hit.count > 1 && (
-                  <Badge variant="outline" className="vk-text-2xs">
+                  <Badge variant="outline" className="sidra-text-2xs">
                     {hit.count}
                   </Badge>
                 )}

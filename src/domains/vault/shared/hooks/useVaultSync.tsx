@@ -9,7 +9,7 @@ import {
   SyncStatus,
 } from "@/domains/vault/shared/api/VaultSyncService";
 import { getVaultManager } from "@/domains/vault/shared/api/VaultManagerSingleton";
-import { syncCoordinator } from "@/domains/sync/shared/api/SyncCoordinator";
+import { resolveDomainPort } from "@/global/utils/domainPorts";
 import { toast } from "sonner";
 
 interface SyncProgress {
@@ -68,11 +68,16 @@ export function useVaultSync(): UseVaultSyncReturn {
   // Auto-sync from cloud when user logs in, coalesced through the coordinator
   useEffect(() => {
     if (!isAuthenticated) return;
-    void syncCoordinator.requestSync("login").then((result) => {
-      if (result?.success && result.syncedVaults && result.syncedVaults > 0) {
-        toast.success(`Synced ${result.syncedVaults} vault(s) from cloud`);
-      }
-    });
+    void resolveDomainPort("syncCoordinator")
+      .then((coord) => coord?.requestSync("login"))
+      .then((result) => {
+        if (result?.success && result.syncedVaults && result.syncedVaults > 0) {
+          toast.success(`Synced ${result.syncedVaults} vault(s) from cloud`);
+        }
+      })
+      .catch(() => {
+        // Abaikan error sync awal bila IndexedDB browser dibatasi.
+      });
   }, [isAuthenticated]);
 
   const syncToCloud = useCallback(async () => {

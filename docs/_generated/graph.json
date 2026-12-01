@@ -1,0 +1,1577 @@
+{
+  "version": "0.5.8",
+  "generatedAt": "2026-12-01",
+  "nodeCount": 76,
+  "edgeCount": 232,
+  "nodes": {
+    "docs/1-product/brand.md": {
+      "layer": "L1",
+      "status": "done",
+      "title": "Brand System — Bidara Emblem, Loader & Default Theme",
+      "superseded_by": [],
+      "depends_on": [],
+      "links_out": [],
+      "backlinks_in": [],
+      "dependents": []
+    },
+    "docs/1-product/glossary.md": {
+      "layer": "L1",
+      "status": "done",
+      "title": "Glosarium Kanonik Sidra (v2 — 5-Layer Taxonomy)",
+      "superseded_by": [],
+      "depends_on": [],
+      "links_out": [
+        "docs/1-product/roadmap.md",
+        "docs/3-architecture/decisions/0023-five-layer-orthogonal-taxonomy-and-lens-retirement.md"
+      ],
+      "backlinks_in": [
+        "docs/1-product/roadmap.md",
+        "docs/4-engineering/coding-rules.md",
+        "docs/4-engineering/docs-rules.md",
+        "docs/README.md"
+      ],
+      "dependents": []
+    },
+    "docs/1-product/product.md": {
+      "layer": "L1",
+      "status": "done",
+      "title": "Product Constitution v2 — Filosofi, Ontologi 5-Lapis, Kontrak Mode & Positioning Sidra",
+      "superseded_by": [],
+      "depends_on": [],
+      "links_out": [
+        "docs/3-architecture/decisions/0023-five-layer-orthogonal-taxonomy-and-lens-retirement.md",
+        "docs/3-architecture/decisions/0024-behavioral-workspace-mode-contracts-and-priority-order.md",
+        "docs/3-architecture/decisions/0025-unified-canvas-and-explorer-views-architecture.md",
+        "docs/3-architecture/decisions/0026-four-scope-config-separation-and-manifest-v4.md",
+        "docs/3-architecture/decisions/0027-honest-profile-explore-and-study-lms-entity-ontology.md",
+        "docs/3-architecture/decisions/0028-progressive-ux-english-first-i18n-helphint-and-templates.md",
+        "docs/3-architecture/decisions/0029-anti-watermelon-governance-coupling-and-bundle-budgets.md",
+        "docs/3-architecture/decisions/0030-interface-profiles-compact-chrome-and-omnibar.md",
+        "docs/3-architecture/decisions/0031-multiformat-companion-annotations-and-self-directed-learning.md",
+        "docs/3-architecture/decisions/0033-settings-philosophy-zone-contracts-and-hierarchical-publishing.md",
+        "docs/3-architecture/decisions/0034-honest-epistemic-achievements-badges-and-roadmap-resequencing.md"
+      ],
+      "backlinks_in": [
+        "docs/1-product/roadmap.md",
+        "docs/README.md",
+        "docs/context.md"
+      ],
+      "dependents": [
+        "docs/1-product/roadmap.md"
+      ]
+    },
+    "docs/1-product/roadmap.md": {
+      "layer": "L1",
+      "status": "partial",
+      "title": "Sidra Master Roadmap, Progresi Versi & Sistem Pengkodean Fase 0–7",
+      "superseded_by": [],
+      "depends_on": [
+        "docs/1-product/product.md",
+        "docs/3-architecture/data-and-security.md",
+        "docs/3-architecture/overview.md"
+      ],
+      "links_out": [
+        "docs/1-product/glossary.md",
+        "docs/1-product/product.md",
+        "docs/2-specs/achievements-and-badges.md",
+        "docs/2-specs/ai.md",
+        "docs/2-specs/auth-and-roles.md",
+        "docs/2-specs/billing.md",
+        "docs/2-specs/canvas-and-views.md",
+        "docs/2-specs/dashboard.md",
+        "docs/2-specs/editor.md",
+        "docs/2-specs/explore.md",
+        "docs/2-specs/graph-engine.md",
+        "docs/2-specs/learning-tools.md",
+        "docs/2-specs/media-and-annotations.md",
+        "docs/2-specs/onboarding.md",
+        "docs/2-specs/profile.md",
+        "docs/2-specs/sdk-and-themes.md",
+        "docs/2-specs/settings-hub.md",
+        "docs/2-specs/share-access-versions.md",
+        "docs/2-specs/sidra-config.md",
+        "docs/2-specs/study-mode.md",
+        "docs/2-specs/sync.md",
+        "docs/2-specs/templates-and-i18n.md",
+        "docs/2-specs/vault-storage.md",
+        "docs/2-specs/workspace-chrome.md",
+        "docs/2-specs/workspace-modes.md",
+        "docs/3-architecture/data-and-security.md",
+        "docs/3-architecture/decisions/0026-four-scope-config-separation-and-manifest-v4.md",
+        "docs/3-architecture/decisions/0027-honest-profile-explore-and-study-lms-entity-ontology.md",
+        "docs/3-architecture/decisions/0029-anti-watermelon-governance-coupling-and-bundle-budgets.md",
+        "docs/3-architecture/decisions/0030-interface-profiles-compact-chrome-and-omnibar.md",
+        "docs/3-architecture/decisions/0031-multiformat-companion-annotations-and-self-directed-learning.md",
+        "docs/3-architecture/overview.md",
+        "docs/4-engineering/docs-rules.md"
+      ],
+      "backlinks_in": [
+        "docs/1-product/glossary.md",
+        "docs/3-architecture/decisions/0034-honest-epistemic-achievements-badges-and-roadmap-resequencing.md",
+        "docs/4-engineering/docs-rules.md",
+        "docs/4-engineering/workflow.md",
+        "docs/5-developers/README.md",
+        "docs/README.md",
+        "docs/context.md"
+      ],
+      "dependents": []
+    },
+    "docs/2-specs/_template.md": {
+      "layer": "L1",
+      "status": "idea",
+      "title": "Template Spesifikasi Fitur Sidra",
+      "superseded_by": [],
+      "depends_on": [],
+      "links_out": [
+        "docs/3-architecture/decisions/0001-domain-driven-design-restructuring.md"
+      ],
+      "backlinks_in": [],
+      "dependents": []
+    },
+    "docs/2-specs/achievements-and-badges.md": {
+      "layer": "L1",
+      "status": "planned",
+      "title": "Honest Epistemic Achievements, Community Trophies & Topic Flairs (Fase 5G)",
+      "superseded_by": [],
+      "depends_on": [
+        "docs/2-specs/explore.md",
+        "docs/2-specs/profile.md",
+        "docs/2-specs/share-access-versions.md"
+      ],
+      "links_out": [
+        "docs/2-specs/explore.md",
+        "docs/2-specs/profile.md",
+        "docs/2-specs/share-access-versions.md",
+        "docs/3-architecture/decisions/0027-honest-profile-explore-and-study-lms-entity-ontology.md",
+        "docs/3-architecture/decisions/0032-epistemic-rigor-evidence-gated-mastery-and-upstream-sync.md",
+        "docs/3-architecture/decisions/0034-honest-epistemic-achievements-badges-and-roadmap-resequencing.md"
+      ],
+      "backlinks_in": [
+        "docs/1-product/roadmap.md",
+        "docs/3-architecture/decisions/0034-honest-epistemic-achievements-badges-and-roadmap-resequencing.md",
+        "docs/context.md"
+      ],
+      "dependents": []
+    },
+    "docs/2-specs/ai.md": {
+      "layer": "L1",
+      "status": "idea",
+      "title": "Native BYO-AI, Local AI & Citation RAG (Fase 7A)",
+      "superseded_by": [],
+      "depends_on": [
+        "docs/2-specs/learning-tools.md",
+        "docs/2-specs/media-and-annotations.md"
+      ],
+      "links_out": [
+        "docs/2-specs/learning-tools.md",
+        "docs/2-specs/media-and-annotations.md",
+        "docs/3-architecture/decisions/0017-unified-sidra-identity-config-json-and-sql-baseline.md",
+        "docs/3-architecture/decisions/0026-four-scope-config-separation-and-manifest-v4.md",
+        "docs/3-architecture/decisions/0031-multiformat-companion-annotations-and-self-directed-learning.md",
+        "docs/3-architecture/decisions/0032-epistemic-rigor-evidence-gated-mastery-and-upstream-sync.md",
+        "docs/3-architecture/decisions/0034-honest-epistemic-achievements-badges-and-roadmap-resequencing.md"
+      ],
+      "backlinks_in": [
+        "docs/1-product/roadmap.md",
+        "docs/3-architecture/decisions/0034-honest-epistemic-achievements-badges-and-roadmap-resequencing.md"
+      ],
+      "dependents": []
+    },
+    "docs/2-specs/auth-and-roles.md": {
+      "layer": "L1",
+      "status": "done",
+      "title": "Auth, RBAC Policy Engine & 3-Stage Release Gate",
+      "superseded_by": [],
+      "depends_on": [],
+      "links_out": [
+        "docs/3-architecture/decisions/0009-release-stage-gate-rbac-and-dynamic-billing.md",
+        "docs/3-architecture/decisions/0017-unified-sidra-identity-config-json-and-sql-baseline.md",
+        "docs/3-architecture/decisions/0029-anti-watermelon-governance-coupling-and-bundle-budgets.md",
+        "docs/3-architecture/decisions/0033-settings-philosophy-zone-contracts-and-hierarchical-publishing.md"
+      ],
+      "backlinks_in": [
+        "docs/1-product/roadmap.md"
+      ],
+      "dependents": []
+    },
+    "docs/2-specs/billing.md": {
+      "layer": "L1",
+      "status": "planned",
+      "title": "Dynamic Plans, Quotas & Billing (Fase 7B / Final Stage)",
+      "superseded_by": [],
+      "depends_on": [],
+      "links_out": [
+        "docs/3-architecture/decisions/0009-release-stage-gate-rbac-and-dynamic-billing.md",
+        "docs/3-architecture/decisions/0034-honest-epistemic-achievements-badges-and-roadmap-resequencing.md"
+      ],
+      "backlinks_in": [
+        "docs/1-product/roadmap.md",
+        "docs/3-architecture/decisions/0034-honest-epistemic-achievements-badges-and-roadmap-resequencing.md"
+      ],
+      "dependents": []
+    },
+    "docs/2-specs/canvas-and-views.md": {
+      "layer": "L1",
+      "status": "done",
+      "title": "Unified Canvas View & Explorer Views (Table, Cards, Tree)",
+      "superseded_by": [],
+      "depends_on": [],
+      "links_out": [
+        "docs/3-architecture/decisions/0003-deterministic-layout-solvers-vs-force.md",
+        "docs/3-architecture/decisions/0023-five-layer-orthogonal-taxonomy-and-lens-retirement.md",
+        "docs/3-architecture/decisions/0025-unified-canvas-and-explorer-views-architecture.md",
+        "docs/3-architecture/decisions/0033-settings-philosophy-zone-contracts-and-hierarchical-publishing.md"
+      ],
+      "backlinks_in": [
+        "docs/1-product/roadmap.md"
+      ],
+      "dependents": []
+    },
+    "docs/2-specs/dashboard.md": {
+      "layer": "L1",
+      "status": "partial",
+      "title": "Owner Dashboard & Vault Portfolio Hub (/profile)",
+      "superseded_by": [],
+      "depends_on": [],
+      "links_out": [
+        "docs/3-architecture/decisions/0008-dashboard-domain-and-derived-frontmatter-views.md",
+        "docs/3-architecture/decisions/0024-behavioral-workspace-mode-contracts-and-priority-order.md",
+        "docs/3-architecture/decisions/0027-honest-profile-explore-and-study-lms-entity-ontology.md",
+        "docs/3-architecture/decisions/0033-settings-philosophy-zone-contracts-and-hierarchical-publishing.md"
+      ],
+      "backlinks_in": [
+        "docs/1-product/roadmap.md"
+      ],
+      "dependents": []
+    },
+    "docs/2-specs/editor.md": {
+      "layer": "L1",
+      "status": "partial",
+      "title": "CodeMirror 6 Editor, Isolated YAML & Mode-Aware Workbench",
+      "superseded_by": [],
+      "depends_on": [],
+      "links_out": [
+        "docs/3-architecture/decisions/0002-codemirror-6-markdown-editor.md",
+        "docs/3-architecture/decisions/0006-reactive-state-and-headless-controller-governance.md",
+        "docs/3-architecture/decisions/0024-behavioral-workspace-mode-contracts-and-priority-order.md",
+        "docs/3-architecture/decisions/0028-progressive-ux-english-first-i18n-helphint-and-templates.md",
+        "docs/3-architecture/decisions/0030-interface-profiles-compact-chrome-and-omnibar.md",
+        "docs/3-architecture/decisions/0033-settings-philosophy-zone-contracts-and-hierarchical-publishing.md"
+      ],
+      "backlinks_in": [
+        "docs/1-product/roadmap.md"
+      ],
+      "dependents": []
+    },
+    "docs/2-specs/explore.md": {
+      "layer": "L1",
+      "status": "partial",
+      "title": "Explore Directory, Public Formats & Safe Forking (/explore)",
+      "superseded_by": [],
+      "depends_on": [
+        "docs/2-specs/profile.md",
+        "docs/2-specs/share-access-versions.md"
+      ],
+      "links_out": [
+        "docs/2-specs/profile.md",
+        "docs/2-specs/share-access-versions.md",
+        "docs/3-architecture/decisions/0007-community-domain-and-canonical-root-routing.md",
+        "docs/3-architecture/decisions/0010-visibility-state-machine-licensing-and-citations.md",
+        "docs/3-architecture/decisions/0023-five-layer-orthogonal-taxonomy-and-lens-retirement.md",
+        "docs/3-architecture/decisions/0027-honest-profile-explore-and-study-lms-entity-ontology.md",
+        "docs/3-architecture/decisions/0031-multiformat-companion-annotations-and-self-directed-learning.md",
+        "docs/3-architecture/decisions/0032-epistemic-rigor-evidence-gated-mastery-and-upstream-sync.md",
+        "docs/3-architecture/decisions/0033-settings-philosophy-zone-contracts-and-hierarchical-publishing.md",
+        "docs/3-architecture/decisions/0034-honest-epistemic-achievements-badges-and-roadmap-resequencing.md"
+      ],
+      "backlinks_in": [
+        "docs/1-product/roadmap.md",
+        "docs/2-specs/achievements-and-badges.md"
+      ],
+      "dependents": [
+        "docs/2-specs/achievements-and-badges.md"
+      ]
+    },
+    "docs/2-specs/graph-engine.md": {
+      "layer": "L1",
+      "status": "done",
+      "title": "Deterministic Graph & Visual Engine (Canvas2D Core)",
+      "superseded_by": [],
+      "depends_on": [],
+      "links_out": [
+        "docs/3-architecture/decisions/0003-deterministic-layout-solvers-vs-force.md",
+        "docs/3-architecture/decisions/0006-reactive-state-and-headless-controller-governance.md",
+        "docs/3-architecture/decisions/0025-unified-canvas-and-explorer-views-architecture.md"
+      ],
+      "backlinks_in": [
+        "docs/1-product/roadmap.md"
+      ],
+      "dependents": []
+    },
+    "docs/2-specs/learning-tools.md": {
+      "layer": "L1",
+      "status": "partial",
+      "title": "Self-Directed Learning Rigor, Spaced Repetition (Scope C) & Epistemic Templates",
+      "superseded_by": [],
+      "depends_on": [
+        "docs/2-specs/sidra-config.md",
+        "docs/2-specs/study-mode.md",
+        "docs/2-specs/templates-and-i18n.md"
+      ],
+      "links_out": [
+        "docs/2-specs/sidra-config.md",
+        "docs/2-specs/study-mode.md",
+        "docs/2-specs/templates-and-i18n.md",
+        "docs/3-architecture/decisions/0024-behavioral-workspace-mode-contracts-and-priority-order.md",
+        "docs/3-architecture/decisions/0027-honest-profile-explore-and-study-lms-entity-ontology.md",
+        "docs/3-architecture/decisions/0030-interface-profiles-compact-chrome-and-omnibar.md",
+        "docs/3-architecture/decisions/0031-multiformat-companion-annotations-and-self-directed-learning.md",
+        "docs/3-architecture/decisions/0032-epistemic-rigor-evidence-gated-mastery-and-upstream-sync.md"
+      ],
+      "backlinks_in": [
+        "docs/1-product/roadmap.md",
+        "docs/2-specs/ai.md",
+        "docs/2-specs/onboarding.md",
+        "docs/2-specs/study-mode.md",
+        "docs/2-specs/templates-and-i18n.md",
+        "docs/2-specs/workspace-modes.md"
+      ],
+      "dependents": [
+        "docs/2-specs/ai.md"
+      ]
+    },
+    "docs/2-specs/media-and-annotations.md": {
+      "layer": "L1",
+      "status": "done",
+      "title": "Multi-Format Media Viewers, Companion Notes & Deep Anchors",
+      "superseded_by": [],
+      "depends_on": [
+        "docs/2-specs/sidra-config.md",
+        "docs/2-specs/vault-storage.md"
+      ],
+      "links_out": [
+        "docs/2-specs/sidra-config.md",
+        "docs/2-specs/vault-storage.md",
+        "docs/3-architecture/decisions/0004-multi-strategy-storage-isolation.md",
+        "docs/3-architecture/decisions/0026-four-scope-config-separation-and-manifest-v4.md",
+        "docs/3-architecture/decisions/0031-multiformat-companion-annotations-and-self-directed-learning.md"
+      ],
+      "backlinks_in": [
+        "docs/1-product/roadmap.md",
+        "docs/2-specs/ai.md"
+      ],
+      "dependents": [
+        "docs/2-specs/ai.md"
+      ]
+    },
+    "docs/2-specs/onboarding.md": {
+      "layer": "L1",
+      "status": "partial",
+      "title": "Landing Live Sandbox (< 65KB), < 90s Onboarding & Opt-In Workspace Setup",
+      "superseded_by": [],
+      "depends_on": [],
+      "links_out": [
+        "docs/2-specs/learning-tools.md",
+        "docs/3-architecture/decisions/0009-release-stage-gate-rbac-and-dynamic-billing.md",
+        "docs/3-architecture/decisions/0024-behavioral-workspace-mode-contracts-and-priority-order.md",
+        "docs/3-architecture/decisions/0028-progressive-ux-english-first-i18n-helphint-and-templates.md",
+        "docs/3-architecture/decisions/0030-interface-profiles-compact-chrome-and-omnibar.md",
+        "docs/3-architecture/decisions/0032-epistemic-rigor-evidence-gated-mastery-and-upstream-sync.md",
+        "docs/3-architecture/decisions/0033-settings-philosophy-zone-contracts-and-hierarchical-publishing.md"
+      ],
+      "backlinks_in": [
+        "docs/1-product/roadmap.md"
+      ],
+      "dependents": []
+    },
+    "docs/2-specs/profile.md": {
+      "layer": "L1",
+      "status": "partial",
+      "title": "Canonical Scholar Profile & Honest Unified Hub (/@:username & /profile)",
+      "superseded_by": [],
+      "depends_on": [
+        "docs/2-specs/share-access-versions.md",
+        "docs/2-specs/study-mode.md"
+      ],
+      "links_out": [
+        "docs/2-specs/share-access-versions.md",
+        "docs/2-specs/study-mode.md",
+        "docs/3-architecture/decisions/0007-community-domain-and-canonical-root-routing.md",
+        "docs/3-architecture/decisions/0008-dashboard-domain-and-derived-frontmatter-views.md",
+        "docs/3-architecture/decisions/0010-visibility-state-machine-licensing-and-citations.md",
+        "docs/3-architecture/decisions/0027-honest-profile-explore-and-study-lms-entity-ontology.md",
+        "docs/3-architecture/decisions/0031-multiformat-companion-annotations-and-self-directed-learning.md",
+        "docs/3-architecture/decisions/0032-epistemic-rigor-evidence-gated-mastery-and-upstream-sync.md",
+        "docs/3-architecture/decisions/0034-honest-epistemic-achievements-badges-and-roadmap-resequencing.md"
+      ],
+      "backlinks_in": [
+        "docs/1-product/roadmap.md",
+        "docs/2-specs/achievements-and-badges.md",
+        "docs/2-specs/explore.md"
+      ],
+      "dependents": [
+        "docs/2-specs/achievements-and-badges.md",
+        "docs/2-specs/explore.md"
+      ]
+    },
+    "docs/2-specs/sdk-and-themes.md": {
+      "layer": "L1",
+      "status": "done",
+      "title": "@sidra/sdk v1, Core Plugins Purity & Appearance Engine v2",
+      "superseded_by": [],
+      "depends_on": [],
+      "links_out": [
+        "docs/3-architecture/decisions/0012-sandboxed-plugin-sdk-and-extension-points.md",
+        "docs/3-architecture/decisions/0013-brand-agnostic-infrastructure-and-dynamic-branding.md",
+        "docs/3-architecture/decisions/0020-sidra-design-tokens-font-engine-and-theme-studio.md",
+        "docs/3-architecture/decisions/0022-domain-api-facades-3-tier-runtime-and-core-absorption.md",
+        "docs/3-architecture/decisions/0026-four-scope-config-separation-and-manifest-v4.md",
+        "docs/3-architecture/decisions/0029-anti-watermelon-governance-coupling-and-bundle-budgets.md",
+        "docs/3-architecture/decisions/0033-settings-philosophy-zone-contracts-and-hierarchical-publishing.md"
+      ],
+      "backlinks_in": [
+        "docs/1-product/roadmap.md",
+        "docs/5-developers/theme-guide.md"
+      ],
+      "dependents": []
+    },
+    "docs/2-specs/settings-hub.md": {
+      "layer": "L1",
+      "status": "done",
+      "title": "Workspace Settings & Opt-In Workspace Setup (Setup 1 · Personal 8 · Vault 7)",
+      "superseded_by": [],
+      "depends_on": [],
+      "links_out": [
+        "docs/3-architecture/decisions/0018-unified-settings-hub-breadcrumb-and-deep-explorer.md",
+        "docs/3-architecture/decisions/0020-sidra-design-tokens-font-engine-and-theme-studio.md",
+        "docs/3-architecture/decisions/0021-composable-workspace-chrome-and-ui-registries.md",
+        "docs/3-architecture/decisions/0028-progressive-ux-english-first-i18n-helphint-and-templates.md",
+        "docs/3-architecture/decisions/0030-interface-profiles-compact-chrome-and-omnibar.md",
+        "docs/3-architecture/decisions/0033-settings-philosophy-zone-contracts-and-hierarchical-publishing.md"
+      ],
+      "backlinks_in": [
+        "docs/1-product/roadmap.md"
+      ],
+      "dependents": []
+    },
+    "docs/2-specs/share-access-versions.md": {
+      "layer": "L1",
+      "status": "done",
+      "title": "Share, Access & Essential VCS (Vault, Folder & Note Sovereignty)",
+      "superseded_by": [],
+      "depends_on": [
+        "docs/2-specs/sidra-config.md"
+      ],
+      "links_out": [
+        "docs/2-specs/sidra-config.md",
+        "docs/3-architecture/decisions/0005-in-browser-vcs-for-markdown-collaboration.md",
+        "docs/3-architecture/decisions/0010-visibility-state-machine-licensing-and-citations.md",
+        "docs/3-architecture/decisions/0023-five-layer-orthogonal-taxonomy-and-lens-retirement.md",
+        "docs/3-architecture/decisions/0027-honest-profile-explore-and-study-lms-entity-ontology.md",
+        "docs/3-architecture/decisions/0029-anti-watermelon-governance-coupling-and-bundle-budgets.md",
+        "docs/3-architecture/decisions/0032-epistemic-rigor-evidence-gated-mastery-and-upstream-sync.md",
+        "docs/3-architecture/decisions/0033-settings-philosophy-zone-contracts-and-hierarchical-publishing.md"
+      ],
+      "backlinks_in": [
+        "docs/1-product/roadmap.md",
+        "docs/2-specs/achievements-and-badges.md",
+        "docs/2-specs/explore.md",
+        "docs/2-specs/profile.md"
+      ],
+      "dependents": [
+        "docs/2-specs/achievements-and-badges.md",
+        "docs/2-specs/explore.md",
+        "docs/2-specs/profile.md"
+      ]
+    },
+    "docs/2-specs/sidra-config.md": {
+      "layer": "L1",
+      "status": "done",
+      "title": "4-Scope Config Separation & Central Vault Manifest (.sidra/config.json v4)",
+      "superseded_by": [],
+      "depends_on": [],
+      "links_out": [
+        "docs/3-architecture/decisions/0011-six-layer-cascading-config-and-unified-theme-engine.md",
+        "docs/3-architecture/decisions/0017-unified-sidra-identity-config-json-and-sql-baseline.md",
+        "docs/3-architecture/decisions/0019-unified-sidra-bundle-and-config-schema-v3.md",
+        "docs/3-architecture/decisions/0026-four-scope-config-separation-and-manifest-v4.md",
+        "docs/3-architecture/decisions/0030-interface-profiles-compact-chrome-and-omnibar.md",
+        "docs/3-architecture/decisions/0031-multiformat-companion-annotations-and-self-directed-learning.md",
+        "docs/3-architecture/decisions/0033-settings-philosophy-zone-contracts-and-hierarchical-publishing.md"
+      ],
+      "backlinks_in": [
+        "docs/1-product/roadmap.md",
+        "docs/2-specs/learning-tools.md",
+        "docs/2-specs/media-and-annotations.md",
+        "docs/2-specs/share-access-versions.md"
+      ],
+      "dependents": [
+        "docs/2-specs/learning-tools.md",
+        "docs/2-specs/media-and-annotations.md",
+        "docs/2-specs/share-access-versions.md"
+      ]
+    },
+    "docs/2-specs/study-mode.md": {
+      "layer": "L1",
+      "status": "done",
+      "title": "Study Mode — Author Curriculum & Learner LMS (formerly Academy)",
+      "superseded_by": [],
+      "depends_on": [],
+      "links_out": [
+        "docs/2-specs/learning-tools.md",
+        "docs/3-architecture/data-and-security.md",
+        "docs/3-architecture/decisions/0017-unified-sidra-identity-config-json-and-sql-baseline.md",
+        "docs/3-architecture/decisions/0024-behavioral-workspace-mode-contracts-and-priority-order.md",
+        "docs/3-architecture/decisions/0027-honest-profile-explore-and-study-lms-entity-ontology.md",
+        "docs/3-architecture/decisions/0032-epistemic-rigor-evidence-gated-mastery-and-upstream-sync.md"
+      ],
+      "backlinks_in": [
+        "docs/1-product/roadmap.md",
+        "docs/2-specs/learning-tools.md",
+        "docs/2-specs/profile.md"
+      ],
+      "dependents": [
+        "docs/2-specs/learning-tools.md",
+        "docs/2-specs/profile.md"
+      ]
+    },
+    "docs/2-specs/sync.md": {
+      "layer": "L1",
+      "status": "done",
+      "title": "Cloud Sync, Offline Queue & PWA",
+      "superseded_by": [],
+      "depends_on": [],
+      "links_out": [
+        "docs/3-architecture/decisions/0004-multi-strategy-storage-isolation.md",
+        "docs/3-architecture/decisions/0017-unified-sidra-identity-config-json-and-sql-baseline.md",
+        "docs/3-architecture/decisions/0029-anti-watermelon-governance-coupling-and-bundle-budgets.md"
+      ],
+      "backlinks_in": [
+        "docs/1-product/roadmap.md"
+      ],
+      "dependents": []
+    },
+    "docs/2-specs/templates-and-i18n.md": {
+      "layer": "L1",
+      "status": "partial",
+      "title": "Unified Templates (2-Level), 100% EN/ID i18n & HelpHint UX",
+      "superseded_by": [],
+      "depends_on": [],
+      "links_out": [
+        "docs/2-specs/learning-tools.md",
+        "docs/3-architecture/decisions/0028-progressive-ux-english-first-i18n-helphint-and-templates.md",
+        "docs/3-architecture/decisions/0032-epistemic-rigor-evidence-gated-mastery-and-upstream-sync.md",
+        "docs/3-architecture/decisions/0033-settings-philosophy-zone-contracts-and-hierarchical-publishing.md"
+      ],
+      "backlinks_in": [
+        "docs/1-product/roadmap.md",
+        "docs/2-specs/learning-tools.md"
+      ],
+      "dependents": [
+        "docs/2-specs/learning-tools.md"
+      ]
+    },
+    "docs/2-specs/vault-storage.md": {
+      "layer": "L1",
+      "status": "done",
+      "title": "Vault Storage & Local-First Drivers",
+      "superseded_by": [],
+      "depends_on": [],
+      "links_out": [
+        "docs/3-architecture/decisions/0004-multi-strategy-storage-isolation.md",
+        "docs/3-architecture/decisions/0017-unified-sidra-identity-config-json-and-sql-baseline.md",
+        "docs/3-architecture/decisions/0026-four-scope-config-separation-and-manifest-v4.md",
+        "docs/3-architecture/decisions/0033-settings-philosophy-zone-contracts-and-hierarchical-publishing.md"
+      ],
+      "backlinks_in": [
+        "docs/1-product/roadmap.md",
+        "docs/2-specs/media-and-annotations.md"
+      ],
+      "dependents": [
+        "docs/2-specs/media-and-annotations.md"
+      ]
+    },
+    "docs/2-specs/workspace-chrome.md": {
+      "layer": "L1",
+      "status": "done",
+      "title": "Composable Workspace Chrome & Dynamic UI Registries",
+      "superseded_by": [],
+      "depends_on": [],
+      "links_out": [
+        "docs/3-architecture/decisions/0021-composable-workspace-chrome-and-ui-registries.md",
+        "docs/3-architecture/decisions/0022-domain-api-facades-3-tier-runtime-and-core-absorption.md",
+        "docs/3-architecture/decisions/0026-four-scope-config-separation-and-manifest-v4.md",
+        "docs/3-architecture/decisions/0033-settings-philosophy-zone-contracts-and-hierarchical-publishing.md"
+      ],
+      "backlinks_in": [
+        "docs/1-product/roadmap.md"
+      ],
+      "dependents": []
+    },
+    "docs/2-specs/workspace-modes.md": {
+      "layer": "L1",
+      "status": "done",
+      "title": "Workspace Modes & Behavioral Contracts (Freeform -> Atlas -> Studio -> Study)",
+      "superseded_by": [],
+      "depends_on": [],
+      "links_out": [
+        "docs/2-specs/learning-tools.md",
+        "docs/3-architecture/decisions/0017-unified-sidra-identity-config-json-and-sql-baseline.md",
+        "docs/3-architecture/decisions/0023-five-layer-orthogonal-taxonomy-and-lens-retirement.md",
+        "docs/3-architecture/decisions/0024-behavioral-workspace-mode-contracts-and-priority-order.md",
+        "docs/3-architecture/decisions/0032-epistemic-rigor-evidence-gated-mastery-and-upstream-sync.md"
+      ],
+      "backlinks_in": [
+        "docs/1-product/roadmap.md"
+      ],
+      "dependents": []
+    },
+    "docs/3-architecture/data-and-security.md": {
+      "layer": "L1",
+      "status": "partial",
+      "title": "Skema Data, SQL Baseline, 4-Scope Storage & Keamanan Sidra",
+      "superseded_by": [],
+      "depends_on": [
+        "docs/3-architecture/decisions/0026-four-scope-config-separation-and-manifest-v4.md",
+        "docs/3-architecture/decisions/0027-honest-profile-explore-and-study-lms-entity-ontology.md",
+        "docs/3-architecture/decisions/0031-multiformat-companion-annotations-and-self-directed-learning.md",
+        "docs/3-architecture/decisions/0032-epistemic-rigor-evidence-gated-mastery-and-upstream-sync.md",
+        "docs/3-architecture/decisions/0033-settings-philosophy-zone-contracts-and-hierarchical-publishing.md",
+        "docs/3-architecture/decisions/0034-honest-epistemic-achievements-badges-and-roadmap-resequencing.md"
+      ],
+      "links_out": [
+        "docs/3-architecture/decisions/0026-four-scope-config-separation-and-manifest-v4.md",
+        "docs/3-architecture/decisions/0027-honest-profile-explore-and-study-lms-entity-ontology.md",
+        "docs/3-architecture/decisions/0031-multiformat-companion-annotations-and-self-directed-learning.md",
+        "docs/3-architecture/decisions/0032-epistemic-rigor-evidence-gated-mastery-and-upstream-sync.md",
+        "docs/3-architecture/decisions/0033-settings-philosophy-zone-contracts-and-hierarchical-publishing.md",
+        "docs/3-architecture/decisions/0034-honest-epistemic-achievements-badges-and-roadmap-resequencing.md"
+      ],
+      "backlinks_in": [
+        "docs/1-product/roadmap.md",
+        "docs/2-specs/study-mode.md",
+        "docs/README.md"
+      ],
+      "dependents": [
+        "docs/1-product/roadmap.md"
+      ]
+    },
+    "docs/3-architecture/decisions/0001-domain-driven-design-restructuring.md": {
+      "layer": "L1",
+      "status": "done",
+      "title": "ADR-0001: Restrukturisasi Bounded Domains Modular",
+      "superseded_by": [],
+      "depends_on": [],
+      "links_out": [],
+      "backlinks_in": [
+        "docs/2-specs/_template.md"
+      ],
+      "dependents": [
+        "docs/2-specs/_template.md"
+      ]
+    },
+    "docs/3-architecture/decisions/0002-codemirror-6-markdown-editor.md": {
+      "layer": "L1",
+      "status": "done",
+      "title": "ADR-0002: Pemilihan CodeMirror 6 & Isolasi YAML Frontmatter",
+      "superseded_by": [],
+      "depends_on": [],
+      "links_out": [],
+      "backlinks_in": [
+        "docs/2-specs/editor.md"
+      ],
+      "dependents": [
+        "docs/2-specs/editor.md"
+      ]
+    },
+    "docs/3-architecture/decisions/0003-deterministic-layout-solvers-vs-force.md": {
+      "layer": "L1",
+      "status": "done",
+      "title": "ADR-0003: Solver Deterministik vs Simulasi Free-Force",
+      "superseded_by": [],
+      "depends_on": [],
+      "links_out": [],
+      "backlinks_in": [
+        "docs/2-specs/canvas-and-views.md",
+        "docs/2-specs/graph-engine.md"
+      ],
+      "dependents": [
+        "docs/2-specs/canvas-and-views.md",
+        "docs/2-specs/graph-engine.md"
+      ]
+    },
+    "docs/3-architecture/decisions/0004-multi-strategy-storage-isolation.md": {
+      "layer": "L1",
+      "status": "done",
+      "title": "ADR-0004: Isolasi Strategi Penyimpanan Multi-Driver (FS / IDB / Cloud)",
+      "superseded_by": [],
+      "depends_on": [],
+      "links_out": [],
+      "backlinks_in": [
+        "docs/2-specs/media-and-annotations.md",
+        "docs/2-specs/sync.md",
+        "docs/2-specs/vault-storage.md"
+      ],
+      "dependents": [
+        "docs/2-specs/media-and-annotations.md",
+        "docs/2-specs/sync.md",
+        "docs/2-specs/vault-storage.md"
+      ]
+    },
+    "docs/3-architecture/decisions/0005-in-browser-vcs-for-markdown-collaboration.md": {
+      "layer": "L1",
+      "status": "done",
+      "title": "ADR-0005: Essential VCS In-Browser Bebas Friksi Git CLI",
+      "superseded_by": [],
+      "depends_on": [],
+      "links_out": [],
+      "backlinks_in": [
+        "docs/2-specs/share-access-versions.md"
+      ],
+      "dependents": [
+        "docs/2-specs/share-access-versions.md"
+      ]
+    },
+    "docs/3-architecture/decisions/0006-reactive-state-and-headless-controller-governance.md": {
+      "layer": "L1",
+      "status": "done",
+      "title": "ADR-0006: Tata Kelola Headless Controller & Hierarchical Store Bridge",
+      "superseded_by": [],
+      "depends_on": [],
+      "links_out": [],
+      "backlinks_in": [
+        "docs/2-specs/editor.md",
+        "docs/2-specs/graph-engine.md"
+      ],
+      "dependents": [
+        "docs/2-specs/editor.md",
+        "docs/2-specs/graph-engine.md"
+      ]
+    },
+    "docs/3-architecture/decisions/0007-community-domain-and-canonical-root-routing.md": {
+      "layer": "L1",
+      "status": "done",
+      "title": "ADR-0007: Domain community & Hard Cutover Root /:username",
+      "superseded_by": [],
+      "depends_on": [],
+      "links_out": [],
+      "backlinks_in": [
+        "docs/2-specs/explore.md",
+        "docs/2-specs/profile.md"
+      ],
+      "dependents": [
+        "docs/2-specs/explore.md",
+        "docs/2-specs/profile.md"
+      ]
+    },
+    "docs/3-architecture/decisions/0008-dashboard-domain-and-derived-frontmatter-views.md": {
+      "layer": "L1",
+      "status": "done",
+      "title": "ADR-0008: Domain dashboard (/profile & /@:username) & Derived Knowledge Views",
+      "superseded_by": [],
+      "depends_on": [],
+      "links_out": [],
+      "backlinks_in": [
+        "docs/2-specs/dashboard.md",
+        "docs/2-specs/profile.md"
+      ],
+      "dependents": [
+        "docs/2-specs/dashboard.md",
+        "docs/2-specs/profile.md"
+      ]
+    },
+    "docs/3-architecture/decisions/0009-release-stage-gate-rbac-and-dynamic-billing.md": {
+      "layer": "L1",
+      "status": "partial",
+      "title": "ADR-0009: ReleaseStageGate, Symmetric RBAC & Dynamic Billing",
+      "superseded_by": [],
+      "depends_on": [],
+      "links_out": [],
+      "backlinks_in": [
+        "docs/2-specs/auth-and-roles.md",
+        "docs/2-specs/billing.md",
+        "docs/2-specs/onboarding.md"
+      ],
+      "dependents": [
+        "docs/2-specs/auth-and-roles.md",
+        "docs/2-specs/billing.md",
+        "docs/2-specs/onboarding.md"
+      ]
+    },
+    "docs/3-architecture/decisions/0010-visibility-state-machine-licensing-and-citations.md": {
+      "layer": "L1",
+      "status": "partial",
+      "title": "ADR-0010: State Machine Visibilitas, CC BY-SA 4.0 & Sitasi Lintas-Vault",
+      "superseded_by": [],
+      "depends_on": [],
+      "links_out": [],
+      "backlinks_in": [
+        "docs/2-specs/explore.md",
+        "docs/2-specs/profile.md",
+        "docs/2-specs/share-access-versions.md"
+      ],
+      "dependents": [
+        "docs/2-specs/explore.md",
+        "docs/2-specs/profile.md",
+        "docs/2-specs/share-access-versions.md"
+      ]
+    },
+    "docs/3-architecture/decisions/0011-six-layer-cascading-config-and-unified-theme-engine.md": {
+      "layer": "L1",
+      "status": "deprecated",
+      "title": "ADR-0011: 6-Layer Cascading Config & Unified Theme Engine",
+      "superseded_by": [
+        "docs/3-architecture/decisions/0020-sidra-design-tokens-font-engine-and-theme-studio.md",
+        "docs/3-architecture/decisions/0026-four-scope-config-separation-and-manifest-v4.md"
+      ],
+      "depends_on": [],
+      "links_out": [
+        "docs/3-architecture/decisions/0020-sidra-design-tokens-font-engine-and-theme-studio.md",
+        "docs/3-architecture/decisions/0026-four-scope-config-separation-and-manifest-v4.md"
+      ],
+      "backlinks_in": [
+        "docs/2-specs/sidra-config.md"
+      ],
+      "dependents": [
+        "docs/2-specs/sidra-config.md"
+      ]
+    },
+    "docs/3-architecture/decisions/0012-sandboxed-plugin-sdk-and-extension-points.md": {
+      "layer": "L1",
+      "status": "done",
+      "title": "ADR-0012: @sidra/sdk Ber-Sandbox & 12 Extension Points",
+      "superseded_by": [],
+      "depends_on": [],
+      "links_out": [],
+      "backlinks_in": [
+        "docs/2-specs/sdk-and-themes.md"
+      ],
+      "dependents": [
+        "docs/2-specs/sdk-and-themes.md"
+      ]
+    },
+    "docs/3-architecture/decisions/0013-brand-agnostic-infrastructure-and-dynamic-branding.md": {
+      "layer": "L1",
+      "status": "done",
+      "title": "ADR-0013: Brand Manifest Terpusat & Rebranding CLI Aman",
+      "superseded_by": [],
+      "depends_on": [],
+      "links_out": [],
+      "backlinks_in": [
+        "docs/2-specs/sdk-and-themes.md"
+      ],
+      "dependents": [
+        "docs/2-specs/sdk-and-themes.md"
+      ]
+    },
+    "docs/3-architecture/decisions/0014-layered-docs-v2-and-script-generation.md": {
+      "layer": "L1",
+      "status": "done",
+      "title": "ADR-0014: Dokumentasi 4 Lapis (L0-L3) & Generasi Otomatis",
+      "superseded_by": [],
+      "depends_on": [],
+      "links_out": [],
+      "backlinks_in": [],
+      "dependents": []
+    },
+    "docs/3-architecture/decisions/0015-git-branch-workflow-retiring-prototype-snapshots.md": {
+      "layer": "L1",
+      "status": "done",
+      "title": "ADR-0015: Git-Branch Workflow Menggantikan Mockup & Snapshot Terpisah",
+      "superseded_by": [],
+      "depends_on": [],
+      "links_out": [],
+      "backlinks_in": [],
+      "dependents": []
+    },
+    "docs/3-architecture/decisions/0016-local-first-clean-git-v0-and-automated-semver.md": {
+      "layer": "L1",
+      "status": "done",
+      "title": "ADR-0016: Clean Local Git v0.0.0, Author Tunggal & Automated SemVer",
+      "superseded_by": [],
+      "depends_on": [],
+      "links_out": [],
+      "backlinks_in": [],
+      "dependents": []
+    },
+    "docs/3-architecture/decisions/0017-unified-sidra-identity-config-json-and-sql-baseline.md": {
+      "layer": "L1",
+      "status": "done",
+      "title": "ADR-0017: Kesatuan Identitas Sidra, .sidra/config.json & SQL Squash v0.0.0",
+      "superseded_by": [],
+      "depends_on": [],
+      "links_out": [],
+      "backlinks_in": [
+        "docs/2-specs/ai.md",
+        "docs/2-specs/auth-and-roles.md",
+        "docs/2-specs/sidra-config.md",
+        "docs/2-specs/study-mode.md",
+        "docs/2-specs/sync.md",
+        "docs/2-specs/vault-storage.md",
+        "docs/2-specs/workspace-modes.md"
+      ],
+      "dependents": [
+        "docs/2-specs/ai.md",
+        "docs/2-specs/auth-and-roles.md",
+        "docs/2-specs/sidra-config.md",
+        "docs/2-specs/study-mode.md",
+        "docs/2-specs/sync.md",
+        "docs/2-specs/vault-storage.md",
+        "docs/2-specs/workspace-modes.md"
+      ]
+    },
+    "docs/3-architecture/decisions/0018-unified-settings-hub-breadcrumb-and-deep-explorer.md": {
+      "layer": "L1",
+      "status": "deprecated",
+      "title": "ADR-0018: Single Adaptive SettingsHub Dual Navigator & Deep Explorer",
+      "superseded_by": [
+        "docs/3-architecture/decisions/0025-unified-canvas-and-explorer-views-architecture.md",
+        "docs/3-architecture/decisions/0028-progressive-ux-english-first-i18n-helphint-and-templates.md",
+        "docs/3-architecture/decisions/0033-settings-philosophy-zone-contracts-and-hierarchical-publishing.md"
+      ],
+      "depends_on": [],
+      "links_out": [
+        "docs/3-architecture/decisions/0025-unified-canvas-and-explorer-views-architecture.md",
+        "docs/3-architecture/decisions/0028-progressive-ux-english-first-i18n-helphint-and-templates.md",
+        "docs/3-architecture/decisions/0033-settings-philosophy-zone-contracts-and-hierarchical-publishing.md"
+      ],
+      "backlinks_in": [
+        "docs/2-specs/settings-hub.md"
+      ],
+      "dependents": [
+        "docs/2-specs/settings-hub.md"
+      ]
+    },
+    "docs/3-architecture/decisions/0019-unified-sidra-bundle-and-config-schema-v3.md": {
+      "layer": "L1",
+      "status": "deprecated",
+      "title": "ADR-0019: Unified .sidra/ Portable Bundle & Config Schema v3",
+      "superseded_by": [
+        "docs/3-architecture/decisions/0026-four-scope-config-separation-and-manifest-v4.md"
+      ],
+      "depends_on": [],
+      "links_out": [
+        "docs/3-architecture/decisions/0026-four-scope-config-separation-and-manifest-v4.md"
+      ],
+      "backlinks_in": [
+        "docs/2-specs/sidra-config.md"
+      ],
+      "dependents": [
+        "docs/2-specs/sidra-config.md"
+      ]
+    },
+    "docs/3-architecture/decisions/0020-sidra-design-tokens-font-engine-and-theme-studio.md": {
+      "layer": "L1",
+      "status": "done",
+      "title": "ADR-0020: Token --sidra-*, Universal Font Engine & Theme Studio",
+      "superseded_by": [],
+      "depends_on": [],
+      "links_out": [],
+      "backlinks_in": [
+        "docs/2-specs/sdk-and-themes.md",
+        "docs/2-specs/settings-hub.md",
+        "docs/3-architecture/decisions/0011-six-layer-cascading-config-and-unified-theme-engine.md",
+        "docs/5-developers/theme-guide.md"
+      ],
+      "dependents": [
+        "docs/2-specs/sdk-and-themes.md",
+        "docs/2-specs/settings-hub.md"
+      ]
+    },
+    "docs/3-architecture/decisions/0021-composable-workspace-chrome-and-ui-registries.md": {
+      "layer": "L1",
+      "status": "done",
+      "title": "ADR-0021: Composable Workspace Chrome & 6 Dynamic UI Registries",
+      "superseded_by": [],
+      "depends_on": [],
+      "links_out": [],
+      "backlinks_in": [
+        "docs/2-specs/settings-hub.md",
+        "docs/2-specs/workspace-chrome.md"
+      ],
+      "dependents": [
+        "docs/2-specs/settings-hub.md",
+        "docs/2-specs/workspace-chrome.md"
+      ]
+    },
+    "docs/3-architecture/decisions/0022-domain-api-facades-3-tier-runtime-and-core-absorption.md": {
+      "layer": "L1",
+      "status": "done",
+      "title": "ADR-0022: Domain API Facades, 3-Tier Runtime & Core Absorption",
+      "superseded_by": [],
+      "depends_on": [],
+      "links_out": [],
+      "backlinks_in": [
+        "docs/2-specs/sdk-and-themes.md",
+        "docs/2-specs/workspace-chrome.md",
+        "docs/5-developers/README.md",
+        "docs/5-developers/plugin-quickstart.md"
+      ],
+      "dependents": [
+        "docs/2-specs/sdk-and-themes.md",
+        "docs/2-specs/workspace-chrome.md"
+      ]
+    },
+    "docs/3-architecture/decisions/0023-five-layer-orthogonal-taxonomy-and-lens-retirement.md": {
+      "layer": "L1",
+      "status": "done",
+      "title": "ADR-0023: 5-Layer Orthogonal Taxonomy & Retirement of Overloaded Lens",
+      "superseded_by": [],
+      "depends_on": [],
+      "links_out": [],
+      "backlinks_in": [
+        "docs/1-product/glossary.md",
+        "docs/1-product/product.md",
+        "docs/2-specs/canvas-and-views.md",
+        "docs/2-specs/explore.md",
+        "docs/2-specs/share-access-versions.md",
+        "docs/2-specs/workspace-modes.md",
+        "docs/3-architecture/decisions/0032-epistemic-rigor-evidence-gated-mastery-and-upstream-sync.md",
+        "docs/3-architecture/overview.md"
+      ],
+      "dependents": [
+        "docs/2-specs/canvas-and-views.md",
+        "docs/2-specs/explore.md",
+        "docs/2-specs/share-access-versions.md",
+        "docs/2-specs/workspace-modes.md",
+        "docs/3-architecture/decisions/0032-epistemic-rigor-evidence-gated-mastery-and-upstream-sync.md"
+      ]
+    },
+    "docs/3-architecture/decisions/0024-behavioral-workspace-mode-contracts-and-priority-order.md": {
+      "layer": "L1",
+      "status": "done",
+      "title": "ADR-0024: Behavioral Workspace Mode Contracts & Implementation Priority",
+      "superseded_by": [],
+      "depends_on": [],
+      "links_out": [],
+      "backlinks_in": [
+        "docs/1-product/product.md",
+        "docs/2-specs/dashboard.md",
+        "docs/2-specs/editor.md",
+        "docs/2-specs/learning-tools.md",
+        "docs/2-specs/onboarding.md",
+        "docs/2-specs/study-mode.md",
+        "docs/2-specs/workspace-modes.md",
+        "docs/3-architecture/decisions/0032-epistemic-rigor-evidence-gated-mastery-and-upstream-sync.md"
+      ],
+      "dependents": [
+        "docs/2-specs/dashboard.md",
+        "docs/2-specs/editor.md",
+        "docs/2-specs/learning-tools.md",
+        "docs/2-specs/onboarding.md",
+        "docs/2-specs/study-mode.md",
+        "docs/2-specs/workspace-modes.md",
+        "docs/3-architecture/decisions/0032-epistemic-rigor-evidence-gated-mastery-and-upstream-sync.md"
+      ]
+    },
+    "docs/3-architecture/decisions/0025-unified-canvas-and-explorer-views-architecture.md": {
+      "layer": "L1",
+      "status": "done",
+      "title": "ADR-0025: Unified Canvas View & Explorer Views (Retiring Deep Explorer SVG)",
+      "superseded_by": [],
+      "depends_on": [],
+      "links_out": [],
+      "backlinks_in": [
+        "docs/1-product/product.md",
+        "docs/2-specs/canvas-and-views.md",
+        "docs/2-specs/graph-engine.md",
+        "docs/3-architecture/decisions/0018-unified-settings-hub-breadcrumb-and-deep-explorer.md",
+        "docs/3-architecture/overview.md"
+      ],
+      "dependents": [
+        "docs/2-specs/canvas-and-views.md",
+        "docs/2-specs/graph-engine.md"
+      ]
+    },
+    "docs/3-architecture/decisions/0026-four-scope-config-separation-and-manifest-v4.md": {
+      "layer": "L1",
+      "status": "done",
+      "title": "ADR-0026: 4-Scope Config Separation, Vault Manifest v4 & SDK Boundary Cleanup",
+      "superseded_by": [],
+      "depends_on": [],
+      "links_out": [],
+      "backlinks_in": [
+        "docs/1-product/product.md",
+        "docs/1-product/roadmap.md",
+        "docs/2-specs/ai.md",
+        "docs/2-specs/media-and-annotations.md",
+        "docs/2-specs/sdk-and-themes.md",
+        "docs/2-specs/sidra-config.md",
+        "docs/2-specs/vault-storage.md",
+        "docs/2-specs/workspace-chrome.md",
+        "docs/3-architecture/data-and-security.md",
+        "docs/3-architecture/decisions/0011-six-layer-cascading-config-and-unified-theme-engine.md",
+        "docs/3-architecture/decisions/0019-unified-sidra-bundle-and-config-schema-v3.md",
+        "docs/3-architecture/decisions/0032-epistemic-rigor-evidence-gated-mastery-and-upstream-sync.md"
+      ],
+      "dependents": [
+        "docs/2-specs/ai.md",
+        "docs/2-specs/media-and-annotations.md",
+        "docs/2-specs/sdk-and-themes.md",
+        "docs/2-specs/sidra-config.md",
+        "docs/2-specs/vault-storage.md",
+        "docs/2-specs/workspace-chrome.md",
+        "docs/3-architecture/data-and-security.md",
+        "docs/3-architecture/decisions/0032-epistemic-rigor-evidence-gated-mastery-and-upstream-sync.md"
+      ]
+    },
+    "docs/3-architecture/decisions/0027-honest-profile-explore-and-study-lms-entity-ontology.md": {
+      "layer": "L1",
+      "status": "partial",
+      "title": "ADR-0027: Honest Profile, Explore & Study LMS Entity Ontology",
+      "superseded_by": [],
+      "depends_on": [],
+      "links_out": [],
+      "backlinks_in": [
+        "docs/1-product/product.md",
+        "docs/1-product/roadmap.md",
+        "docs/2-specs/achievements-and-badges.md",
+        "docs/2-specs/dashboard.md",
+        "docs/2-specs/explore.md",
+        "docs/2-specs/learning-tools.md",
+        "docs/2-specs/profile.md",
+        "docs/2-specs/share-access-versions.md",
+        "docs/2-specs/study-mode.md",
+        "docs/3-architecture/data-and-security.md",
+        "docs/3-architecture/decisions/0032-epistemic-rigor-evidence-gated-mastery-and-upstream-sync.md"
+      ],
+      "dependents": [
+        "docs/2-specs/achievements-and-badges.md",
+        "docs/2-specs/dashboard.md",
+        "docs/2-specs/explore.md",
+        "docs/2-specs/learning-tools.md",
+        "docs/2-specs/profile.md",
+        "docs/2-specs/share-access-versions.md",
+        "docs/2-specs/study-mode.md",
+        "docs/3-architecture/data-and-security.md",
+        "docs/3-architecture/decisions/0032-epistemic-rigor-evidence-gated-mastery-and-upstream-sync.md"
+      ]
+    },
+    "docs/3-architecture/decisions/0028-progressive-ux-english-first-i18n-helphint-and-templates.md": {
+      "layer": "L1",
+      "status": "done",
+      "title": "ADR-0028: Progressive UX, English-First i18n (en/id), HelpHint & Unified Templates",
+      "superseded_by": [],
+      "depends_on": [],
+      "links_out": [],
+      "backlinks_in": [
+        "docs/1-product/product.md",
+        "docs/2-specs/editor.md",
+        "docs/2-specs/onboarding.md",
+        "docs/2-specs/settings-hub.md",
+        "docs/2-specs/templates-and-i18n.md",
+        "docs/3-architecture/decisions/0018-unified-settings-hub-breadcrumb-and-deep-explorer.md"
+      ],
+      "dependents": [
+        "docs/2-specs/editor.md",
+        "docs/2-specs/onboarding.md",
+        "docs/2-specs/settings-hub.md",
+        "docs/2-specs/templates-and-i18n.md"
+      ]
+    },
+    "docs/3-architecture/decisions/0029-anti-watermelon-governance-coupling-and-bundle-budgets.md": {
+      "layer": "L1",
+      "status": "done",
+      "title": "ADR-0029: Anti-Watermelon Governance, Coupling Ceilings & Bundle Budgets",
+      "superseded_by": [],
+      "depends_on": [],
+      "links_out": [],
+      "backlinks_in": [
+        "docs/1-product/product.md",
+        "docs/1-product/roadmap.md",
+        "docs/2-specs/auth-and-roles.md",
+        "docs/2-specs/sdk-and-themes.md",
+        "docs/2-specs/share-access-versions.md",
+        "docs/2-specs/sync.md",
+        "docs/3-architecture/decisions/0032-epistemic-rigor-evidence-gated-mastery-and-upstream-sync.md",
+        "docs/4-engineering/testing.md"
+      ],
+      "dependents": [
+        "docs/2-specs/auth-and-roles.md",
+        "docs/2-specs/sdk-and-themes.md",
+        "docs/2-specs/share-access-versions.md",
+        "docs/2-specs/sync.md",
+        "docs/3-architecture/decisions/0032-epistemic-rigor-evidence-gated-mastery-and-upstream-sync.md"
+      ]
+    },
+    "docs/3-architecture/decisions/0030-interface-profiles-compact-chrome-and-omnibar.md": {
+      "layer": "L1",
+      "status": "done",
+      "title": "ADR-0030: Interface Profiles (Scope A), Compact Chrome & Omnibar",
+      "superseded_by": [],
+      "depends_on": [],
+      "links_out": [],
+      "backlinks_in": [
+        "docs/1-product/product.md",
+        "docs/1-product/roadmap.md",
+        "docs/2-specs/editor.md",
+        "docs/2-specs/learning-tools.md",
+        "docs/2-specs/onboarding.md",
+        "docs/2-specs/settings-hub.md",
+        "docs/2-specs/sidra-config.md",
+        "docs/3-architecture/decisions/0032-epistemic-rigor-evidence-gated-mastery-and-upstream-sync.md"
+      ],
+      "dependents": [
+        "docs/2-specs/editor.md",
+        "docs/2-specs/onboarding.md",
+        "docs/2-specs/settings-hub.md",
+        "docs/2-specs/sidra-config.md",
+        "docs/3-architecture/decisions/0032-epistemic-rigor-evidence-gated-mastery-and-upstream-sync.md"
+      ]
+    },
+    "docs/3-architecture/decisions/0031-multiformat-companion-annotations-and-self-directed-learning.md": {
+      "layer": "L1",
+      "status": "planned",
+      "title": "ADR-0031: Multi-Format Companion Notes, Typed Citations & Self-Directed Learning",
+      "superseded_by": [],
+      "depends_on": [],
+      "links_out": [],
+      "backlinks_in": [
+        "docs/1-product/product.md",
+        "docs/1-product/roadmap.md",
+        "docs/2-specs/ai.md",
+        "docs/2-specs/explore.md",
+        "docs/2-specs/learning-tools.md",
+        "docs/2-specs/media-and-annotations.md",
+        "docs/2-specs/profile.md",
+        "docs/2-specs/sidra-config.md",
+        "docs/3-architecture/data-and-security.md",
+        "docs/3-architecture/decisions/0032-epistemic-rigor-evidence-gated-mastery-and-upstream-sync.md"
+      ],
+      "dependents": [
+        "docs/2-specs/ai.md",
+        "docs/2-specs/explore.md",
+        "docs/2-specs/learning-tools.md",
+        "docs/2-specs/media-and-annotations.md",
+        "docs/2-specs/profile.md",
+        "docs/2-specs/sidra-config.md",
+        "docs/3-architecture/data-and-security.md",
+        "docs/3-architecture/decisions/0032-epistemic-rigor-evidence-gated-mastery-and-upstream-sync.md"
+      ]
+    },
+    "docs/3-architecture/decisions/0032-epistemic-rigor-evidence-gated-mastery-and-upstream-sync.md": {
+      "layer": "L1",
+      "status": "planned",
+      "title": "ADR-0032: Epistemic Rigor, Evidence-Gated Mastery, Contextual Sparks & Upstream Sync",
+      "superseded_by": [],
+      "depends_on": [
+        "docs/3-architecture/decisions/0023-five-layer-orthogonal-taxonomy-and-lens-retirement.md",
+        "docs/3-architecture/decisions/0024-behavioral-workspace-mode-contracts-and-priority-order.md",
+        "docs/3-architecture/decisions/0026-four-scope-config-separation-and-manifest-v4.md",
+        "docs/3-architecture/decisions/0027-honest-profile-explore-and-study-lms-entity-ontology.md",
+        "docs/3-architecture/decisions/0029-anti-watermelon-governance-coupling-and-bundle-budgets.md",
+        "docs/3-architecture/decisions/0030-interface-profiles-compact-chrome-and-omnibar.md",
+        "docs/3-architecture/decisions/0031-multiformat-companion-annotations-and-self-directed-learning.md"
+      ],
+      "links_out": [
+        "docs/3-architecture/decisions/0023-five-layer-orthogonal-taxonomy-and-lens-retirement.md",
+        "docs/3-architecture/decisions/0024-behavioral-workspace-mode-contracts-and-priority-order.md",
+        "docs/3-architecture/decisions/0026-four-scope-config-separation-and-manifest-v4.md",
+        "docs/3-architecture/decisions/0027-honest-profile-explore-and-study-lms-entity-ontology.md",
+        "docs/3-architecture/decisions/0029-anti-watermelon-governance-coupling-and-bundle-budgets.md",
+        "docs/3-architecture/decisions/0030-interface-profiles-compact-chrome-and-omnibar.md",
+        "docs/3-architecture/decisions/0031-multiformat-companion-annotations-and-self-directed-learning.md"
+      ],
+      "backlinks_in": [
+        "docs/2-specs/achievements-and-badges.md",
+        "docs/2-specs/ai.md",
+        "docs/2-specs/explore.md",
+        "docs/2-specs/learning-tools.md",
+        "docs/2-specs/onboarding.md",
+        "docs/2-specs/profile.md",
+        "docs/2-specs/share-access-versions.md",
+        "docs/2-specs/study-mode.md",
+        "docs/2-specs/templates-and-i18n.md",
+        "docs/2-specs/workspace-modes.md",
+        "docs/3-architecture/data-and-security.md"
+      ],
+      "dependents": [
+        "docs/2-specs/achievements-and-badges.md",
+        "docs/2-specs/ai.md",
+        "docs/2-specs/explore.md",
+        "docs/2-specs/learning-tools.md",
+        "docs/2-specs/onboarding.md",
+        "docs/2-specs/profile.md",
+        "docs/2-specs/share-access-versions.md",
+        "docs/2-specs/study-mode.md",
+        "docs/2-specs/templates-and-i18n.md",
+        "docs/2-specs/workspace-modes.md",
+        "docs/3-architecture/data-and-security.md"
+      ]
+    },
+    "docs/3-architecture/decisions/0033-settings-philosophy-zone-contracts-and-hierarchical-publishing.md": {
+      "layer": "L1",
+      "status": "partial",
+      "title": "ADR-0033: Workspace Settings Taxonomy, Zone Contracts & Hierarchical Publishing",
+      "superseded_by": [],
+      "depends_on": [],
+      "links_out": [],
+      "backlinks_in": [
+        "docs/1-product/product.md",
+        "docs/2-specs/auth-and-roles.md",
+        "docs/2-specs/canvas-and-views.md",
+        "docs/2-specs/dashboard.md",
+        "docs/2-specs/editor.md",
+        "docs/2-specs/explore.md",
+        "docs/2-specs/onboarding.md",
+        "docs/2-specs/sdk-and-themes.md",
+        "docs/2-specs/settings-hub.md",
+        "docs/2-specs/share-access-versions.md",
+        "docs/2-specs/sidra-config.md",
+        "docs/2-specs/templates-and-i18n.md",
+        "docs/2-specs/vault-storage.md",
+        "docs/2-specs/workspace-chrome.md",
+        "docs/3-architecture/data-and-security.md",
+        "docs/3-architecture/decisions/0018-unified-settings-hub-breadcrumb-and-deep-explorer.md",
+        "docs/3-architecture/overview.md"
+      ],
+      "dependents": [
+        "docs/2-specs/auth-and-roles.md",
+        "docs/2-specs/canvas-and-views.md",
+        "docs/2-specs/dashboard.md",
+        "docs/2-specs/editor.md",
+        "docs/2-specs/explore.md",
+        "docs/2-specs/onboarding.md",
+        "docs/2-specs/sdk-and-themes.md",
+        "docs/2-specs/settings-hub.md",
+        "docs/2-specs/share-access-versions.md",
+        "docs/2-specs/sidra-config.md",
+        "docs/2-specs/templates-and-i18n.md",
+        "docs/2-specs/vault-storage.md",
+        "docs/2-specs/workspace-chrome.md",
+        "docs/3-architecture/data-and-security.md"
+      ]
+    },
+    "docs/3-architecture/decisions/0034-honest-epistemic-achievements-badges-and-roadmap-resequencing.md": {
+      "layer": "L1",
+      "status": "planned",
+      "title": "ADR-0034: Honest Epistemic Achievements, Community Trophies & Final-Stage AI/Billing",
+      "superseded_by": [],
+      "depends_on": [],
+      "links_out": [
+        "docs/1-product/roadmap.md",
+        "docs/2-specs/achievements-and-badges.md",
+        "docs/2-specs/ai.md",
+        "docs/2-specs/billing.md"
+      ],
+      "backlinks_in": [
+        "docs/1-product/product.md",
+        "docs/2-specs/achievements-and-badges.md",
+        "docs/2-specs/ai.md",
+        "docs/2-specs/billing.md",
+        "docs/2-specs/explore.md",
+        "docs/2-specs/profile.md",
+        "docs/3-architecture/data-and-security.md"
+      ],
+      "dependents": [
+        "docs/2-specs/achievements-and-badges.md",
+        "docs/2-specs/ai.md",
+        "docs/2-specs/billing.md",
+        "docs/2-specs/explore.md",
+        "docs/2-specs/profile.md",
+        "docs/3-architecture/data-and-security.md"
+      ]
+    },
+    "docs/3-architecture/decisions/_template.md": {
+      "layer": "L1",
+      "status": "idea",
+      "title": "Template Architecture Decision Record (ADR)",
+      "superseded_by": [],
+      "depends_on": [],
+      "links_out": [],
+      "backlinks_in": [],
+      "dependents": []
+    },
+    "docs/3-architecture/overview.md": {
+      "layer": "L1",
+      "status": "partial",
+      "title": "Arsitektur Sistem & Peta Domain Sidra",
+      "superseded_by": [],
+      "depends_on": [],
+      "links_out": [
+        "docs/3-architecture/decisions/0023-five-layer-orthogonal-taxonomy-and-lens-retirement.md",
+        "docs/3-architecture/decisions/0025-unified-canvas-and-explorer-views-architecture.md",
+        "docs/3-architecture/decisions/0033-settings-philosophy-zone-contracts-and-hierarchical-publishing.md"
+      ],
+      "backlinks_in": [
+        "docs/1-product/roadmap.md",
+        "docs/5-developers/README.md",
+        "docs/README.md",
+        "docs/context.md"
+      ],
+      "dependents": [
+        "docs/1-product/roadmap.md"
+      ]
+    },
+    "docs/4-engineering/coding-rules.md": {
+      "layer": "L2",
+      "status": "done",
+      "title": "Coding Rules & Sepuluh Invariant Arsitektur Sidra",
+      "superseded_by": [],
+      "depends_on": [],
+      "links_out": [
+        "docs/1-product/glossary.md"
+      ],
+      "backlinks_in": [
+        "docs/README.md"
+      ],
+      "dependents": []
+    },
+    "docs/4-engineering/docs-rules.md": {
+      "layer": "L2",
+      "status": "done",
+      "title": "Aturan Penulisan Docs v2.1 & Anti-Watermelon Scorecard",
+      "superseded_by": [],
+      "depends_on": [],
+      "links_out": [
+        "docs/1-product/glossary.md",
+        "docs/1-product/roadmap.md"
+      ],
+      "backlinks_in": [
+        "docs/1-product/roadmap.md",
+        "docs/README.md"
+      ],
+      "dependents": []
+    },
+    "docs/4-engineering/prompts.md": {
+      "layer": "L2",
+      "status": "done",
+      "title": "Template Prompt Kerja Agen Sidra",
+      "superseded_by": [],
+      "depends_on": [],
+      "links_out": [],
+      "backlinks_in": [
+        "docs/README.md"
+      ],
+      "dependents": []
+    },
+    "docs/4-engineering/testing.md": {
+      "layer": "L2",
+      "status": "done",
+      "title": "Strategi Pengujian 4-Lapis & Definition of Done",
+      "superseded_by": [],
+      "depends_on": [],
+      "links_out": [
+        "docs/3-architecture/decisions/0029-anti-watermelon-governance-coupling-and-bundle-budgets.md"
+      ],
+      "backlinks_in": [
+        "docs/README.md"
+      ],
+      "dependents": []
+    },
+    "docs/4-engineering/versioning.md": {
+      "layer": "L2",
+      "status": "done",
+      "title": "Automated Versioning, Local Git & Multi-Account Push",
+      "superseded_by": [],
+      "depends_on": [],
+      "links_out": [],
+      "backlinks_in": [
+        "docs/README.md"
+      ],
+      "dependents": []
+    },
+    "docs/4-engineering/workflow.md": {
+      "layer": "L2",
+      "status": "done",
+      "title": "Git-Branch Workflow, Anti-Ambiguity Pre-Flight & Token Efficiency",
+      "superseded_by": [],
+      "depends_on": [],
+      "links_out": [
+        "docs/1-product/roadmap.md"
+      ],
+      "backlinks_in": [
+        "docs/README.md"
+      ],
+      "dependents": []
+    },
+    "docs/5-developers/README.md": {
+      "layer": "L2",
+      "status": "partial",
+      "title": "Portal Pengembang @sidra/sdk",
+      "superseded_by": [],
+      "depends_on": [],
+      "links_out": [
+        "docs/1-product/roadmap.md",
+        "docs/3-architecture/decisions/0022-domain-api-facades-3-tier-runtime-and-core-absorption.md",
+        "docs/3-architecture/overview.md",
+        "docs/5-developers/plugin-quickstart.md",
+        "docs/5-developers/theme-guide.md"
+      ],
+      "backlinks_in": [
+        "docs/README.md"
+      ],
+      "dependents": []
+    },
+    "docs/5-developers/plugin-quickstart.md": {
+      "layer": "L2",
+      "status": "done",
+      "title": "Plugin Quickstart, Domain APIs & Core Absorption (@sidra/sdk)",
+      "superseded_by": [],
+      "depends_on": [],
+      "links_out": [
+        "docs/3-architecture/decisions/0022-domain-api-facades-3-tier-runtime-and-core-absorption.md"
+      ],
+      "backlinks_in": [
+        "docs/5-developers/README.md"
+      ],
+      "dependents": []
+    },
+    "docs/5-developers/theme-guide.md": {
+      "layer": "L2",
+      "status": "done",
+      "title": "Panduan Tema, Token 3-Tier --sidra-*, Font Engine & CSS Snippets",
+      "superseded_by": [],
+      "depends_on": [],
+      "links_out": [
+        "docs/2-specs/sdk-and-themes.md",
+        "docs/3-architecture/decisions/0020-sidra-design-tokens-font-engine-and-theme-studio.md"
+      ],
+      "backlinks_in": [
+        "docs/5-developers/README.md"
+      ],
+      "dependents": []
+    },
+    "docs/README.md": {
+      "layer": "L0",
+      "status": "done",
+      "title": "Sidra — Peta Dokumentasi 4 Lapis (Docs v2.1)",
+      "superseded_by": [],
+      "depends_on": [],
+      "links_out": [
+        "docs/1-product/glossary.md",
+        "docs/1-product/product.md",
+        "docs/1-product/roadmap.md",
+        "docs/3-architecture/data-and-security.md",
+        "docs/3-architecture/overview.md",
+        "docs/4-engineering/coding-rules.md",
+        "docs/4-engineering/docs-rules.md",
+        "docs/4-engineering/prompts.md",
+        "docs/4-engineering/testing.md",
+        "docs/4-engineering/versioning.md",
+        "docs/4-engineering/workflow.md",
+        "docs/5-developers/README.md",
+        "docs/context.md"
+      ],
+      "backlinks_in": [],
+      "dependents": []
+    },
+    "docs/context.md": {
+      "layer": "L0",
+      "status": "partial",
+      "title": "Sidra Runtime Context, Audit Baseline & Next Tasks",
+      "superseded_by": [],
+      "depends_on": [],
+      "links_out": [
+        "docs/1-product/product.md",
+        "docs/1-product/roadmap.md",
+        "docs/2-specs/achievements-and-badges.md",
+        "docs/3-architecture/overview.md"
+      ],
+      "backlinks_in": [
+        "docs/README.md"
+      ],
+      "dependents": []
+    }
+  }
+}

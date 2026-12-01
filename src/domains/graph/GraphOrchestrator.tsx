@@ -22,10 +22,12 @@ export interface GraphOrchestratorProps {
 function GraphSurface({
   leafId,
   view,
+  isActive = true,
   className,
 }: {
   leafId: string;
   view?: ViewState;
+  isActive?: boolean;
   className?: string;
 }) {
   const ctrl = useGraphOrchestratorController(leafId, view);
@@ -48,6 +50,7 @@ function GraphSurface({
         maxDepth={ctrl.maxDepth}
         contentFilter={ctrl.contentFilter}
         tagFilter={ctrl.tagFilter}
+        isActive={isActive}
       />
 
       <GraphFloatingDock
@@ -81,21 +84,17 @@ function GraphSurface({
 export const GraphOrchestrator: React.FC<GraphOrchestratorProps> = ({
   leafId,
   view,
+  isActive = true,
   className,
 }) => {
   const configStore = useLeafGraphConfigStore(leafId);
-  const initialLayout =
-    view?.canvasMode === 'graph'
-      ? 'free-force'
-      : view?.canvasMode === 'mindmap'
-        ? 'mindmap'
-        : undefined;
+  const initialLayout = view?.canvasMode === 'mindmap' ? 'mindmap' : undefined;
   const interactionStore = useLeafGraphInteractionStore(leafId, initialLayout);
 
   return (
     <LeafGraphConfigProvider store={configStore}>
       <GraphInteractionProvider store={interactionStore}>
-        <GraphSurface leafId={leafId} view={view} className={className} />
+        <GraphSurface leafId={leafId} view={view} isActive={isActive} className={className} />
       </GraphInteractionProvider>
     </LeafGraphConfigProvider>
   );

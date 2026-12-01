@@ -1,16 +1,5 @@
 import type { UseFormReturn } from "react-hook-form";
-import {
-  LogOut,
-  ShieldCheck,
-  Sparkles,
-  Loader2,
-  Save,
-  AtSign,
-  CheckCircle2,
-  XCircle,
-  AlertTriangle,
-  ExternalLink,
-} from "lucide-react";
+import { LogOut, ShieldCheck, Sparkles, Loader2, Save, AtSign, CheckCircle2, XCircle, AlertTriangle, ExternalLink } from "lucide-react";
 import type { User } from "@supabase/supabase-js";
 import type { UserProfile } from "@/domains/auth/shared/hooks/useAuth";
 import { Button } from "@/global/ui/button";
@@ -22,6 +11,7 @@ import { Switch } from "@/global/ui/switch";
 import { Card, CardContent } from "@/global/ui/card";
 import { TabsContent } from "@/global/ui/tabs";
 import { AvatarUpload } from "@/domains/settings/components/SettingsAvatarUpload";
+import { SettingsAccountAcademicFields } from "@/domains/settings/components/SettingsAccountAcademicFields";
 import type {
   ProfileFormData,
   UsernameAvailabilityStatus,
@@ -40,9 +30,10 @@ interface SettingsAccountProfileTabProps {
   onUsernameChange: (value: string) => void;
   onSubmitProfile: (data: ProfileFormData) => void;
   onSignOut: () => void;
+  standalone?: boolean;
 }
 
-/** Declarative view for the Profile & Session tab inside SettingsAccountSection. */
+/** Declarative view for the Profile & Session section inside SettingsAccountSection. */
 export function SettingsAccountProfileTab({
   user,
   profile,
@@ -56,10 +47,10 @@ export function SettingsAccountProfileTab({
   onUsernameChange,
   onSubmitProfile,
   onSignOut,
+  standalone = false,
 }: SettingsAccountProfileTabProps) {
-  return (
-    <TabsContent value="profile" className="mt-4 space-y-4">
-      <Card className="border-border shadow-xs">
+  const cardContent = (
+    <Card className="border-border shadow-xs">
         {/* Top Identity Capsule */}
         <div className="p-4 sm:p-6 border-b border-border/60 bg-muted/20">
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
@@ -76,21 +67,21 @@ export function SettingsAccountProfileTab({
                   {profile?.username && (
                     <Badge
                       variant="outline"
-                      className="vk-text-2xs h-4.5 px-1.5 font-mono"
+                      className="sidra-text-2xs h-4.5 px-1.5 font-mono"
                     >
                       @{profile.username}
                     </Badge>
                   )}
                   <Badge
                     variant={profile?.email_verified ? "default" : "outline"}
-                    className="vk-text-2xs h-4.5 px-1.5"
+                    className="sidra-text-2xs h-4.5 px-1.5"
                   >
                     <ShieldCheck className="mr-1 h-2.5 w-2.5" />
                     {profile?.email_verified
                       ? "Terverifikasi"
                       : "Belum Verifikasi"}
                   </Badge>
-                  <Badge variant="secondary" className="vk-text-2xs h-4.5 px-1.5">
+                  <Badge variant="secondary" className="sidra-text-2xs h-4.5 px-1.5">
                     <Sparkles className="mr-1 h-2.5 w-2.5 text-primary" />
                     Akun Cloud
                   </Badge>
@@ -122,7 +113,7 @@ export function SettingsAccountProfileTab({
                 <Label htmlFor="username" className="text-xs font-medium">
                   Username Publik
                 </Label>
-                <span className="vk-text-xs text-muted-foreground">
+                <span className="sidra-text-xs text-muted-foreground">
                   Karakter a-z, 0-9, _, - (3-30 karakter)
                 </span>
               </div>
@@ -157,7 +148,7 @@ export function SettingsAccountProfileTab({
               {/* Status Helper Message */}
               {usernameMessage && (
                 <p
-                  className={`vk-text-xs flex items-center gap-1 ${
+                  className={`sidra-text-xs flex items-center gap-1 ${
                     usernameStatus === "available"
                       ? "text-success font-medium"
                       : "text-destructive"
@@ -173,12 +164,15 @@ export function SettingsAccountProfileTab({
               )}
 
               {/* Live URL Preview Pill */}
-              <div className="mt-1.5 p-2 rounded-md bg-muted/40 border border-border/60 flex items-center justify-between text-xs">
+              <div
+                id="social-links"
+                className="mt-1.5 p-2 rounded-md bg-muted/40 border border-border/60 flex items-center justify-between text-xs"
+              >
                 <div className="flex items-center gap-1.5 min-w-0">
-                  <span className="text-muted-foreground vk-text-xs">
+                  <span className="text-muted-foreground sidra-text-xs">
                     URL Publik Anda:
                   </span>
-                  <code className="text-primary font-mono vk-text-xs truncate">
+                  <code className="text-primary font-mono sidra-text-xs truncate">
                     {window.location.origin}/@{currentDisplayUsername}
                   </code>
                 </div>
@@ -187,7 +181,7 @@ export function SettingsAccountProfileTab({
                     href={`/@${profile.username}`}
                     target="_blank"
                     rel="noreferrer"
-                    className="vk-text-xs text-muted-foreground hover:text-primary flex items-center gap-1 shrink-0 ml-2"
+                    className="sidra-text-xs text-muted-foreground hover:text-primary flex items-center gap-1 shrink-0 ml-2"
                   >
                     Buka Web <ExternalLink className="w-3 h-3" />
                   </a>
@@ -202,7 +196,7 @@ export function SettingsAccountProfileTab({
                     <p className="font-semibold">
                       Perhatian Pengalihan Alamat (14 Hari)
                     </p>
-                    <p className="vk-text-xs leading-relaxed text-muted-foreground">
+                    <p className="sidra-text-xs leading-relaxed text-muted-foreground">
                       Mengubah username akan mencadangkan alamat lama Anda (
                       <strong className="text-foreground">
                         @{profile.username}
@@ -228,13 +222,13 @@ export function SettingsAccountProfileTab({
                 className="h-9 text-sm"
               />
               {profileForm.formState.errors.display_name && (
-                <p className="vk-text-xs text-destructive">
+                <p className="sidra-text-xs text-destructive">
                   {profileForm.formState.errors.display_name.message}
                 </p>
               )}
             </div>
 
-            {/* 3. BIO SINGKAT */}
+            {/* 3. BIO SINGKAT & IDENTITAS AKADEMIK */}
             <div className="space-y-1.5">
               <Label htmlFor="bio" className="text-xs font-medium">
                 Bio Singkat
@@ -248,26 +242,22 @@ export function SettingsAccountProfileTab({
               />
             </div>
 
+            <SettingsAccountAcademicFields profileForm={profileForm} />
+
             {/* 4. TOGGLE PROFIL PENULIS PUBLIK */}
             <div className="flex items-center justify-between rounded-lg border border-border p-3 bg-card/60">
               <div className="space-y-0.5">
-                <Label
-                  htmlFor="is_public"
-                  className="text-xs font-medium cursor-pointer"
-                >
+                <Label htmlFor="is_public" className="text-xs font-medium cursor-pointer">
                   Profil Penulis Publik
                 </Label>
-                <p className="vk-text-xs text-muted-foreground">
-                  Izinkan nama dan avatar Anda muncul di header portal pembaca
-                  publik ketika menerbitkan catatan.
+                <p className="sidra-text-xs text-muted-foreground">
+                  Izinkan nama dan avatar Anda muncul di header portal pembaca publik ketika menerbitkan catatan.
                 </p>
               </div>
               <Switch
                 id="is_public"
                 checked={profileForm.watch("is_public")}
-                onCheckedChange={(checked) =>
-                  profileForm.setValue("is_public", checked)
-                }
+                onCheckedChange={(checked) => profileForm.setValue("is_public", checked)}
               />
             </div>
 
@@ -290,6 +280,15 @@ export function SettingsAccountProfileTab({
           </form>
         </CardContent>
       </Card>
+  );
+
+  if (standalone) {
+    return <div className="space-y-4">{cardContent}</div>;
+  }
+
+  return (
+    <TabsContent value="profile" className="mt-4 space-y-4">
+      {cardContent}
     </TabsContent>
   );
 }

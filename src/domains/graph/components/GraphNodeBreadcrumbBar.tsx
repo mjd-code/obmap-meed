@@ -1,28 +1,32 @@
 import { useMemo } from "react";
-import { Folder, FileText, Image, Music, Video } from "lucide-react";
+import { Folder, FileText, Image, Music, Video, BookOpen } from "lucide-react";
 import { cn } from "@/global/utils";
 import { useNodeStore } from "@/domains/graph/shared/stores/useNodeStore";
+import type { Node } from "@/domains/graph/shared/utils/graph.types";
 import { useUIStore } from "@/domains/workspace/shared/stores/useUIStore";
 import { useWorkspaceStore } from "@/domains/workspace/shared/stores/useWorkspaceStore";
 import { getBreadcrumbPath } from "@/domains/graph/shared/utils/hierarchyTraversal";
+import { useTranslation } from "@/global/i18n";
 
 export interface NodeBreadcrumbItem {
   id: string;
   name: string;
   type: "folder" | "file" | "media" | "pdf";
   parentId: string | null;
-  mediaType?: "image" | "audio" | "video" | "pdf";
-  [key: string]: any;
+  mediaType?: "image" | "audio" | "video" | "pdf" | "epub";
+  content?: string;
+  depth?: number;
+  tags?: string[];
 }
 
 interface NodeBreadcrumbBarProps {
   node: NodeBreadcrumbItem;
   hasChanges?: boolean;
   isSaving?: boolean;
-  onBreadcrumbClick?: (target: any) => void;
+  onBreadcrumbClick?: (target: NodeBreadcrumbItem) => void;
 }
 
-export const getNodeIcon = (node: NodeBreadcrumbItem) => {
+const getNodeIcon = (node: NodeBreadcrumbItem) => {
   if (node.type === "folder")
     return <Folder className="w-4 h-4 text-warning" />;
   if (node.type === "media") {
@@ -33,6 +37,8 @@ export const getNodeIcon = (node: NodeBreadcrumbItem) => {
         return <Music className="w-4 h-4 text-violet-500" />;
       case "video":
         return <Video className="w-4 h-4 text-danger" />;
+      case "epub":
+        return <BookOpen className="w-4 h-4 text-info" />;
     }
   }
   return <FileText className="w-4 h-4 text-primary" />;
@@ -44,19 +50,44 @@ export const NodeBreadcrumbBar = ({
   isSaving = false,
   onBreadcrumbClick,
 }: NodeBreadcrumbBarProps) => {
+  const { t } = useTranslation();
+  const allNodes = useNodeStore((s) => s.nodes);
 
   const breadcrumbNodes = useMemo(() => {
     if (!node) return [];
-    return getBreadcrumbPath(node as any, useNodeStore.getState().nodes) as NodeBreadcrumbItem[];
-  }, [node]);
+    const matchedNode =
+      allNodes.find((n) => n.id === node.id) ??
+      ({
+        id: node.id,
+        name: node.name,
+        content: node.content ?? "",
+        type: node.type,
+        parentId: node.parentId,
+        depth: node.depth ?? 0,
+        tags: node.tags ?? [],
+        mediaType: node.mediaType,
+      } satisfies Node);
+    return getBreadcrumbPath(matchedNode, allNodes) as NodeBreadcrumbItem[];
+  }, [node, allNodes]);
 
+  const toStoreNode = (item: NodeBreadcrumbItem): Node =>
+    useNodeStore.getState().nodes.find((n) => n.id === item.id) ?? {
+      id: item.id,
+      name: item.name,
+      content: item.content ?? "",
+      type: item.type,
+      parentId: item.parentId,
+      depth: item.depth ?? 0,
+      tags: item.tags ?? [],
+      mediaType: item.mediaType,
+    };
 
   const defaultBreadcrumbClick = (targetNode: NodeBreadcrumbItem) => {
     if (targetNode.type === "folder") {
       useUIStore.getState().setActiveTool("files");
-      useNodeStore.getState().setSelectedNode(targetNode as any);
+      useNodeStore.getState().setSelectedNode(toStoreNode(targetNode));
     } else {
-      useNodeStore.getState().setSelectedNode(targetNode as any);
+      useNodeStore.getState().setSelectedNode(toStoreNode(targetNode));
       useWorkspaceStore.getState().openFile(targetNode.id, targetNode.name);
     }
   };
@@ -109,17 +140,17 @@ export const NodeBreadcrumbBar = ({
         </nav>
 
         {/* OVERFLOW SHADOW */}
-        <div className="pointer-events-none absolute right-0 top-0 bottom-0 w-8 bg-gradient-to-l from-background via-background/80 to-transparent" />
+        <div className="pointer-events-none absolute right-0 top-0 bottom-0 w-8 bg-gradient-to-l from-background/95 via-background/70 to-transparent" />
       </div>
 
       {hasChanges && (
-        <span className="text-xs text-warning/80 shrink-0">
-          • Unsaved
+        <span className="sidra-text-xs text-warning/90 shrink-0">
+          • {t("editor.unsavedChanges")}
         </span>
       )}
       {isSaving && (
-        <span className="text-xs text-muted-foreground/60 shrink-0">
-          Saving...
+        <span className="sidra-text-xs text-muted-foreground/70 shrink-0">
+          {t("editor.saving")}
         </span>
       )}
     </div>

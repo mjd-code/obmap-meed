@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useRef } from "react";
+import React, { useState, useEffect, useRef, useCallback } from "react";
 import { Shield, ShieldCheck, Edit3, Eye } from "lucide-react";
 import { toast } from "sonner";
 import { VaultMemberService, type UserSearchResult } from "@/domains/vault/shared/api/VaultMemberService";
@@ -80,7 +80,7 @@ export function useVaultMemberController({
 
   const searchBoxRef = useRef<HTMLDivElement>(null);
 
-  const loadMembers = async () => {
+  const loadMembers = useCallback(async () => {
     if (!isCloud || !vaultId) return;
     setLoading(true);
     try {
@@ -91,11 +91,11 @@ export function useVaultMemberController({
     } finally {
       setLoading(false);
     }
-  };
+  }, [isCloud, vaultId]);
 
   useEffect(() => {
     loadMembers();
-  }, [vaultId, isCloud]);
+  }, [loadMembers]);
 
   // Handle outside click untuk menutup auto-suggestion popover
   useEffect(() => {
@@ -199,6 +199,7 @@ export function useVaultMemberController({
     suggestions,
     isSearching,
     showSuggestions,
+    setShowSuggestions,
     selectedUser,
     selectedRole,
     setSelectedRole,

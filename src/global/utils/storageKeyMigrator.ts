@@ -1,58 +1,53 @@
 /**
- * Brand-Agnostic Storage Key Migrator (ADR-0013).
+ * Canonical Sidra Storage Key & CSS Scope Registry (ADR-0013 / ADR-0017).
  *
- * All persistence uses neutral `vk-*` / `VkConfigDB` identifiers while
- * transparently reading and migrating legacy `obmap-*` / `ObmapConfigDB`
- * records without losing existing user data.
+ * All browser persistence uses unified `sidra-*` / `SidraConfigDB` identifiers
+ * and `.sidra-themed-root` CSS scoping cleanly starting from v0.0.0.
  */
 
 import type { StateStorage } from 'zustand/middleware';
 
-export const VK_STORAGE_KEYS = {
-  IDB_CONFIG_DB: 'VkConfigDB',
-  LS_CONFIG_PREFIX: 'vk-config:',
-  LS_DEVICE_ID: 'vk-device-id',
-  LS_VAULT_SCHEMA: 'vk-vault-schema',
-  LS_ACTIVE_VAULT_ID: 'vk.activeVaultId',
-  LS_GRAPH_TEMPLATES: 'vk-graph-templates',
-  LS_RELEASE_STAGE_OVERRIDE: 'vk_release_stage_override',
-  CSS_THEMED_ROOT_CLASS: 'vk-themed-root',
-  SCOPED_CSS_STYLE_ID: 'vk-custom-css-snippet',
+export const SIDRA_STORAGE_KEYS = {
+  IDB_CONFIG_DB: 'SidraConfigDB',
+  IDB_ASSETS_DB: 'SidraAssetsDB',
+  LS_CONFIG_PREFIX: 'sidra-config:',
+  LS_UNIFIED_CONFIG_CACHE: 'sidra-unified-config-cache',
+  LS_USER_PREFERENCES_CACHE: 'sidra-user-preferences-cache',
+  LS_WORKSPACE_STATE_CACHE: 'sidra-workspace-state-cache:',
+  LS_DEVICE_ID: 'sidra-device-id',
+  LS_VAULT_SCHEMA: 'sidra-vault-schema',
+  LS_ACTIVE_VAULT_ID: 'sidra.activeVaultId',
+  LS_GRAPH_TEMPLATES: 'sidra-graph-templates',
+  LS_RELEASE_STAGE_OVERRIDE: 'sidra_release_stage_override',
+  CSS_THEMED_ROOT_CLASS: 'sidra-themed-root',
+  SCOPED_CSS_STYLE_ID: 'sidra-custom-css-snippet',
 } as const;
 
-export const LEGACY_OBMAP_KEYS = {
-  IDB_CONFIG_DB: 'ObmapConfigDB',
-  LS_CONFIG_PREFIX: 'obmap-config:',
-  LS_DEVICE_ID: 'obmap-device-id',
-  LS_VAULT_SCHEMA: 'obmap-vault-schema',
-  LS_ACTIVE_VAULT_ID: 'obmap.activeVaultId',
-  LS_GRAPH_TEMPLATES: 'obmap-graph-templates',
-  LS_RELEASE_STAGE_OVERRIDE: 'obmap_release_stage_override',
-  CSS_THEMED_ROOT_CLASS: 'obmap-themed-root',
-  SCOPED_CSS_STYLE_ID: 'obmap-custom-css-snippet',
-} as const;
+/** Internal symbol alias kept for existing callers; all values are canonical `sidra` keys. */
+export const VK_STORAGE_KEYS = SIDRA_STORAGE_KEYS;
 
 /**
- * Reads from `canonicalKey`; if absent, falls back to `legacyKey` and promotes
- * the value to `canonicalKey` without destroying the legacy key.
+ * Reads from `canonicalKey`, with optional fallback key promotion.
  */
 export function readMigratedLocalStorageItem(
   canonicalKey: string,
-  legacyKey: string,
+  fallbackKey?: string,
 ): string | null {
   if (typeof localStorage === 'undefined') return null;
   try {
     const canonical = localStorage.getItem(canonicalKey);
     if (canonical !== null) return canonical;
 
-    const legacy = localStorage.getItem(legacyKey);
-    if (legacy !== null) {
-      try {
-        localStorage.setItem(canonicalKey, legacy);
-      } catch {
-        /* ignore quota errors during opportunistic promotion */
+    if (fallbackKey && fallbackKey !== canonicalKey) {
+      const fallback = localStorage.getItem(fallbackKey);
+      if (fallback !== null) {
+        try {
+          localStorage.setItem(canonicalKey, fallback);
+        } catch {
+          /* ignore quota errors during opportunistic promotion */
+        }
+        return fallback;
       }
-      return legacy;
     }
   } catch {
     return null;
@@ -60,7 +55,7 @@ export function readMigratedLocalStorageItem(
   return null;
 }
 
-/** Writes safely to the canonical `vk-*` localStorage key. */
+/** Writes safely to the canonical `sidra-*` localStorage key. */
 export function writeCanonicalLocalStorageItem(
   canonicalKey: string,
   value: string,
@@ -73,100 +68,39 @@ export function writeCanonicalLocalStorageItem(
   }
 }
 
-/** Removes both canonical and legacy localStorage keys cleanly. */
+/** Removes canonical (and optional secondary) localStorage keys cleanly. */
 export function removeBothLocalStorageKeys(
   canonicalKey: string,
-  legacyKey: string,
+  secondaryKey?: string,
 ): void {
   if (typeof localStorage === 'undefined') return;
   try {
     localStorage.removeItem(canonicalKey);
-    localStorage.removeItem(legacyKey);
+    if (secondaryKey && secondaryKey !== canonicalKey) {
+      localStorage.removeItem(secondaryKey);
+    }
   } catch {
     /* ignore private-mode errors */
   }
 }
 
 /**
- * Zustand `persist` StateStorage adapter that transparently migrates from
- * `legacyKey` into `canonicalKey` on first read.
+ * Zustand `persist` StateStorage adapter backed by canonical `sidra-*` keys.
  */
 export function createMigratingStateStorage(
   canonicalKey: string,
-  legacyKey: string,
+  fallbackKey?: string,
 ): StateStorage {
   return {
     getItem: (name: string) => {
       const targetCanonical = name || canonicalKey;
-      return readMigratedLocalStorageItem(targetCanonical, legacyKey);
+      return readMigratedLocalStorageItem(targetCanonical, fallbackKey);
     },
     setItem: (name: string, value: string) => {
       writeCanonicalLocalStorageItem(name || canonicalKey, value);
     },
     removeItem: (name: string) => {
-      removeBothLocalStorageKeys(name || canonicalKey, legacyKey);
+      removeBothLocalStorageKeys(name || canonicalKey, fallbackKey);
     },
   };
-}
-
-/**
- * Best-effort reader for legacy `ObmapConfigDB` IndexedDB records so existing
- * local user settings migrate seamlessly into `VkConfigDB`.
- */
-export async function readLegacyIdbConfigRecord(
-  storeName: string,
-  key: string,
-): Promise<unknown> {
-  if (typeof indexedDB === 'undefined') return null;
-
-  if (typeof indexedDB.databases === 'function') {
-    try {
-      const dbs = await indexedDB.databases();
-      const hasLegacyDb = dbs.some((d) => d.name === LEGACY_OBMAP_KEYS.IDB_CONFIG_DB);
-      if (!hasLegacyDb) return null;
-    } catch {
-      /* continue to open fallback */
-    }
-  }
-
-  return new Promise<unknown>((resolve) => {
-    try {
-      const request = indexedDB.open(LEGACY_OBMAP_KEYS.IDB_CONFIG_DB, 1);
-      request.onupgradeneeded = () => {
-        try {
-          request.transaction?.abort();
-        } catch {
-          /* ignore */
-        }
-        resolve(null);
-      };
-      request.onsuccess = () => {
-        const db = request.result;
-        if (!db.objectStoreNames.contains(storeName)) {
-          db.close();
-          resolve(null);
-          return;
-        }
-        try {
-          const tx = db.transaction([storeName], 'readonly');
-          const req = tx.objectStore(storeName).get(key);
-          req.onsuccess = () => {
-            const result = req.result ?? null;
-            db.close();
-            resolve(result);
-          };
-          req.onerror = () => {
-            db.close();
-            resolve(null);
-          };
-        } catch {
-          db.close();
-          resolve(null);
-        }
-      };
-      request.onerror = () => resolve(null);
-    } catch {
-      resolve(null);
-    }
-  });
 }

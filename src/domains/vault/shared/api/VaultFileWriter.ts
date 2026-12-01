@@ -46,6 +46,7 @@ const hasFolder = (vault: Vault | null | undefined): vault is Vault =>
   !!vault?.persistenceService?.isOpen();
 
 const writeTimers = new Map<string, ReturnType<typeof setTimeout>>();
+const pendingWriteRunners = new Map<string, () => Promise<void>>();
 
 /** Create the file or directory for a node. */
 export async function writeNodeToDisk(
@@ -73,17 +74,52 @@ export function scheduleNodeWrite(
   delayMs = 600,
 ): void {
   if (!hasFolder(vault)) return;
+  // Bind path and content immutably at schedule time to prevent cross-note overwrites
+  const path = nodePathSegments(nodes, nodeId);
+  const node = nodes.find((n) => n.id === nodeId);
+  if (!path || !node) return;
+
+  const frozenPath = [...path];
+  const frozenType = node.type;
+  const frozenContent = node.content ?? "";
+  const persistence = vault.persistenceService!;
+
   const key = `${vault.id}:${nodeId}`;
-  clearTimeout(writeTimers.get(key));
+  const existingTimer = writeTimers.get(key);
+  if (existingTimer) clearTimeout(existingTimer);
+
+  const runWrite = async () => {
+    writeTimers.delete(key);
+    pendingWriteRunners.delete(key);
+    if (!persistence.isOpen()) return;
+    if (frozenType === "folder") {
+      await persistence.ensureDirectory(frozenPath);
+    } else {
+      await persistence.saveFile(frozenPath, frozenContent);
+    }
+  };
+
+  pendingWriteRunners.set(key, runWrite);
   writeTimers.set(
     key,
     setTimeout(() => {
-      writeTimers.delete(key);
-      writeNodeToDisk(vault, nodes, nodeId).catch((error) =>
+      void runWrite().catch((error) =>
         console.error("[VaultFileWriter] write failed:", error),
       );
     }, delayMs),
   );
+}
+
+/** Immediately flush all debounced node writes (e.g. on blur/visibilitychange/beforeunload). */
+export async function flushScheduledNodeWrites(): Promise<void> {
+  for (const timer of writeTimers.values()) {
+    clearTimeout(timer);
+  }
+  writeTimers.clear();
+  const runners = Array.from(pendingWriteRunners.values());
+  pendingWriteRunners.clear();
+  if (runners.length === 0) return;
+  await Promise.allSettled(runners.map((run) => run()));
 }
 
 export async function deleteNodeFromDisk(

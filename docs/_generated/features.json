@@ -1,0 +1,1021 @@
+{
+  "version": "0.5.8",
+  "count": 23,
+  "features": [
+    {
+      "id": "achievements-and-badges",
+      "path": "docs/2-specs/achievements-and-badges.md",
+      "title": "Honest Epistemic Achievements, Community Trophies & Topic Flairs (Fase 5G)",
+      "domain": "community",
+      "status": "planned",
+      "updated": "2026-11-24",
+      "summary": "Penghargaan epistemik anti-vanity ala GitHub-Reddit (12 tiered Achievement Badges, Community Trophies, Earned Topic Flairs, Provenance Modal, RPC server, & opt-in privacy) pada Fase 5G (v0.5.9).",
+      "code": [],
+      "tests": [
+        "none: scheduled for Fase 5G (v0.5.9)"
+      ],
+      "decisions": [
+        "0027",
+        "0032",
+        "0034"
+      ],
+      "phases": [
+        "5G"
+      ],
+      "acCount": 6
+    },
+    {
+      "id": "ai",
+      "path": "docs/2-specs/ai.md",
+      "title": "Native BYO-AI, Local AI & Citation RAG (Fase 7A)",
+      "domain": "metadata",
+      "status": "idea",
+      "updated": "2026-11-24",
+      "summary": "Integrasi AI lokal-pertama (Ollama, WebLLM), BYO-AI Keys, Local RAG + Whisper/OCR di atas Scope C derived_media_index, Zotero .bib/@citekey, & 3 persona epistemik pada Fase 7A (v0.9.0).",
+      "code": [
+        "src/domains/metadata/MetadataOrchestrator.tsx",
+        "src/domains/metadata/shared/api/MetadataCache.ts"
+      ],
+      "tests": [
+        "none: idea phase scheduled for Fase 7A (v0.9.0)"
+      ],
+      "decisions": [
+        "0017",
+        "0026",
+        "0031",
+        "0032",
+        "0034"
+      ],
+      "phases": [
+        "7A"
+      ],
+      "acCount": 5
+    },
+    {
+      "id": "auth-and-roles",
+      "path": "docs/2-specs/auth-and-roles.md",
+      "title": "Auth, RBAC Policy Engine & 3-Stage Release Gate",
+      "domain": "auth",
+      "status": "done",
+      "updated": "2026-11-24",
+      "summary": "Autentikasi Supabase, Two-Layer RBAC PolicyEngine simetris dengan Postgres RLS (6 peran kolaborasi 5E & Study roles 6A), 3-stage release gate, dan administrasi /admin.",
+      "code": [
+        "src/domains/auth/AuthOrchestrator.tsx",
+        "src/domains/auth/shared/api/ReleaseStageService.ts",
+        "src/domains/auth/shared/api/policyEngine.ts",
+        "src/domains/auth/components/AuthProtectedRoute.tsx",
+        "src/domains/admin/AdminOrchestrator.tsx",
+        "src/domains/admin/components/AdminReleaseStageBar.tsx"
+      ],
+      "tests": [
+        "src/domains/auth/__tests__/ReleaseStageAndPolicyEngine.test.ts",
+        "src/domains/admin/__tests__/AdminServiceAndGuard.test.tsx"
+      ],
+      "decisions": [
+        "0009",
+        "0017",
+        "0029",
+        "0033"
+      ],
+      "phases": [
+        "0A",
+        "0D",
+        "1D",
+        "5E",
+        "6A"
+      ],
+      "acCount": 5
+    },
+    {
+      "id": "billing",
+      "path": "docs/2-specs/billing.md",
+      "title": "Dynamic Plans, Quotas & Billing (Fase 7B / Final Stage)",
+      "domain": "admin",
+      "status": "planned",
+      "updated": "2026-11-24",
+      "summary": "Paket, entitlements, dan kuota server-side dinamis di DB (/admin) pada Fase 7B (v0.9.5) dengan Xendit/Midtrans lalu Stripe, serta non-destructive downgrade (Teamspaces di 6A).",
+      "code": [
+        "src/domains/admin/AdminOrchestrator.tsx",
+        "src/domains/admin/components/AdminHealthMetricsTab.tsx",
+        "src/domains/admin/shared/api/AdminService.ts"
+      ],
+      "tests": [
+        "none: billing gateway and DB plan_quotas scheduled for Fase 7B (v0.9.5 Final Stage)"
+      ],
+      "decisions": [
+        "0009",
+        "0034"
+      ],
+      "phases": [
+        "7B"
+      ],
+      "acCount": 3
+    },
+    {
+      "id": "canvas-and-views",
+      "path": "docs/2-specs/canvas-and-views.md",
+      "title": "Unified Canvas View & Explorer Views (Table, Cards, Tree)",
+      "domain": "graph",
+      "status": "done",
+      "updated": "2026-11-24",
+      "summary": "Melebur Graph, Mindmap, dan Explorer ke 1 Canvas2D + Explorer Views, plus modernisasi vault_canvas_views 2-Column Live Preview parity dengan GraphFloatingDock (5D).",
+      "code": [
+        "src/domains/graph/GraphOrchestrator.tsx",
+        "src/domains/workspace/components/WorkspaceGraphLeaf.tsx",
+        "src/domains/workspace/components/DeepExplorerPanel.tsx",
+        "src/domains/workspace/components/DeepExplorerLensViews.tsx",
+        "src/domains/workspace/components/DeepExplorerTableAndCardsViews.tsx",
+        "src/domains/workspace/components/WorkspaceDeepExplorerLeaf.tsx",
+        "src/domains/workspace/shared/hooks/useDeepExplorerController.ts",
+        "src/domains/workspace/shared/utils/deepExplorerTypes.ts",
+        "src/domains/workspace/shared/utils/physicalRefactorEngine.ts",
+        "src/domains/settings/components/SettingsDeepExplorerConfigSection.tsx"
+      ],
+      "tests": [
+        "src/domains/graph/__tests__/compositeLayoutEngine.test.ts",
+        "src/domains/workspace/__tests__/Wave3DeepExplorerAndStudio.test.tsx",
+        "src/domains/settings/__tests__/WorkspaceSetupAndVaultPortfolio.test.tsx"
+      ],
+      "decisions": [
+        "0003",
+        "0023",
+        "0025",
+        "0033"
+      ],
+      "phases": [
+        "2A",
+        "5D"
+      ],
+      "acCount": 5
+    },
+    {
+      "id": "dashboard",
+      "path": "docs/2-specs/dashboard.md",
+      "title": "Owner Dashboard & Vault Portfolio Hub (/profile)",
+      "domain": "dashboard",
+      "status": "partial",
+      "updated": "2026-11-24",
+      "summary": "Kokpit pemilik di /profile & /@:username, Mode Starters, serta komponen bersama <VaultPortfolioGrid /> untuk Profile & Workspace Settings vault_overview (5D, 5F).",
+      "code": [
+        "src/App.tsx",
+        "src/domains/dashboard/DashboardOrchestrator.tsx",
+        "src/domains/dashboard/shared/hooks/useDashboardVaultController.ts",
+        "src/domains/dashboard/shared/hooks/useDashboardVaultActions.ts",
+        "src/domains/dashboard/shared/hooks/useDashboardTelemetry.ts",
+        "src/domains/dashboard/shared/utils/dashboardTelemetry.ts",
+        "src/domains/dashboard/shared/utils/dashboardVaultMerge.ts",
+        "src/domains/dashboard/shared/utils/presetVaultSeeder.ts",
+        "src/domains/dashboard/components/ProfileCreatorDashboardStrip.tsx",
+        "src/domains/dashboard/components/DashboardVaultPortfolioPanel.tsx",
+        "src/domains/dashboard/components/DashboardVaultCard.tsx",
+        "src/domains/dashboard/components/DashboardQuickCreatePresetDialog.tsx",
+        "src/domains/dashboard/components/DashboardModalsHost.tsx",
+        "src/domains/community/components/OwnerMyLearningPanel.tsx"
+      ],
+      "tests": [
+        "src/domains/dashboard/__tests__/UnifiedProfileDashboardHub.test.tsx",
+        "src/domains/community/__tests__/Fase4BDiscoveryTopicHubCiteAndReader.test.tsx"
+      ],
+      "decisions": [
+        "0008",
+        "0024",
+        "0027",
+        "0033"
+      ],
+      "phases": [
+        "0D",
+        "1C",
+        "4B",
+        "5D",
+        "5F"
+      ],
+      "acCount": 5
+    },
+    {
+      "id": "editor",
+      "path": "docs/2-specs/editor.md",
+      "title": "CodeMirror 6 Editor, Isolated YAML & Mode-Aware Workbench",
+      "domain": "editor",
+      "status": "partial",
+      "updated": "2026-11-24",
+      "summary": "Workbench Reading-First, CM6 Live/Source, Obsidian table, Aa Reading & Writing tergabung (5D), dan lazy-load vendor-cm6 (5F).",
+      "code": [
+        "src/domains/editor/EditorOrchestrator.tsx",
+        "src/domains/editor/components/DocumentWorkbench.tsx",
+        "src/domains/editor/components/DocumentWorkbenchHeader.tsx",
+        "src/domains/editor/components/EditorFoldableMarkdown.tsx",
+        "src/domains/editor/components/EditorInteractiveTable.tsx",
+        "src/domains/editor/components/EditorTableEditableCell.tsx",
+        "src/domains/editor/components/EditorTableColumnHeader.tsx",
+        "src/domains/editor/components/ReaderQuickPreferencesPopover.tsx",
+        "src/domains/editor/components/EditorMarkdownView.tsx",
+        "src/domains/editor/components/EditorModeContractBar.tsx",
+        "src/domains/editor/components/EditorPropertiesPanel.tsx",
+        "src/domains/editor/components/EditorHoverPreviewCard.tsx",
+        "src/domains/editor/components/EditorFormatToolbar.tsx",
+        "src/domains/settings/components/SettingsCommandPalette.tsx",
+        "src/domains/workspace/WorkspaceOrchestrator.tsx",
+        "src/domains/workspace/components/WorkspaceGroup.tsx",
+        "src/domains/workspace/components/WorkspaceSidebarPanel.tsx"
+      ],
+      "tests": [
+        "src/domains/editor/__tests__/UiStep04To06Verification.test.tsx",
+        "src/domains/editor/__tests__/Wave3ACompactChromeI18nOmnibar.test.tsx",
+        "src/domains/editor/__tests__/FileEditorReadingFirstWorkbench.test.tsx",
+        "src/domains/editor/__tests__/EditorTablesFocusStabilityAndOptions.test.tsx",
+        "src/domains/workspace/__tests__/useWorkspaceStore.settings.test.ts",
+        "src/domains/workspace/__tests__/Wave3DeepExplorerAndStudio.test.tsx"
+      ],
+      "decisions": [
+        "0002",
+        "0006",
+        "0024",
+        "0028",
+        "0030",
+        "0033"
+      ],
+      "phases": [
+        "0A",
+        "2B",
+        "3A",
+        "5D",
+        "5F"
+      ],
+      "acCount": 11
+    },
+    {
+      "id": "explore",
+      "path": "docs/2-specs/explore.md",
+      "title": "Explore Directory, Public Formats & Safe Forking (/explore)",
+      "domain": "community",
+      "status": "partial",
+      "updated": "2026-11-24",
+      "summary": "Direktori /explore berbasis Public Format, Topic Hub, Typed Citations, Sparks, Hierarchical PublicReader (5E), Topic Flair pills (5G), & Scoped Fork preserving tree (4D, 5E).",
+      "code": [
+        "src/domains/community/CommunityOrchestrator.tsx",
+        "src/pages/PublicReader.tsx",
+        "src/domains/community/components/ExploreDirectoryView.tsx",
+        "src/domains/community/components/ExploreArtifactCard.tsx",
+        "src/domains/community/components/ExploreQuickPeekDrawer.tsx",
+        "src/domains/community/components/ExploreScopedForkControls.tsx",
+        "src/domains/community/components/ExploreTopicHubPanel.tsx",
+        "src/domains/community/components/CiteWorkPopover.tsx",
+        "src/domains/community/components/ContextualSparksPanel.tsx",
+        "src/domains/community/components/QuickPeekProofOfWorkSection.tsx",
+        "src/domains/community/shared/hooks/useExploreDirectoryController.ts",
+        "src/domains/community/shared/api/CommunityDiscoveryService.ts",
+        "src/domains/community/shared/api/SocialWorksService.ts",
+        "src/domains/community/shared/utils/communityCatalogData.ts",
+        "src/domains/community/shared/utils/topicHubUtils.ts",
+        "src/domains/community/shared/utils/citationFormatter.ts",
+        "src/domains/community/shared/utils/contextualSparksUtils.ts",
+        "src/domains/community/shared/utils/proofOfWorkUtils.ts",
+        "src/domains/community/shared/stores/useCommunityStore.ts",
+        "src/domains/vcs/shared/utils/upstreamSyncEngine.ts"
+      ],
+      "tests": [
+        "src/domains/community/__tests__/CommunityRouting.test.ts",
+        "src/domains/community/__tests__/Wave4ExploreAndScholarProfile.test.tsx",
+        "src/domains/community/__tests__/Fase4ASocialWorksService.test.ts",
+        "src/domains/community/__tests__/Fase4BDiscoveryTopicHubCiteAndReader.test.tsx",
+        "src/domains/community/__tests__/Fase4CSparksLineageAndConstellation.test.tsx",
+        "src/domains/vcs/__tests__/Fase4DScopedForkAndUpstreamSync.test.tsx"
+      ],
+      "decisions": [
+        "0007",
+        "0010",
+        "0023",
+        "0027",
+        "0031",
+        "0032",
+        "0033",
+        "0034"
+      ],
+      "phases": [
+        "0B",
+        "1C",
+        "4A",
+        "4B",
+        "4C",
+        "4D",
+        "5E",
+        "5G"
+      ],
+      "acCount": 6
+    },
+    {
+      "id": "graph-engine",
+      "path": "docs/2-specs/graph-engine.md",
+      "title": "Deterministic Graph & Visual Engine (Canvas2D Core)",
+      "domain": "graph",
+      "status": "done",
+      "updated": "2026-11-22",
+      "summary": "Mesin Canvas2D tunggal di balik Canvas View yang memisahkan Free-Force D3 vs solver deterministik komposit, Hierarchical Store Bridge, dan .sidra/mindmap-layout.json.",
+      "code": [
+        "src/domains/graph/GraphOrchestrator.tsx",
+        "src/domains/graph/shared/hooks/useGraphCanvasController.ts",
+        "src/domains/graph/shared/utils/layoutCategory.ts",
+        "src/domains/graph/shared/utils/compositeLayoutEngine.ts",
+        "src/domains/graph/shared/utils/cascadingStyleResolver.ts",
+        "src/domains/graph/shared/utils/mindmapLayoutManifest.ts",
+        "src/domains/graph/shared/utils/relationshipRouter.ts"
+      ],
+      "tests": [
+        "src/domains/graph/__tests__/relationshipRouterPerformance.test.ts",
+        "src/domains/graph/__tests__/compositeLayoutEngine.test.ts",
+        "src/domains/graph/__tests__/cascadingStyleResolver.test.ts",
+        "src/domains/graph/__tests__/markdownOutlineMindmapBridge.test.ts",
+        "src/domains/graph/__tests__/leafStoreBridge.test.ts",
+        "src/domains/metadata/__tests__/MetadataCacheAndParsers.test.ts"
+      ],
+      "decisions": [
+        "0003",
+        "0006",
+        "0025"
+      ],
+      "phases": [
+        "0A",
+        "0D",
+        "2A"
+      ],
+      "acCount": 5
+    },
+    {
+      "id": "learning-tools",
+      "path": "docs/2-specs/learning-tools.md",
+      "title": "Self-Directed Learning Rigor, Spaced Repetition (Scope C) & Epistemic Templates",
+      "domain": "workspace",
+      "status": "partial",
+      "updated": "2026-11-24",
+      "summary": "Perangkat belajar otodidak & ketajaman epistemik non-blocking (Quick Recall, Vitality Decay Scope C, Active Slots, MVP Path, Re-Entry, Rabbit-Hole, 6 Epistemic Templates, & Wikipedia Importer) pada Fase 5 (5B SHIPPED v0.5.1, 5C SHIPPED v0.5.2, 5H–5I menyusul).",
+      "code": [
+        "src/global/utils/noteTemplateBuilder.ts",
+        "src/domains/editor/components/AtlasSourceTierSelector.tsx",
+        "src/domains/editor/components/EditorModeContractBar.tsx",
+        "src/domains/workspace/shared/utils/workspaceModeContracts.ts",
+        "src/domains/workspace/shared/utils/spacedRepetitionEngine.ts",
+        "src/domains/workspace/components/StudyQuickRecallPanel.tsx",
+        "src/domains/workspace/components/WorkspaceWebClipperCard.tsx",
+        "src/domains/workspace/shared/stores/useAcademyTreeStore.ts",
+        "src/domains/vault/shared/api/SidraAssetsDB.ts",
+        "src/domains/vault/shared/api/WebAndWikipediaImporter.ts",
+        "src/domains/vault/shared/api/ImportExportService.ts"
+      ],
+      "tests": [
+        "src/domains/editor/__tests__/Fase5BEpistemicTemplatesAndSourceTier.test.tsx",
+        "src/domains/workspace/__tests__/Fase5CSpacedRepetitionVitalityAndClipper.test.tsx"
+      ],
+      "decisions": [
+        "0024",
+        "0027",
+        "0031",
+        "0032"
+      ],
+      "phases": [
+        "5B",
+        "5C",
+        "5H",
+        "5I",
+        "6C"
+      ],
+      "acCount": 8
+    },
+    {
+      "id": "media-and-annotations",
+      "path": "docs/2-specs/media-and-annotations.md",
+      "title": "Multi-Format Media Viewers, Companion Notes & Deep Anchors",
+      "domain": "vault",
+      "status": "done",
+      "updated": "2026-11-23",
+      "summary": "Arsitektur 4-lapis untuk PDF, EPUB, Audio, Video, dan Gambar dengan file asli utuh, Companion .md Note, deep anchors, derived index Scope C, dan lazy viewer pada Fase 5A (v0.5.0).",
+      "code": [
+        "src/domains/vault/shared/api/VaultMediaStorageService.ts",
+        "src/domains/vault/shared/utils/mediaDeepAnchors.ts",
+        "src/domains/vault/shared/utils/epubArchiveParser.ts",
+        "src/domains/vault/shared/api/SidraAssetsDB.ts",
+        "src/domains/metadata/shared/api/MetadataCache.ts",
+        "src/domains/graph/components/GraphNodeMediaPreview.tsx",
+        "src/domains/graph/components/viewers/LazyPdfViewer.tsx",
+        "src/domains/graph/components/viewers/LazyEpubViewer.tsx",
+        "src/domains/graph/components/viewers/LazyAudioVideoViewer.tsx",
+        "src/domains/graph/components/viewers/LazyImageRegionViewer.tsx"
+      ],
+      "tests": [
+        "src/domains/vault/__tests__/Fase5AMedia4LayerAndAnchors.test.tsx"
+      ],
+      "decisions": [
+        "0004",
+        "0026",
+        "0031"
+      ],
+      "phases": [
+        "5A"
+      ],
+      "acCount": 4
+    },
+    {
+      "id": "onboarding",
+      "path": "docs/2-specs/onboarding.md",
+      "title": "Landing Live Sandbox (< 65KB), < 90s Onboarding & Opt-In Workspace Setup",
+      "domain": "auth",
+      "status": "partial",
+      "updated": "2026-11-24",
+      "summary": "Landing Live Sandbox (< 65KB gzip), Local-First Start, 5-Persona Onboarding, plus Opt-In FirstVaultSetupFlow (Quick + Full Setup) terlokalisasi EN/ID (3C, 5D, 5F).",
+      "code": [
+        "src/pages/Landing.tsx",
+        "src/pages/LandingSectionsAndFooter.tsx",
+        "src/pages/LandingLiveSandbox.tsx",
+        "src/pages/LandingSandboxGraphPanel.tsx",
+        "src/pages/landingSandboxData.ts",
+        "src/pages/LandingOnboardingModal.tsx",
+        "src/pages/onboardingLocalVaultBootstrap.ts",
+        "src/domains/auth/components/AuthView.tsx",
+        "src/domains/auth/components/AuthProtectedRoute.tsx",
+        "src/domains/auth/shared/utils/localGuestSession.ts",
+        "src/domains/auth/shared/utils/onboardingPersonas.ts",
+        "src/domains/workspace/shared/hooks/useVaultLifecycle.ts",
+        "src/App.tsx"
+      ],
+      "tests": [
+        "src/domains/auth/__tests__/Wave3CLandingSandboxAndOnboarding.test.tsx",
+        "src/domains/editor/__tests__/UiStep04To06Verification.test.tsx"
+      ],
+      "decisions": [
+        "0009",
+        "0024",
+        "0028",
+        "0030",
+        "0032",
+        "0033"
+      ],
+      "phases": [
+        "3C",
+        "5D",
+        "5F"
+      ],
+      "acCount": 5
+    },
+    {
+      "id": "profile",
+      "path": "docs/2-specs/profile.md",
+      "title": "Canonical Scholar Profile & Honest Unified Hub (/@:username & /profile)",
+      "domain": "community",
+      "status": "partial",
+      "updated": "2026-11-24",
+      "summary": "Rute /:username & /@:username (Works, Vaults, Network Constellation/Citations, Private My Learning), batas Public Profile vs Personal Profile Settings (5F), & Pinned Achievements/Flairs (5G).",
+      "code": [
+        "src/domains/community/CommunityOrchestrator.tsx",
+        "src/domains/community/shared/api/PublicReaderService.ts",
+        "src/domains/community/shared/api/CommunityDiscoveryService.ts",
+        "src/domains/community/shared/api/SocialWorksService.ts",
+        "src/domains/community/shared/utils/reservedSlugs.ts",
+        "src/domains/community/shared/hooks/useScholarProfileController.ts",
+        "src/domains/community/components/ScholarProfileView.tsx",
+        "src/domains/community/components/ScholarIdentityHeader.tsx",
+        "src/domains/community/components/ProfileHighlightsRail.tsx",
+        "src/domains/community/components/ScholarKnowledgeJourneyPanel.tsx",
+        "src/domains/community/components/ScholarConstellationAndCitations.tsx",
+        "src/domains/community/components/ScholarVaultCollectionsPanel.tsx",
+        "src/domains/community/components/OwnerMyLearningPanel.tsx",
+        "src/domains/community/components/CiteWorkPopover.tsx",
+        "src/domains/community/components/ContextualSparksPanel.tsx",
+        "src/domains/community/components/PublicReaderAsideRail.tsx",
+        "src/domains/community/components/ScholarWorkCard.tsx",
+        "src/domains/community/components/ScholarConstellationLegendBar.tsx",
+        "src/domains/community/components/QuickPeekProofOfWorkSection.tsx",
+        "src/domains/community/shared/hooks/usePublicReaderController.ts",
+        "src/domains/community/shared/utils/citationFormatter.ts",
+        "src/domains/community/shared/utils/markdownTocExtractor.ts",
+        "src/domains/community/shared/utils/contextualSparksUtils.ts",
+        "src/domains/community/shared/utils/proofOfWorkUtils.ts",
+        "src/domains/community/shared/utils/skillConstellationEngine.ts",
+        "src/pages/PublicReader.tsx",
+        "src/domains/settings/components/SettingsAccountAcademicFields.tsx",
+        "src/domains/collaboration/shared/utils/publicUrlHelper.ts"
+      ],
+      "tests": [
+        "src/domains/community/__tests__/CommunityRouting.test.ts",
+        "src/domains/community/__tests__/Wave4ExploreAndScholarProfile.test.tsx",
+        "src/domains/community/__tests__/Fase4ASocialWorksService.test.ts",
+        "src/domains/community/__tests__/Fase4BDiscoveryTopicHubCiteAndReader.test.tsx",
+        "src/domains/community/__tests__/Fase4CSparksLineageAndConstellation.test.tsx",
+        "src/domains/auth/__tests__/Fase4ASqlAndPolicySymmetry.test.ts",
+        "src/domains/dashboard/__tests__/UnifiedProfileDashboardHub.test.tsx"
+      ],
+      "decisions": [
+        "0007",
+        "0008",
+        "0010",
+        "0027",
+        "0031",
+        "0032",
+        "0034"
+      ],
+      "phases": [
+        "0B",
+        "1C",
+        "4A",
+        "4B",
+        "4C",
+        "5F",
+        "5G"
+      ],
+      "acCount": 8
+    },
+    {
+      "id": "sdk-and-themes",
+      "path": "docs/2-specs/sdk-and-themes.md",
+      "title": "@sidra/sdk v1, Core Plugins Purity & Appearance Engine v2",
+      "domain": "settings",
+      "status": "done",
+      "updated": "2026-11-24",
+      "summary": "Ekstensibilitas @sidra/sdk v1 (11 Domain Facades, Extension Safe Mode di vault_advanced 5D, Verified SDK 6B), token 3-tier --sidra-*, Font Engine, & Color Tokens WCAG.",
+      "code": [
+        "src/global/config/brand.config.ts",
+        "src/global/utils/storageKeyMigrator.ts",
+        "src/domains/settings/shared/stores/useThemeStore.ts",
+        "src/domains/settings/shared/utils/themePresets.ts",
+        "src/domains/settings/shared/api/FontEngine.ts",
+        "src/domains/settings/shared/api/ThemeStudioService.ts",
+        "src/domains/settings/shared/utils/cssTokenizerSanitizer.ts",
+        "src/sdk/index.ts",
+        "src/sdk/manifest.schema.ts",
+        "src/sdk/types.ts",
+        "src/sdk/lifecycle.ts",
+        "src/sdk/registries.ts",
+        "src/sdk/facades.ts",
+        "src/sdk/ExtensionHost.ts",
+        "src/sdk/corePlugins.ts",
+        "src/sdk/HotkeysEngine.ts",
+        "src/sdk/sandbox/WorkerRpcBroker.ts",
+        "src/sdk/sandbox/DeclarativeUiRenderer.tsx",
+        "src/sdk/sandbox/SandboxedIframeHost.tsx",
+        "src/sdk/sandbox/Tier1SandboxLoader.ts",
+        "src/sdk/templates/communityWordStatsPlugin.ts"
+      ],
+      "tests": [
+        "src/global/config/__tests__/brandAndStorageMigrator.test.ts",
+        "src/domains/settings/__tests__/SixLayerConfigAndTheme.test.ts",
+        "src/domains/settings/__tests__/WaveBAppearanceV2.test.tsx",
+        "src/domains/settings/__tests__/WaveDSidraSdkAndCorePlugins.test.tsx",
+        "src/domains/settings/__tests__/WaveETier1SandboxAndHotkeys.test.tsx",
+        "src/sdk/__tests__/SdkFacadesAndSandbox.test.ts"
+      ],
+      "decisions": [
+        "0012",
+        "0013",
+        "0020",
+        "0022",
+        "0026",
+        "0029",
+        "0033"
+      ],
+      "phases": [
+        "0C",
+        "1C",
+        "1D",
+        "5D",
+        "6B"
+      ],
+      "acCount": 5
+    },
+    {
+      "id": "settings-hub",
+      "path": "docs/2-specs/settings-hub.md",
+      "title": "Workspace Settings & Opt-In Workspace Setup (Setup 1 · Personal 8 · Vault 7)",
+      "domain": "settings",
+      "status": "done",
+      "updated": "2026-11-24",
+      "summary": "Workspace Settings kanonik (Setup 1: workspace_setup · Personal 8 · Vault 7 dengan unified Share & Publish), Opt-In Workspace Setup (Quick + Full + 4-Surface Preview), simetri personal_advanced/vault_advanced, & modernisasi sub-settings UI/UX (5D).",
+      "code": [
+        "src/domains/settings/SettingsOrchestrator.tsx",
+        "src/domains/settings/components/SettingsHub.tsx",
+        "src/domains/settings/components/SettingsBreadcrumbBar.tsx",
+        "src/domains/settings/components/SettingsSectionCard.tsx",
+        "src/domains/settings/components/SettingsWorkspacePresetSection.tsx",
+        "src/domains/settings/components/SettingsCentralConfigSection.tsx",
+        "src/domains/settings/components/SettingsPersonalAdvancedSection.tsx",
+        "src/domains/settings/components/PortableJsonConfigEditor.tsx",
+        "src/domains/settings/components/PortableConfigPreviewPanels.tsx",
+        "src/domains/settings/components/SettingsPageHeader.tsx",
+        "src/domains/settings/components/WorkspaceSetupView.tsx",
+        "src/domains/settings/components/WorkspaceSetupQuickSteps.tsx",
+        "src/domains/settings/components/WorkspaceSetupFullForm.tsx",
+        "src/domains/settings/components/WorkspaceSetupLivePreview.tsx",
+        "src/domains/settings/components/FirstVaultSetupFlow.tsx",
+        "src/domains/settings/components/ActiveVaultHeroCard.tsx",
+        "src/domains/settings/components/SettingsStudyRulesCard.tsx",
+        "src/domains/settings/components/ShellWireframePreview.tsx",
+        "src/domains/settings/components/SettingsDeepExplorerConfigSection.tsx",
+        "src/domains/settings/components/SettingsAccountSessionsSection.tsx",
+        "src/domains/settings/components/SettingsVaultPublishSection.tsx",
+        "src/domains/settings/components/SettingsVaultSection.tsx",
+        "src/domains/settings/components/SettingsAppearanceSection.tsx",
+        "src/domains/settings/components/SettingsThemeStudioPanel.tsx",
+        "src/domains/settings/components/SettingsFontManagerPanel.tsx",
+        "src/domains/settings/components/SettingsWorkspaceChromePanel.tsx",
+        "src/domains/settings/components/SettingsExtensionHostPanel.tsx",
+        "src/domains/settings/components/SettingsHotkeysPanel.tsx",
+        "src/domains/settings/shared/hooks/useSettingsHubController.ts",
+        "src/domains/settings/shared/hooks/useWorkspaceSetupController.ts",
+        "src/domains/settings/shared/stores/useSettingsHubStore.ts",
+        "src/domains/settings/shared/stores/useUserPreferencesStore.ts",
+        "src/domains/settings/shared/utils/configPortabilityService.ts",
+        "src/domains/settings/shared/utils/interfaceProfilePresets.ts",
+        "src/domains/settings/shared/utils/settingsCatalogData.ts",
+        "src/domains/settings/shared/utils/settingsCatalog.ts",
+        "src/domains/vault/components/VaultPortfolioGrid.tsx",
+        "src/domains/workspace/components/WorkspaceSettingsNav.tsx",
+        "src/domains/workspace/components/WorkspaceSetupLeaf.tsx",
+        "src/domains/workspace/components/WorkspaceLayoutPopover.tsx",
+        "src/domains/workspace/shared/hooks/useWorkspaceLayoutPopoverController.ts",
+        "src/domains/editor/components/ReaderQuickPreferencesPopover.tsx",
+        "src/pages/SettingsPage.tsx"
+      ],
+      "tests": [
+        "src/domains/settings/__tests__/WorkspaceSetupAndVaultPortfolio.test.tsx",
+        "src/domains/settings/__tests__/SettingsInformationArchitecture.test.tsx",
+        "src/domains/settings/__tests__/Wave3BProgressiveSettingsAndSurfaceCustomizer.test.tsx",
+        "src/domains/settings/__tests__/SettingsHubAndAppearance.test.tsx",
+        "src/domains/settings/__tests__/Wave1ConfigAndShell.test.tsx",
+        "src/domains/settings/__tests__/Wave2SettingsHubDualNav.test.tsx",
+        "src/domains/settings/__tests__/WaveBAppearanceV2.test.tsx",
+        "src/domains/workspace/__tests__/Stage02V010MainAppConsolidation.test.tsx",
+        "src/domains/workspace/__tests__/ChromeDeclutterAndOmnibar.test.tsx"
+      ],
+      "decisions": [
+        "0018",
+        "0020",
+        "0021",
+        "0028",
+        "0030",
+        "0033"
+      ],
+      "phases": [
+        "0B",
+        "0D",
+        "3B",
+        "5D"
+      ],
+      "acCount": 5
+    },
+    {
+      "id": "share-access-versions",
+      "path": "docs/2-specs/share-access-versions.md",
+      "title": "Share, Access & Essential VCS (Vault, Folder & Note Sovereignty)",
+      "domain": "collaboration",
+      "status": "done",
+      "updated": "2026-11-24",
+      "summary": "Notion-style 2-tab Share Popover & compact ShareModal (Share · Publish), Page History & Visual Diff (This Note · Vault & Proposals), Hierarchical Folder Publishing SQL, & Privacy Safety Gate (4D, 5E).",
+      "code": [
+        "src/domains/collaboration/CollaborationOrchestrator.tsx",
+        "src/domains/collaboration/components/SharePopover.tsx",
+        "src/domains/collaboration/components/ShareModal.tsx",
+        "src/domains/collaboration/components/SharePopoverContent.tsx",
+        "src/domains/collaboration/components/SharePopoverShareTab.tsx",
+        "src/domains/collaboration/components/SharePopoverPublishTab.tsx",
+        "src/domains/collaboration/components/ShareDrawerUpstreamSyncCard.tsx",
+        "src/domains/collaboration/components/PublishSafetyGateModal.tsx",
+        "src/domains/collaboration/components/PublicPreviewModal.tsx",
+        "src/domains/collaboration/components/CollabDiffViewer.tsx",
+        "src/domains/collaboration/shared/api/VaultPublishService.ts",
+        "src/domains/collaboration/shared/hooks/useShareAccessVersionsController.ts",
+        "src/domains/collaboration/shared/hooks/useUpstreamSyncController.ts",
+        "src/domains/collaboration/shared/utils/shareRoleLabels.ts",
+        "src/domains/community/components/PublicVaultRootOverview.tsx",
+        "src/domains/community/shared/api/SocialWorksService.ts",
+        "src/domains/community/components/CiteWorkPopover.tsx",
+        "src/domains/workspace/components/WorkspaceSidebarQuickActions.tsx",
+        "src/domains/vcs/VcsOrchestrator.tsx",
+        "src/domains/vcs/components/VcsCreateMergeRequestModal.tsx",
+        "src/domains/vcs/components/VcsSidebarPanel.tsx",
+        "src/domains/vcs/components/VcsVaultHistoryView.tsx",
+        "src/domains/vcs/components/NoteHistoryTimelinePanel.tsx",
+        "src/domains/vcs/components/NoteHistoryDiffPreview.tsx",
+        "src/domains/vcs/components/VcsProposalDiffDialog.tsx",
+        "src/domains/vcs/shared/hooks/useNoteHistoryController.ts",
+        "src/domains/vcs/shared/utils/notionDiffEngine.ts",
+        "src/domains/vcs/shared/utils/vcsDiffEngine.ts",
+        "src/domains/vcs/shared/utils/vcsLiveDiff.ts",
+        "src/domains/vcs/shared/utils/upstreamSyncEngine.ts",
+        "src/domains/settings/components/SettingsPublishNoteMatrix.tsx",
+        "src/domains/settings/components/PublishTreeMatrixRow.tsx",
+        "src/domains/settings/components/SettingsShareLinksCard.tsx",
+        "src/domains/settings/components/SettingsSiteCustomizationCard.tsx",
+        "src/domains/settings/components/SettingsVcsHistoryPanel.tsx",
+        "src/domains/settings/shared/stores/useWorkspaceVcsStudioStore.ts"
+      ],
+      "tests": [
+        "src/domains/auth/__tests__/ReleaseStageAndPolicyEngine.test.ts",
+        "src/domains/auth/__tests__/Fase4ASqlAndPolicySymmetry.test.ts",
+        "src/domains/workspace/__tests__/Wave3DeepExplorerAndStudio.test.tsx",
+        "src/domains/workspace/__tests__/Stage02V010MainAppConsolidation.test.tsx",
+        "src/domains/collaboration/__tests__/CollaborationUrlAndBulkPublish.test.ts",
+        "src/domains/collaboration/__tests__/HierarchicalPublishing.test.ts",
+        "src/domains/collaboration/__tests__/ShareVersionsAndTreeMatrix.test.tsx",
+        "src/domains/community/__tests__/Fase4BDiscoveryTopicHubCiteAndReader.test.tsx",
+        "src/domains/community/__tests__/Fase4CSparksLineageAndConstellation.test.tsx",
+        "src/domains/community/__tests__/PublicReaderHierarchyAndPreview.test.tsx",
+        "src/domains/vcs/__tests__/VcsDiffHashAndStore.test.ts",
+        "src/domains/vcs/__tests__/Fase4DScopedForkAndUpstreamSync.test.tsx",
+        "src/domains/vcs/__tests__/NotionHistoryAndDiffEngine.test.tsx"
+      ],
+      "decisions": [
+        "0005",
+        "0010",
+        "0023",
+        "0027",
+        "0029",
+        "0032",
+        "0033"
+      ],
+      "phases": [
+        "0B",
+        "1D",
+        "4A",
+        "4D",
+        "5E"
+      ],
+      "acCount": 5
+    },
+    {
+      "id": "sidra-config",
+      "path": "docs/2-specs/sidra-config.md",
+      "title": "4-Scope Config Separation & Central Vault Manifest (.sidra/config.json v4)",
+      "domain": "settings",
+      "status": "done",
+      "updated": "2026-11-24",
+      "summary": "Pemisahan 4 Scope Konfigurasi (UserPrefs Scope A <-> Vault Manifest v4 Scope B <-> Scope C <-> RLS), simetri PortableJsonConfigEditor & scoped reset aman (5D).",
+      "code": [
+        "src/domains/settings/shared/api/UnifiedConfigEngine.ts",
+        "src/domains/settings/shared/api/UserPreferencesPersistence.ts",
+        "src/domains/settings/shared/api/VaultConfigFile.ts",
+        "src/domains/settings/shared/stores/useUserPreferencesStore.ts",
+        "src/domains/settings/shared/stores/useSidraConfigStore.ts",
+        "src/domains/settings/shared/utils/config.types.ts",
+        "src/domains/settings/shared/utils/sidraConfigV4.schema.ts",
+        "src/domains/settings/shared/utils/sidraConfigV3.schema.ts",
+        "src/domains/settings/shared/utils/configMigratorV3ToV4.ts",
+        "src/domains/settings/shared/utils/configSchemaValidator.ts",
+        "src/domains/settings/components/SettingsCentralConfigSection.tsx",
+        "src/domains/vault/shared/api/SidraAssetsDB.ts",
+        "src/domains/vault/shared/api/SidraBundleService.ts",
+        "src/domains/workspace/shared/api/WorkspaceStateService.ts"
+      ],
+      "tests": [
+        "src/domains/settings/__tests__/SixLayerConfigAndTheme.test.ts",
+        "src/domains/settings/__tests__/Wave1ConfigAndShell.test.tsx",
+        "src/domains/settings/__tests__/WaveAUnifiedConfigAndBundle.test.ts",
+        "src/domains/settings/__tests__/LiveEnginesAndIdealVaultsV011.test.tsx",
+        "src/domains/settings/__tests__/SettingsInformationArchitecture.test.tsx",
+        "src/domains/community/__tests__/Wave4ExploreAndScholarProfile.test.tsx"
+      ],
+      "decisions": [
+        "0011",
+        "0017",
+        "0019",
+        "0026",
+        "0030",
+        "0031",
+        "0033"
+      ],
+      "phases": [
+        "0C",
+        "1B",
+        "5D"
+      ],
+      "acCount": 6
+    },
+    {
+      "id": "study-mode",
+      "path": "docs/2-specs/study-mode.md",
+      "title": "Study Mode — Author Curriculum & Learner LMS (formerly Academy)",
+      "domain": "workspace",
+      "status": "done",
+      "updated": "2026-11-23",
+      "summary": "Mode Study (Priority #4) memisahkan tegas Author View (kurikulum & conditioning rules) vs Learner View (sequential gate, checkpoint kuis, KMR, & learner_progress terpisah dari .md kursus).",
+      "code": [
+        "src/domains/workspace/shared/utils/academyVaultParser.ts",
+        "src/domains/workspace/shared/stores/useAcademyTreeStore.ts",
+        "src/domains/workspace/components/AcademyCompetenceTreePanel.tsx",
+        "src/domains/workspace/components/AcademyNodeInspectorCard.tsx",
+        "src/domains/workspace/components/AcademyEditorStudyDock.tsx",
+        "src/domains/vault/shared/api/SidraAssetsDB.ts",
+        "src/domains/vault/shared/utils/academyTwoSemesterCurriculumSeed.ts",
+        "src/domains/settings/components/SettingsDeepExplorerConfigSection.tsx",
+        "src/domains/community/components/ScholarProfileView.tsx"
+      ],
+      "tests": [
+        "src/domains/workspace/__tests__/Wave3DeepExplorerAndStudio.test.tsx",
+        "src/domains/community/__tests__/Wave4ExploreAndScholarProfile.test.tsx",
+        "src/domains/workspace/__tests__/Stage02V010MainAppConsolidation.test.tsx",
+        "src/domains/settings/__tests__/LiveEnginesAndIdealVaultsV011.test.tsx"
+      ],
+      "decisions": [
+        "0017",
+        "0024",
+        "0027",
+        "0032"
+      ],
+      "phases": [
+        "2D"
+      ],
+      "acCount": 4
+    },
+    {
+      "id": "sync",
+      "path": "docs/2-specs/sync.md",
+      "title": "Cloud Sync, Offline Queue & PWA",
+      "domain": "sync",
+      "status": "done",
+      "updated": "2026-11-22",
+      "summary": "Sinkronisasi cloud Supabase, antrean mutasi offline, perbaikan shortcut PWA, dan kewajiban test suite khusus domain sync.",
+      "code": [
+        "src/domains/sync/SyncOrchestrator.tsx",
+        "src/domains/sync/shared/api/SyncCoordinator.ts",
+        "src/domains/sync/shared/api/SyncEngine.ts",
+        "src/domains/sync/shared/api/syncQueue.ts",
+        "src/domains/sync/shared/stores/useOfflineStore.ts",
+        "vite.config.ts"
+      ],
+      "tests": [
+        "src/domains/sync/__tests__/SyncQueueEngineAndOfflineStore.test.ts"
+      ],
+      "decisions": [
+        "0004",
+        "0017",
+        "0029"
+      ],
+      "phases": [
+        "0A",
+        "0D",
+        "1D"
+      ],
+      "acCount": 4
+    },
+    {
+      "id": "templates-and-i18n",
+      "path": "docs/2-specs/templates-and-i18n.md",
+      "title": "Unified Templates (2-Level), 100% EN/ID i18n & HelpHint UX",
+      "domain": "workspace",
+      "status": "partial",
+      "updated": "2026-11-24",
+      "summary": "Sistem template 2-level, kamus i18n EN/ID per-domain (~2.000+ kunci) dengan 100% cakupan UI + HardcodedUiStringGuard, pembersihan istilah pensiun, & HelpHint (2B, 3A, 5F).",
+      "code": [
+        "src/global/utils/noteTemplateBuilder.ts",
+        "src/domains/editor/shared/utils/noteTemplateBuilder.ts",
+        "src/global/i18n/en.ts",
+        "src/global/i18n/id.ts",
+        "src/global/i18n/index.ts",
+        "src/global/components/HelpHint.tsx",
+        "src/domains/settings/components/SettingsNoteTemplatesPanel.tsx",
+        "src/domains/dashboard/shared/utils/presetVaultStarterMeta.ts",
+        "src/domains/dashboard/shared/utils/presetVaultSeeder.ts",
+        "src/domains/vault/shared/utils/idealWorkingVaultsBlueprint.ts",
+        "src/domains/vault/shared/utils/idealWorkingVaultsMeta.ts",
+        "src/domains/vault/shared/utils/academyTwoSemesterCurriculumSeed.ts"
+      ],
+      "tests": [
+        "src/domains/editor/__tests__/UiStep04To06Verification.test.tsx",
+        "src/domains/editor/__tests__/Wave3ACompactChromeI18nOmnibar.test.tsx",
+        "src/domains/editor/__tests__/Fase5BEpistemicTemplatesAndSourceTier.test.tsx",
+        "src/domains/dashboard/__tests__/UnifiedProfileDashboardHub.test.tsx"
+      ],
+      "decisions": [
+        "0028",
+        "0032",
+        "0033"
+      ],
+      "phases": [
+        "2B",
+        "3A",
+        "5F"
+      ],
+      "acCount": 5
+    },
+    {
+      "id": "vault-storage",
+      "path": "docs/2-specs/vault-storage.md",
+      "title": "Vault Storage & Local-First Drivers",
+      "domain": "vault",
+      "status": "done",
+      "updated": "2026-11-24",
+      "summary": "Isolasi driver penyimpanan multi-strategi (FS Access, IndexedDB, Cloud, Export/Import) dengan kedaulatan plaintext .md, .sidra/, & sinkronisasi node_type hierarkis (5E).",
+      "code": [
+        "src/domains/vault/VaultOrchestrator.tsx",
+        "src/domains/vault/components/VaultStorageSelector.tsx",
+        "src/domains/vault/shared/hooks/useVaultStorageSelectorController.ts",
+        "src/domains/vault/shared/api/VaultManager.ts",
+        "src/domains/vault/shared/api/FileSystemService.ts",
+        "src/domains/vault/shared/api/VaultStorage.ts",
+        "src/domains/vault/shared/api/VaultFileWriter.ts",
+        "src/domains/vault/shared/api/IndexedDbVaultDriver.ts",
+        "src/domains/vault/shared/api/ImportExportService.ts",
+        "src/domains/vault/shared/utils/idealWorkingVaultsMeta.ts"
+      ],
+      "tests": [
+        "src/domains/vault/__tests__/VaultManager.test.ts",
+        "src/domains/vault/__tests__/ImportExportService.test.ts",
+        "src/domains/vault/__tests__/DataDurabilityAndWriteQueue.test.tsx"
+      ],
+      "decisions": [
+        "0004",
+        "0017",
+        "0026",
+        "0033"
+      ],
+      "phases": [
+        "0A",
+        "0C",
+        "1A",
+        "5E"
+      ],
+      "acCount": 5
+    },
+    {
+      "id": "workspace-chrome",
+      "path": "docs/2-specs/workspace-chrome.md",
+      "title": "Composable Workspace Chrome & Dynamic UI Registries",
+      "domain": "workspace",
+      "status": "done",
+      "updated": "2026-11-24",
+      "summary": "Arsitektur shell /editor berbasis 6 UI Registry, Zone Placement Contract 5 zona, WorkspaceLayoutPopover, & responsivitas 3-breakpoint WCAG 2.2 AA (0C, 1B, 5D).",
+      "code": [
+        "src/domains/workspace/WorkspaceOrchestrator.tsx",
+        "src/domains/workspace/components/WorkspaceGlobalHeader.tsx",
+        "src/domains/workspace/components/WorkspaceHeaderProfileMenu.tsx",
+        "src/domains/workspace/components/WorkspaceLayoutPopover.tsx",
+        "src/domains/workspace/shared/hooks/useWorkspaceLayoutPopoverController.ts",
+        "src/domains/workspace/shared/hooks/useAuthorizedVaults.ts",
+        "src/domains/workspace/components/WorkspaceIconRibbon.tsx",
+        "src/domains/workspace/components/WorkspaceRibbon.tsx",
+        "src/domains/workspace/components/WorkspaceSidebarPanel.tsx",
+        "src/domains/workspace/components/WorkspaceRightSidebar.tsx",
+        "src/domains/workspace/components/WorkspaceGroup.tsx",
+        "src/domains/workspace/components/WorkspaceStatusBar.tsx",
+        "src/domains/workspace/components/WorkspaceViewRegistry.tsx",
+        "src/domains/workspace/shared/api/WorkspaceChromeRegistries.ts",
+        "src/domains/workspace/shared/api/ChromeLayoutService.ts",
+        "src/domains/workspace/components/ChromeSurfaceErrorBoundary.tsx",
+        "src/domains/workspace/components/WorkspaceDockPanels.tsx",
+        "src/domains/workspace/components/WorkspacePaneActionStrip.tsx",
+        "src/domains/workspace/components/WorkspaceSlidingPanes.tsx",
+        "src/domains/settings/components/SettingsWorkspaceChromePanel.tsx"
+      ],
+      "tests": [
+        "src/domains/workspace/__tests__/WaveCComposableChrome.test.tsx",
+        "src/domains/workspace/__tests__/ChromeDeclutterAndOmnibar.test.tsx"
+      ],
+      "decisions": [
+        "0021",
+        "0022",
+        "0026",
+        "0033"
+      ],
+      "phases": [
+        "0C",
+        "1B",
+        "5D"
+      ],
+      "acCount": 9
+    },
+    {
+      "id": "workspace-modes",
+      "path": "docs/2-specs/workspace-modes.md",
+      "title": "Workspace Modes & Behavioral Contracts (Freeform -> Atlas -> Studio -> Study)",
+      "domain": "workspace",
+      "status": "done",
+      "updated": "2026-11-23",
+      "summary": "Kontrak perilaku nyata 4 Workspace Modes (Freeform -> Atlas -> Studio -> Study), impact preview, serta pemisahan Vault Storage Selector dari Mode.",
+      "code": [
+        "src/domains/workspace/shared/utils/workspaceModeContracts.ts",
+        "src/domains/workspace/WorkspaceOrchestrator.tsx",
+        "src/domains/editor/components/EditorModeContractBar.tsx",
+        "src/domains/editor/components/EditorMarkdownView.tsx",
+        "src/domains/settings/shared/utils/presetCatalog.ts",
+        "src/domains/settings/shared/stores/useSidraConfigStore.ts",
+        "src/domains/settings/components/SettingsWorkspacePresetSection.tsx",
+        "src/domains/settings/components/SettingsPresetMiniHelpCard.tsx",
+        "src/domains/settings/components/SettingsIdealReferencePackCard.tsx",
+        "src/domains/workspace/components/WorkspaceStatusBar.tsx"
+      ],
+      "tests": [
+        "src/domains/vault/__tests__/VaultManager.test.ts",
+        "src/domains/settings/__tests__/Wave1ConfigAndShell.test.tsx",
+        "src/domains/settings/__tests__/LiveEnginesAndIdealVaultsV011.test.tsx",
+        "src/domains/workspace/__tests__/Stage02V010MainAppConsolidation.test.tsx",
+        "src/domains/workspace/__tests__/Wave3DeepExplorerAndStudio.test.tsx"
+      ],
+      "decisions": [
+        "0017",
+        "0023",
+        "0024",
+        "0032"
+      ],
+      "phases": [
+        "2C"
+      ],
+      "acCount": 4
+    }
+  ]
+}

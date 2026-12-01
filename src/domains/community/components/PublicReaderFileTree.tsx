@@ -25,6 +25,14 @@ interface PublicFileTreeProps {
 
 const INDENT_WIDTH = 14;
 
+interface PublicTreeFrontmatter {
+  local_node_id?: string;
+  type?: string;
+  is_folder?: boolean;
+  parentId?: string | null;
+  depth?: number;
+}
+
 export const PublicFileTree: React.FC<PublicFileTreeProps> = ({
   notes,
   activeNoteId,
@@ -41,7 +49,7 @@ export const PublicFileTree: React.FC<PublicFileTreeProps> = ({
 
     // 1. Indeks awal
     for (const note of notes) {
-      const fm = (note.frontmatter as Record<string, any>) || {};
+      const fm = (note.frontmatter as PublicTreeFrontmatter | null) || {};
       const localId = fm.local_node_id || note.id;
       localIdToNoteMap.set(localId, note);
       localIdToNoteMap.set(note.id, note);
@@ -153,10 +161,20 @@ export const PublicFileTree: React.FC<PublicFileTreeProps> = ({
     return (
       <div key={node.id} className="select-none text-xs">
         <div
+          role="treeitem"
+          aria-expanded={node.isFolder ? isExpanded : undefined}
+          aria-selected={isActive}
+          tabIndex={0}
           onClick={() => onSelectNode(node.rawNote)}
-          style={{ paddingLeft: `${Math.max(6, level * INDENT_WIDTH + 6)}px` }}
+          onKeyDown={(e) => {
+            if (e.key === "Enter" || e.key === " ") {
+              e.preventDefault();
+              onSelectNode(node.rawNote);
+            }
+          }}
+          style={{ paddingLeft: `${Math.max(8, level * INDENT_WIDTH + 8)}px` }}
           className={cn(
-            "group flex items-center gap-1.5 py-1.5 pr-2 rounded-md cursor-pointer transition-colors relative",
+            "group flex items-center gap-1.5 py-1.5 pr-2 rounded-md cursor-pointer transition-colors relative focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/60",
             isActive
               ? "bg-primary/15 text-primary font-medium"
               : "text-muted-foreground hover:bg-accent/50 hover:text-foreground"
@@ -167,7 +185,8 @@ export const PublicFileTree: React.FC<PublicFileTreeProps> = ({
             <button
               type="button"
               onClick={(e) => toggleFolder(node.id, e)}
-              className="w-4 h-4 flex items-center justify-center shrink-0 rounded hover:bg-muted text-muted-foreground hover:text-foreground transition-colors"
+              aria-label={isExpanded ? `Tutup folder ${node.title}` : `Buka folder ${node.title}`}
+              className="w-6 h-6 sm:w-5 sm:h-5 flex items-center justify-center shrink-0 rounded hover:bg-muted text-muted-foreground hover:text-foreground transition-colors"
             >
               {isExpanded ? (
                 <ChevronDown className="w-3.5 h-3.5" />
@@ -176,7 +195,7 @@ export const PublicFileTree: React.FC<PublicFileTreeProps> = ({
               )}
             </button>
           ) : (
-            <span className="w-4 h-4 shrink-0" />
+            <span className="w-6 sm:w-5 h-5 shrink-0" />
           )}
 
           {/* Ikon Tipe File / Folder */}
@@ -200,15 +219,15 @@ export const PublicFileTree: React.FC<PublicFileTreeProps> = ({
 
           {/* Badge jumlah anak folder */}
           {node.isFolder && hasChildren && (
-            <span className="vk-text-2xs text-muted-foreground/60 font-mono px-1 rounded bg-muted/40 shrink-0">
+            <span className="sidra-text-2xs text-muted-foreground/60 font-mono px-1 rounded bg-muted/40 shrink-0">
               {node.children.length}
             </span>
           )}
         </div>
 
-        {/* Anak folder jika sedang terbuka */}
+        {/* Anak folder jika sedang terbuka (indentasi tunggal via paddingLeft tanpa double margin) */}
         {node.isFolder && isExpanded && hasChildren && (
-          <div className="relative border-l border-border/40 ml-[13px] pl-1">
+          <div role="group" className="relative">
             {node.children.map((child) => renderItem(child, level + 1))}
           </div>
         )}
@@ -224,5 +243,9 @@ export const PublicFileTree: React.FC<PublicFileTreeProps> = ({
     );
   }
 
-  return <div className="space-y-0.5 py-1 px-1">{rootNodes.map((n) => renderItem(n, 0))}</div>;
+  return (
+    <div role="tree" aria-label="Pohon Catatan Publik" className="space-y-0.5 py-1 px-1">
+      {rootNodes.map((n) => renderItem(n, 0))}
+    </div>
+  );
 };

@@ -1,18 +1,21 @@
 import React from "react";
-import { VaultCard } from "@/domains/vault/components/VaultCard";
-import { VaultModeSelector } from "@/domains/vault/components/VaultModeSelector";
+import { VaultCard, type VaultCardProps } from "@/domains/vault/components/VaultCard";
+import {
+  VaultStorageSelector,
+  type VaultStorageSelectorProps,
+} from "@/domains/vault/components/VaultStorageSelector";
 
-export interface VaultOrchestratorProps {
-  mode?: "card" | "selector";
-  onSelectVault?: (vaultId: string) => void;
-  className?: string;
-}
+export type VaultOrchestratorProps =
+  | ({ mode: "selector" } & VaultStorageSelectorProps)
+  | ({ mode?: "card" } & VaultCardProps);
 
-export const VaultOrchestrator: React.FC<VaultOrchestratorProps> = ({ mode = "card", ...props }) => {
-  if (mode === "selector") {
-    return <VaultModeSelector {...(props as any)} />;
+export const VaultOrchestrator: React.FC<VaultOrchestratorProps> = (props) => {
+  if (props.mode === "selector") {
+    const { mode: _mode, ...selectorProps } = props;
+    return <VaultStorageSelector {...selectorProps} />;
   }
-  return <VaultCard {...(props as any)} />;
+  const { mode: _mode, ...cardProps } = props;
+  return <VaultCard {...cardProps} />;
 };
 
 export default VaultOrchestrator;

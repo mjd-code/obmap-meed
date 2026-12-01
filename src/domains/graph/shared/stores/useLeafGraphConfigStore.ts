@@ -151,7 +151,7 @@ export function createLeafGraphConfigStore(
 const leafConfigStores = new Map<string, StoreApi<LeafGraphConfigState>>();
 const fallbackLeafConfigStore = createLeafGraphConfigStore(undefined, { bridgeToGlobal: true });
 
-// Broadcast perubahan global config (mis. dari Settings / ConfigService) ke seluruh tab leaf & fallback
+// Broadcast perubahan global config (mis. dari Settings / UnifiedConfigEngine) ke seluruh tab leaf & fallback
 useGraphStore.subscribe((state, prevState) => {
   if (state.config === prevState.config) return;
   const merged = mergeGraphConfig(state.config);

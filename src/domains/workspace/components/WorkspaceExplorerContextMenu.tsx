@@ -27,13 +27,14 @@ export interface ContextMenuNode {
   type: "folder" | "file" | "media" | "pdf";
   parentId?: string | null;
   depth?: number;
-  [key: string]: any;
+  content?: string;
+  tags?: string[];
 }
 
 export interface ExplorerContextMenuProps {
   node: ContextMenuNode;
   children: React.ReactNode;
-  onAddNodeUnder: (targetNode: any, type: "file" | "folder") => void;
+  onAddNodeUnder: (targetNode: ContextMenuNode, type: "file" | "folder") => void;
   onStartRename: (nodeId: string) => void;
   onDeleteNode?: (nodeId: string) => void;
   onOpenFile?: (nodeId: string, nodeName: string, mode: "tab" | "split-horizontal") => void;
@@ -74,7 +75,7 @@ export const ExplorerContextMenu: React.FC<ExplorerContextMenuProps> = ({
             className="gap-2 cursor-pointer py-1.5 px-2.5 text-xs rounded-sm hover:bg-accent focus:bg-accent"
           >
             <ExternalLink className="w-3.5 h-3.5 text-muted-foreground" />
-            <span>{isFolder ? "Buka Folder Overview" : "Open in new tab"}</span>
+            <span>{isFolder ? "Buka Folder Overview" : "Buka di Tab Baru"}</span>
           </ContextMenuItem>
 
           {!isFolder && (
@@ -83,7 +84,7 @@ export const ExplorerContextMenu: React.FC<ExplorerContextMenuProps> = ({
               className="gap-2 cursor-pointer py-1.5 px-2.5 text-xs rounded-sm hover:bg-accent focus:bg-accent"
             >
               <Columns2 className="w-3.5 h-3.5 text-muted-foreground" />
-              <span>Open to the right (split)</span>
+              <span>Buka di Sebelah Kanan</span>
             </ContextMenuItem>
           )}
           <ContextMenuSeparator className="my-1 bg-border/40" />
@@ -93,7 +94,7 @@ export const ExplorerContextMenu: React.FC<ExplorerContextMenuProps> = ({
             className="gap-2 cursor-pointer py-1.5 px-2.5 text-xs rounded-sm hover:bg-accent focus:bg-accent"
           >
             <FilePlus className="w-3.5 h-3.5 text-muted-foreground" />
-            <span>{isFolder ? "New note in folder" : "New note"}</span>
+            <span>{isFolder ? "Catatan Baru di Folder" : "Catatan Baru"}</span>
           </ContextMenuItem>
 
           <ContextMenuItem
@@ -101,7 +102,7 @@ export const ExplorerContextMenu: React.FC<ExplorerContextMenuProps> = ({
             className="gap-2 cursor-pointer py-1.5 px-2.5 text-xs rounded-sm hover:bg-accent focus:bg-accent"
           >
             <FolderPlus className="w-3.5 h-3.5 text-muted-foreground" />
-            <span>{isFolder ? "New subfolder" : "New folder"}</span>
+            <span>{isFolder ? "Subfolder Baru" : "Folder Baru"}</span>
           </ContextMenuItem>
 
           {/* Opsi Version Control Khusus Folder */}
@@ -113,7 +114,7 @@ export const ExplorerContextMenu: React.FC<ExplorerContextMenuProps> = ({
                 className="gap-2 cursor-pointer py-1.5 px-2.5 text-xs rounded-sm hover:bg-accent focus:bg-accent text-primary font-medium"
               >
                 <FolderGit2 className="w-3.5 h-3.5 text-primary" />
-                <span>Version Control Folder...</span>
+                <span>Riwayat Versi Folder...</span>
               </ContextMenuItem>
             </>
           )}
@@ -125,7 +126,7 @@ export const ExplorerContextMenu: React.FC<ExplorerContextMenuProps> = ({
             className="gap-2 cursor-pointer py-1.5 px-2.5 text-xs rounded-sm hover:bg-accent focus:bg-accent"
           >
             <Pencil className="w-3.5 h-3.5 text-muted-foreground" />
-            <span>Rename...</span>
+            <span>Ganti Nama...</span>
           </ContextMenuItem>
 
           <ContextMenuItem
@@ -133,7 +134,7 @@ export const ExplorerContextMenu: React.FC<ExplorerContextMenuProps> = ({
             className="gap-2 cursor-pointer py-1.5 px-2.5 text-xs rounded-sm text-destructive hover:bg-destructive/10 focus:bg-destructive/10 focus:text-destructive"
           >
             <Trash2 className="w-3.5 h-3.5 text-destructive" />
-            <span>Delete</span>
+            <span>Hapus</span>
           </ContextMenuItem>
 
           {isFolder && (

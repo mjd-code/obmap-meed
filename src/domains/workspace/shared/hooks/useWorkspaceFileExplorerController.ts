@@ -16,7 +16,7 @@ export interface ExplorerNode {
   parentId: string | null;
   depth: number;
   tags: string[];
-  mediaType?: "image" | "audio" | "video" | "pdf";
+  mediaType?: "image" | "audio" | "video" | "pdf" | "epub";
 }
 
 export interface FileExplorerTreeProps {

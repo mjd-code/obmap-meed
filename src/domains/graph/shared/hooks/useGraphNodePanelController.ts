@@ -1,7 +1,18 @@
 import { useState, useEffect, useRef, useCallback } from "react";
 import { toast } from "sonner";
 import { openGraphCanvas } from "@/domains/workspace/shared/api/graphCanvasCommands";
-import { useNodeStore } from "@/global/stores";
+import { useNodeStore, useVaultStore } from "@/global/stores";
+import { translate, useTranslation } from "@/global/i18n";
+import {
+  appendAnchorToCompanionMarkdown,
+  buildCompanionMarkdownNote,
+  buildCompanionNoteName,
+  formatDeepAnchor,
+  isCompanionNoteForMedia,
+  type DeepAnchorSpec,
+} from "@/domains/vault/shared/utils/mediaDeepAnchors";
+import { upsertDerivedMediaIndexEntry } from "@/domains/vault/shared/api/SidraAssetsDB";
+import type { ParsedEpubSummary } from "@/domains/vault/shared/utils/epubArchiveParser";
 import {
   undoActiveEditor,
   redoActiveEditor,
@@ -17,7 +28,7 @@ export interface GraphPanelNode {
   parentId: string | null;
   depth: number;
   tags: string[];
-  mediaType?: "image" | "audio" | "video" | "pdf";
+  mediaType?: "image" | "audio" | "video" | "pdf" | "epub";
   dataUrl?: string;
   mimeType?: string;
 }
@@ -131,7 +142,7 @@ export function useGraphNodePanelController({
         lastSavedContentRef.current = node.content || "";
       }
     }
-  }, [node?.id]);
+  }, [node]);
 
   useEffect(() => {
     if (node && lastNodeIdRef.current === node.id && !hasChanges) {
@@ -192,7 +203,7 @@ export function useGraphNodePanelController({
 
   const handleOpenInGraph = useCallback(() => {
     if (!node) return;
-    useNodeStore.getState().setSelectedNode(node as any);
+    useNodeStore.getState().setSelectedNode(node as Parameters<ReturnType<typeof useNodeStore.getState>["setSelectedNode"]>[0]);
     openGraphCanvas("graph");
   }, [node]);
 
@@ -211,6 +222,109 @@ export function useGraphNodePanelController({
       }, 1200);
     }
   }, []);
+
+  const { locale } = useTranslation();
+
+  const resolveCompanionNote = useCallback(
+    (initialAnchor?: DeepAnchorSpec, excerpt?: string) => {
+      if (!node || (node.type !== "media" && node.type !== "pdf")) return null;
+      const store = useNodeStore.getState();
+      const mediaKind = node.mediaType ?? (node.type === "pdf" ? "pdf" : "image");
+      const existing = store.nodes.find(
+        (candidate) =>
+          candidate.type === "file" &&
+          isCompanionNoteForMedia(candidate.name, candidate.content, node.name),
+      );
+      if (existing) {
+        if (initialAnchor) {
+          const updated = {
+            ...existing,
+            content: appendAnchorToCompanionMarkdown(existing.content, {
+              mediaName: node.name,
+              anchor: initialAnchor,
+              noteText: excerpt,
+            }),
+            wikilinks: Array.from(new Set([...(existing.wikilinks ?? []), node.name])),
+          };
+          store.updateNode(updated);
+          return updated;
+        }
+        return existing;
+      }
+
+      const companionNode = {
+        id: `companion-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
+        name: buildCompanionNoteName(node.name),
+        content: buildCompanionMarkdownNote({
+          mediaName: node.name,
+          mediaType: mediaKind,
+          initialAnchor,
+          noteText: excerpt,
+        }),
+        type: "file" as const,
+        parentId: node.parentId,
+        depth: node.depth,
+        tags: ["companion-note"],
+        wikilinks: [node.name],
+      };
+      store.addNode(companionNode);
+      return companionNode;
+    },
+    [node],
+  );
+
+  const handleOpenCompanionNote = useCallback(() => {
+    const companion = resolveCompanionNote();
+    if (!companion) return;
+    useNodeStore.getState().setSelectedNode(companion);
+  }, [resolveCompanionNote]);
+
+  const handleCaptureMediaAnchor = useCallback(
+    (spec: DeepAnchorSpec, excerpt?: string) => {
+      if (!node) return;
+      const companion = resolveCompanionNote(spec, excerpt);
+      const vaultId = useVaultStore.getState().currentVaultId || "local-default";
+      const mediaKind = node.mediaType ?? (node.type === "pdf" ? "pdf" : "image");
+      upsertDerivedMediaIndexEntry(vaultId, {
+        nodeId: node.id,
+        mediaName: node.name,
+        mediaType: mediaKind,
+        mimeType: node.mimeType,
+        companionNoteId: companion?.id,
+        extractedTextExcerpt: excerpt?.trim() || undefined,
+        indexedAt: new Date().toISOString(),
+      });
+      toast.success(
+        translate("media.anchorCaptured", locale, {
+          anchor: formatDeepAnchor(spec),
+        }),
+      );
+    },
+    [locale, node, resolveCompanionNote],
+  );
+
+  const handleIndexedEpub = useCallback(
+    (summary: ParsedEpubSummary) => {
+      if (!node) return;
+      const vaultId = useVaultStore.getState().currentVaultId || "local-default";
+      upsertDerivedMediaIndexEntry(vaultId, {
+        nodeId: node.id,
+        mediaName: node.name,
+        mediaType: "epub",
+        mimeType: node.mimeType || "application/epub+zip",
+        chapterCount: summary.chapterCount,
+        chapters: summary.chapters.map((ch) => ({
+          id: ch.id,
+          title: ch.title,
+          href: ch.href,
+          cfi: ch.cfi,
+        })),
+        extractedTextExcerpt: summary.chapters[0]?.excerpt,
+        indexedAt: new Date().toISOString(),
+      });
+    },
+    [node],
+  );
 
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
@@ -244,5 +358,8 @@ export function useGraphNodePanelController({
     handleOpenInGraph,
     handleContentRestore,
     handleCitationClick,
+    handleOpenCompanionNote,
+    handleCaptureMediaAnchor,
+    handleIndexedEpub,
   };
 }

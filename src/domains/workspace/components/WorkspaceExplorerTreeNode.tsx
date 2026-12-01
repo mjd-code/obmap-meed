@@ -1,13 +1,15 @@
 import React from "react";
+import { toast } from "sonner";
 import { cn } from "@/global/utils";
 import { Badge } from "@/global/ui/badge";
-import { ChevronRight, ChevronDown } from "lucide-react";
+import { CheckCircle2, ChevronRight, ChevronDown, Lock } from "lucide-react";
 import { ExplorerContextMenu } from "@/domains/workspace/components/WorkspaceExplorerContextMenu";
 import {
   TREE_INDENT_WIDTH,
   WorkspaceTreeConnectorLines,
-  getExplorerNodeIcon,
+  ExplorerNodeIcon,
 } from "@/domains/workspace/components/WorkspaceTreeConnectorLines";
+import { useAcademyTreeStore } from "@/domains/workspace/shared/stores/useAcademyTreeStore";
 import type {
   ExplorerNode,
   useWorkspaceFileExplorerController,
@@ -54,6 +56,21 @@ export const WorkspaceExplorerTreeNode: React.FC<
   const activeChildIndex = children.findIndex((child) =>
     controller.selectedPathSet.has(child.id),
   );
+  const nodeLmsStatus = useAcademyTreeStore((s) => s.statuses[node.id]);
+  const folderRollup = useAcademyTreeStore((s) => s.folderRollups[node.id]);
+  const effectiveLmsStatus = nodeLmsStatus ?? folderRollup?.status;
+
+  const checkStrictBlock = (): boolean => {
+    const access = useAcademyTreeStore.getState().evaluateNodeAccess(node.id);
+    if (!access.allowed) {
+      const prereqLabel = access.blockingNode
+        ? `${access.blockingNode.code} (${access.blockingNode.title})`
+        : "RPS prasyarat sebelumnya";
+      toast.warning(`Terkunci (Strict LMS Block): Selesaikan ${prereqLabel} terlebih dahulu.`);
+      return true;
+    }
+    return false;
+  };
 
   return (
     <div className="relative">
@@ -68,7 +85,9 @@ export const WorkspaceExplorerTreeNode: React.FC<
 
       <ExplorerContextMenu
         node={node}
-        onAddNodeUnder={controller.handleAddNodeUnder}
+        onAddNodeUnder={(target, type) =>
+          controller.handleAddNodeUnder(target as ExplorerNode, type)
+        }
         onStartRename={controller.setRenamingNodeId}
         onDeleteNode={onNodeDelete}
         onOpenFile={controller.openFile}
@@ -108,26 +127,52 @@ export const WorkspaceExplorerTreeNode: React.FC<
             ref={(element) =>
               controller.registerItemRef(node.id, isSelected, element)
             }
+            role="treeitem"
+            tabIndex={0}
+            aria-expanded={isFolder && hasChildren ? isExpanded : undefined}
+            aria-selected={isSelected}
             onMouseEnter={() => {
               if (controller.hoverSyncEnabled) {
                 controller.setExplorerHoveredNodeId(node.id);
               }
             }}
             onMouseLeave={() => controller.clearExplorerHoveredNode(node.id)}
+            data-node-id={node.id}
+            data-explorer-node-id={node.id}
+            data-explorer-lms-status={effectiveLmsStatus}
             onClick={() => {
+              if (checkStrictBlock()) return;
               onNodeSelect(node);
               if (controller.focusSyncEnabled) {
                 controller.requestGraphFocus(node.id);
               }
               if (isFolder && hasChildren) {
                 controller.toggleFolder(node.id);
+              } else if (!isFolder) {
+                onNodeOpen?.(node);
               }
             }}
-            onDoubleClick={() => onNodeOpen?.(node)}
+            onDoubleClick={() => {
+              if (checkStrictBlock()) return;
+              onNodeOpen?.(node);
+            }}
+            onKeyDown={(e) => {
+              if (e.key === "Enter" || e.key === " ") {
+                e.preventDefault();
+                if (checkStrictBlock()) return;
+                onNodeSelect(node);
+                if (isFolder && hasChildren) {
+                  controller.toggleFolder(node.id);
+                } else if (!isFolder) {
+                  onNodeOpen?.(node);
+                }
+              }
+            }}
             className={cn(
-              "w-full flex items-center gap-1.5 px-2 py-1.5 text-sm rounded-md transition-colors cursor-pointer select-none",
+              "w-full flex items-center gap-1.5 px-2 py-1.5 text-sm rounded-md transition-colors cursor-pointer select-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/60",
               "hover:bg-accent/50",
               isSelected && "bg-accent/20",
+              effectiveLmsStatus === "locked" && "opacity-75",
             )}
             style={{
               paddingLeft: `${level * TREE_INDENT_WIDTH + 8}px`,
@@ -136,23 +181,24 @@ export const WorkspaceExplorerTreeNode: React.FC<
             {isFolder && hasChildren ? (
               <button
                 type="button"
+                aria-label={isExpanded ? `Tutup folder ${node.name}` : `Buka folder ${node.name}`}
                 onClick={(e) => {
                   e.stopPropagation();
                   controller.toggleFolder(node.id);
                 }}
-                className="w-4 h-4 flex items-center justify-center p-0.5 rounded hover:bg-accent shrink-0 text-muted-foreground hover:text-foreground z-10"
+                className="w-6 h-6 sm:w-5 sm:h-5 flex items-center justify-center p-0.5 rounded hover:bg-accent shrink-0 text-muted-foreground hover:text-foreground z-10"
               >
                 {isExpanded ? (
-                  <ChevronDown className="w-3 h-3" />
+                  <ChevronDown className="w-3.5 h-3.5" />
                 ) : (
-                  <ChevronRight className="w-3 h-3" />
+                  <ChevronRight className="w-3.5 h-3.5" />
                 )}
               </button>
             ) : (
-              <span className="w-4 h-4 shrink-0" />
+              <span className="w-6 sm:w-5 h-5 shrink-0" />
             )}
 
-            {getExplorerNodeIcon(node)}
+            <ExplorerNodeIcon node={node} />
 
             {controller.renamingNodeId === node.id ? (
               <input
@@ -176,12 +222,6 @@ export const WorkspaceExplorerTreeNode: React.FC<
               <div className="relative min-w-0 flex-1 flex items-center overflow-hidden">
                 <span
                   className="truncate flex-1 text-left select-none text-xs leading-5"
-                  style={{
-                    maskImage:
-                      "linear-gradient(to right, black calc(100% - 24px), transparent 100%)",
-                    WebkitMaskImage:
-                      "linear-gradient(to right, black calc(100% - 24px), transparent 100%)",
-                  }}
                   title={node.name}
                 >
                   {node.name}
@@ -189,13 +229,46 @@ export const WorkspaceExplorerTreeNode: React.FC<
               </div>
             )}
 
-            {node.tags.length > 0 && (
+            {folderRollup ? (
               <Badge
-                variant="outline"
-                className="vk-text-2xs px-1 py-0 h-4 shrink-0 ml-auto"
+                variant={
+                  folderRollup.status === "mastered"
+                    ? "success"
+                    : folderRollup.status === "available"
+                      ? "default"
+                      : "secondary"
+                }
+                className="sidra-text-2xs px-1.5 py-0 h-4 shrink-0 ml-auto font-mono"
               >
-                {node.tags.length}
+                {folderRollup.status === "locked" && <Lock className="w-2.5 h-2.5 mr-0.5" />}
+                {folderRollup.masteredCount}/{folderRollup.totalCount}
               </Badge>
+            ) : nodeLmsStatus ? (
+              nodeLmsStatus === "mastered" ? (
+                <CheckCircle2
+                  className="w-3.5 h-3.5 text-success shrink-0 ml-auto"
+                  title="Mastered"
+                />
+              ) : nodeLmsStatus === "locked" ? (
+                <Lock
+                  className="w-3 h-3 text-muted-foreground/75 shrink-0 ml-auto"
+                  title="Locked — Selesaikan RPS sebelumnya"
+                />
+              ) : (
+                <span
+                  className="h-2 w-2 rounded-full bg-primary shrink-0 ml-auto"
+                  title="Available — Siap Dipelajari"
+                />
+              )
+            ) : (
+              node.tags.length > 0 && (
+                <Badge
+                  variant="outline"
+                  className="sidra-text-2xs px-1 py-0 h-4 shrink-0 ml-auto"
+                >
+                  {node.tags.length}
+                </Badge>
+              )
             )}
           </div>
         </div>

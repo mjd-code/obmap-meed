@@ -1,74 +1,55 @@
-# ObMap — Observable Knowledge Mapping Platform
+# Sidra — Local-First Visual Knowledge OS & Honest Social Knowledge Network
 
-[![Stack](https://img.shields.io/badge/Stack-React_18_+_Vite_5_+_TypeScript_5-61dafb.svg)](https://react.dev/)
-[![Tailwind](https://img.shields.io/badge/UI-Tailwind_CSS_+_Radix_UI-38bdf8.svg)](https://tailwindcss.com/)
-[![Testing](https://img.shields.io/badge/Tests-Vitest_Automated-success.svg)](https://vitest.dev/)
-[![Architecture](https://img.shields.io/badge/Architecture-DDD_12_Domains-blueviolet.svg)](docs/03-architecture/domain-map.md)
+**Sidra** (`sidra-app`, `sidra.app`) adalah workspace pengetahuan visual *local-first* berbasis berkas Markdown (`.md`) + YAML Frontmatter dan Vault Manifest portabel **`.sidra/config.json`**, memadukan editor bersih CodeMirror 6, kanvas graf Canvas2D deterministik, Essential VCS bebas friksi Git CLI, dan mode belajar terstruktur (`Study`).
 
-> **ObMap** adalah workspace visual *local-first* berbasis Markdown yang memadukan graf interaktif multi-model (Mindmap, Org Chart, Timeline, Fishbone, D3 Force) dengan kolaborasi tim, penerbitan pengetahuan publik, dan jejaring cendekiawan.
+> **Filosofi Inti:** *"Plaintext Sovereignty at the Root. Orthogonal Views in the Middle. Behavioral Modes on Top. Honest Knowledge Network at the Edge."*
+> **Motto:** *"Capture Freely. Map Visually. Publish with Rigor. Learn Without Lock-in."*
 
 ---
 
-## 1. Quickstart Pengembang
+## Ringkasan Arsitektur & Taksonomi 5 Lapis
 
-### Kebutuhan Lingkungan
-- **Node.js:** v18.x atau v20.x
-- **Package Manager:** `bun` (direkomendasikan) atau `npm`
+- **Stack:** React 18 SPA · Vite 5 · TypeScript 5 · Tailwind CSS · Radix UI · CodeMirror 6 · `react-force-graph-2d` · Zustand · Supabase (Auth, Postgres RLS, Private Storage).
+- **Taksonomi 5-Lapis:** `Data` (`Vault` → `Folder`/`Note`) · `Workspace Mode` (`Freeform` → `Atlas` → `Studio` → `Study`) · `Workspace View` (`Document`, `Canvas`, `Explorer Views`) · `Canvas Layout` (`Free-Force` vs deterministic solvers) · `Public Format` (`atlas`, `publication`, `course`, `template`).
+- **4-Scope Config:** User Preferences (Scope A) terpisah dari Vault Manifest `.sidra/config.json` (Scope B), Volatile/Runtime State `.sidra/workspace-state.json` & `SidraAssetsDB` (Scope C), dan Server RLS (Scope D).
+- **Extension SDK:** `@sidra/sdk` v1 (`src/sdk/`) dengan 11 Domain Facades (`app.*`) & runtime 3-tier sandbox.
+- **Database Baseline:** `supabase/migrations/00000000000000_sidra_v0_baseline.sql`.
 
-### Perintah Utama
+---
+
+## Quickstart & Perintah Penting
+
 ```bash
-# Instalasi dependensi
-bun install
+# 1. Jalankan server pengembangan (port 8080)
+npm run dev
 
-# Menjalankan server dev lokal (Port 8080)
-bun run dev
+# 2. Konfigurasi git lokal (author sidra-dev + commit-msg hook)
+npm run git:setup
 
-# Menjalankan suite pengujian otomatis (Wajib Vitest)
-npx vitest run
+# 3. Bangun artefak dokumentasi & versi otomatis
+npm run docs:build
 
-# Pemeriksaan tipe data TypeScript
-npx tsc --noEmit
+# 4. Jalankan verifikasi penuh (TypeScript, Vitest, ESLint, Docs Scorecard)
+npm run verify
 
-# Build produksi
-bun run build
+# 5. Build produksi
+npm run build
+
+# 6. Mulai & selesaikan kerja per branch secara bersih (tanpa git push)
+npm run work:start -- --type feat --slug nama-fitur
+npm run work:ship -- --type feat --area domain --specs docs/2-specs/fitur.md --summary "Ringkasan perubahan"
+
+# 7. Buat backup portabel .bundle lokal (tersimpan di backups/)
+npm run git:backup
 ```
 
----
-
-## 2. Arsitektur Domain-Driven Design (`src/domains/`)
-
-Sistem disusun dalam domain terisolasi (12 domain aktif Wave 3, dengan rencana ekspansi `dashboard` dan `community` pada v2.0), di mana setiap domain mengikuti pola tiga lapis yang ketat:
-
-```text
-src/domains/<domain>/
-├── <Domain>Orchestrator.tsx    # Domain Façade & Macro Context Conductor
-├── components/                 # Pure View Components (Markup JSX murni <= 300 baris)
-└── shared/                     # Modul Privat Domain
-    ├── api/                    # Remote client & Web Workers
-    ├── hooks/                  # Headless Controllers (use<Feature>Controller.ts) & Sub-hooks
-    ├── stores/                 # Scoped Zustand Stores
-    └── utils/                  # Algoritma deterministik & mappers
-```
+> Gunakan `npx vitest run` untuk pengujian unit (bukan `bun test`).
 
 ---
 
-## 3. Aturan Baku Pengembangan & Protokol Changelog
+## Peta Dokumentasi (`docs/` v2 — 4 Lapis Memori)
 
-1. **Path Alias Wajib:** Selalu gunakan `@/` untuk impor modul internal (misal `@/domains/graph/...`).
-2. **Deterministic Solvers:** Hanya *Free-Force* yang menjalankan simulasi D3 berkelanjutan; layout Mindmap, Org, Timeline, dan Fishbone bersifat deterministik (`layoutCategory.ts`).
-3. **Pemisahan Headless Controller:** Komponen kanvas dan UI kompleks dilarang memuat logika kalkulasi langsung; seluruh state, resize observer, dan handlers diletakkan di controller hook pendamping.
-4. **Isolasi Frontmatter:** Body markdown wajib bersih dari YAML; properti diedit eksklusif via `EditorPropertiesPanel.tsx`.
-5. **Wajib Update Changelog (`AGENTS.md` Rule 11):** Setiap perubahan kode, migrasi SQL, atau dokumentasi arsitektur wajib dicatat ke `docs/_machine/changelog.jsonl`, `docs/changelogs/YYYY-MM.md`, dan tabel ringkasan di [Modular Changelog Hub](docs/changelogs/README.md).
-
----
-
-## 4. Indeks Dokumentasi Sistem
-
-Dokumentasi lengkap enterprise dikelola di bawah folder `docs/`:
-
-- **[Master Blueprint v2.0 (Arsitektur & Produk Induk)](docs/00-meta/00-0-master-blueprint.md)**
-- **[Quo Vadis v2.0 (Audit Sistem, 3-Stage Shipping & Peta Jalan)](docs/00-meta/00-2-quovadis.md)**
-- **[Portal Dokumentasi Utama](docs/README.md)** · **[Ringkasan Indeks (SUMMARY)](docs/SUMMARY.md)**
-- **[Modular Changelog Hub](docs/changelogs/README.md)** & `docs/_machine/changelog.jsonl`
-- **[Panduan Agen AI (`AGENTS.md`)](AGENTS.md)** · **[Indeks LLM (`llms.txt`)](llms.txt)**
-- **[Peta Domain DDD](docs/03-architecture/domain-map.md)** · **[Katalog Fitur](docs/04-features/feature-catalog.md)** · **[Standar Kode](docs/05-engineering/coding-standards.md)**
+- **L0 Hot Memory:** [`AGENTS.md`](AGENTS.md) · [`docs/README.md`](docs/README.md) · [`docs/context.md`](docs/context.md)
+- **L1 Product & Specs:** [`docs/1-product/product.md`](docs/1-product/product.md) · [`docs/1-product/glossary.md`](docs/1-product/glossary.md) · [`docs/1-product/roadmap.md`](docs/1-product/roadmap.md) · [`docs/3-architecture/overview.md`](docs/3-architecture/overview.md) · [`docs/3-architecture/data-and-security.md`](docs/3-architecture/data-and-security.md)
+- **L2 Engineering & Developers:** [`docs/4-engineering/workflow.md`](docs/4-engineering/workflow.md) · [`docs/5-developers/README.md`](docs/5-developers/README.md)
+- **L3 Archive & Generated:** [`_archive/`](_archive/README.md) · `docs/changelog/` · `docs/_generated/scorecard.md`

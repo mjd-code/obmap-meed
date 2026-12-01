@@ -514,7 +514,7 @@ function buildFallbackParentMap(
 }
 
 /**
- * Entrypoint Two-Pass Composite Layout untuk seluruh pohon deterministik ObMap.
+ * Entrypoint Two-Pass Composite Layout untuk seluruh pohon deterministik Sidra.
  */
 export function computeCompositeMindmapLayout(
   rootMode: MindmapLayoutMode,

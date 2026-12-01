@@ -86,7 +86,7 @@ export function GraphFloatingDock({ className, ...controllerParams }: GraphFloat
                   isPhysicsMuted && !isActive && 'opacity-70',
                 )}
               >
-                <Icon className={cn('h-3.5 w-3.5', item.id === 'appearance' && 'text-primary')} />
+                <Icon className={cn('h-3.5 w-3.5', item.id === 'appearance' && !isActive && 'text-primary')} />
                 {showFilterBadge && (
                   <span className="absolute right-1 top-1 h-1.5 w-1.5 rounded-full bg-primary ring-1 ring-background" />
                 )}
@@ -111,7 +111,7 @@ export function GraphFloatingDock({ className, ...controllerParams }: GraphFloat
           <div className="flex h-8 items-center justify-between border-b border-border/50 px-3 shrink-0">
             <div className="flex items-center gap-1.5 min-w-0">
               <activeMeta.icon className="h-3.5 w-3.5 text-primary shrink-0" />
-              <span className="vk-text-xs font-semibold text-foreground truncate">{activeMeta.title}</span>
+              <span className="sidra-text-xs font-semibold text-foreground truncate">{activeMeta.title}</span>
             </div>
             <Button
               type="button"

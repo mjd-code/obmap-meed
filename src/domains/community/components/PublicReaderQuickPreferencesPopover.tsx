@@ -12,7 +12,7 @@ const READER_PRESET_OPTIONS: Array<{
 }> = [
   { id: "daylight-paper", label: "Paper", swatchClass: "bg-[#faf8f4] border-border" },
   { id: "warm-sepia", label: "Sepia", swatchClass: "bg-[#f3ead9] border-border" },
-  { id: "vk-midnight", label: "Midnight", swatchClass: "bg-[#12121b] border-primary/50" },
+  { id: "sidra-midnight", label: "Midnight", swatchClass: "bg-[#12121b] border-primary/50" },
   { id: "obsidian-oled", label: "OLED", swatchClass: "bg-black border-border" },
 ];
 
@@ -53,7 +53,7 @@ export function PublicReaderQuickPreferencesPopover() {
       </PopoverTrigger>
       <PopoverContent align="end" className="w-64 p-3 space-y-3 bg-popover border-border shadow-lg">
         <div className="space-y-1.5">
-          <span className="vk-text-2xs font-semibold uppercase tracking-wider text-muted-foreground">
+          <span className="sidra-text-2xs font-semibold uppercase tracking-wider text-muted-foreground">
             Tema Baca
           </span>
           <div className="grid grid-cols-2 gap-1.5">
@@ -81,7 +81,7 @@ export function PublicReaderQuickPreferencesPopover() {
         </div>
 
         <div className="space-y-1.5">
-          <span className="vk-text-2xs font-semibold uppercase tracking-wider text-muted-foreground">
+          <span className="sidra-text-2xs font-semibold uppercase tracking-wider text-muted-foreground">
             Jenis Huruf
           </span>
           <div className="grid grid-cols-2 gap-1.5">
@@ -108,7 +108,7 @@ export function PublicReaderQuickPreferencesPopover() {
         </div>
 
         <div className="flex items-center justify-between pt-1 border-t border-border/50">
-          <span className="vk-text-2xs font-semibold uppercase tracking-wider text-muted-foreground">
+          <span className="sidra-text-2xs font-semibold uppercase tracking-wider text-muted-foreground">
             Ukuran Teks
           </span>
           <div className="flex items-center gap-1.5">
