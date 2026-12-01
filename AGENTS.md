@@ -40,7 +40,7 @@
 1. **Zero Feature Deletion:** Jangan hapus fitur/paket atau arsip tanpa instruksi/blueprint.
 2. **Deterministic Solvers:** Hanya `free-force` menjalankan simulasi D3 kontinu; solver lain deterministik dengan `fx`/`fy` terkunci (`layoutCategory.ts`).
 3. **Pure Zustand Actions & Modularitas:** Mutasi state melalui pure actions; jaga batas antar domain (kurangi siklus impor).
-4. **Database & Migrations:** Jangan ubah `00000000000000_sidra_v0_baseline.sql`; migrasi baru wajib kronologis `YYYYMMDDHHMMSS_<nama>.sql` + `GRANT` ke `authenticated` & `service_role` + RLS simetris.
+4. **Database & Migrations:** Jangan ubah `00000000000000_sidra_v0_baseline.sql`; migrasi baru wajib kronologis `YYYYMMDDHHMMSS_<nama>.sql` + `GRANT` ke `authenticated` & `service_role` + RLS simetris. Privileged profile, redirect, and vault-member lookups use narrowly scoped Supabase Edge Functions with in-code identity and resource checks, avoiding exposed `SECURITY DEFINER` RPCs so sensitive reads stay bounded to intended callers.
 5. **Private Storage Buckets:** `vault-media` & `avatars` wajib di `<user_uuid>/...` dan diakses via `createSignedUrl` (bukan `getPublicUrl`).
 6. **Isolated Frontmatter & 4-Scope Config:** CM6 tetap bersih; YAML via `EditorPropertiesPanel.tsx`; hormati Scope A vs B vs C vs D.
 7. **Headless Controller (`<= 300` LOC) & Zone Contract (`ADR-0033`):** Pisah `Orchestrator`, pure view `.tsx` (`<= 300` LOC), & `use<Feature>Controller.ts`; patuhi Zone Placement Contract chrome & batas quick control (`Workspace Settings ⊇ Quick Controls`).

@@ -9,13 +9,6 @@ export interface UserSearchResult {
   avatar_url: string | null;
 }
 
-function isMissingRpcError(error: { code?: string; message?: string } | null | undefined): boolean {
-  if (!error) return false;
-  if (error.code === "PGRST202" || error.code === "42883") return true;
-  const msg = error.message || "";
-  return /could not find the function|does not exist/i.test(msg);
-}
-
 export class VaultMemberService {
   /**
    * Mengambil daftar seluruh anggota vault, termasuk Pemilik Vault (Owner) di urutan pertama
@@ -51,11 +44,23 @@ export class VaultMemberService {
 
       if (allUserIds.size === 0) return [];
 
-      // 3. Ambil profil untuk semua user id
-      const { data: profiles } = await supabase
-        .from("profiles")
-        .select("user_id, email, display_name, avatar_url")
-        .in("user_id", Array.from(allUserIds));
+      // 3. Fetch member details through an endpoint that checks access to this vault.
+      const { data: profileData, error: profileError } = await supabase.functions.invoke(
+        "profile-lookups",
+        { body: { action: "vault-member-profiles", vaultId } },
+      );
+      if (profileError) {
+        console.warn("[VaultMemberService] Tidak dapat memuat profil anggota vault.");
+      }
+      const profilePayload = profileData as {
+        profiles?: Array<{
+          user_id: string;
+          email: string | null;
+          display_name: string | null;
+          avatar_url: string | null;
+        }>;
+      } | null;
+      const profiles = Array.isArray(profilePayload?.profiles) ? profilePayload.profiles : [];
 
       const profileMap = new Map<
         string,
@@ -111,8 +116,7 @@ export class VaultMemberService {
 
   /**
    * Pencarian Akun Cerdas (Auto-Suggestion)
-   * Menggunakan RPC SECURITY DEFINER terisolasi agar pencarian kolaborator tetap aman
-   * setelah RLS tabel profiles dikunci; menyertakan fallback jika RPC belum terdeploy.
+   * Uses a server-side lookup so profile rows and email addresses are not directly enumerable.
    */
   static async searchUsers(query: string, excludeUserIds: string[] = []): Promise<UserSearchResult[]> {
     const cleanQuery = query.trim().toLowerCase();
@@ -137,47 +141,20 @@ export class VaultMemberService {
         }));
 
     try {
-      if (typeof supabase.rpc === "function") {
-        const { data: rpcData, error: rpcError } = await supabase.rpc(
-          "search_collaborator_profiles",
-          { p_query: cleanQuery }
-        );
+      const { data, error } = await supabase.functions.invoke("profile-lookups", {
+        body: { action: "search-users", query: cleanQuery },
+      });
+      if (error || !data) return [];
 
-        if (!rpcError && Array.isArray(rpcData)) {
-          return mapRows(rpcData);
-        }
-
-        if (rpcError && !isMissingRpcError(rpcError)) {
-          console.warn("[VaultMemberService] Gagal mencari profil via RPC:", rpcError.message);
-          return [];
-        }
-      }
-
-      // Fallback sementara bila RPC migrasi belum dijalankan
-      const isUuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(cleanQuery);
-
-      let queryBuilder = supabase
-        .from("profiles")
-        .select("user_id, email, display_name, avatar_url");
-
-      if (isUuid) {
-        queryBuilder = queryBuilder.or(
-          `email.ilike.%${cleanQuery}%,display_name.ilike.%${cleanQuery}%,user_id.eq.${cleanQuery}`
-        );
-      } else {
-        queryBuilder = queryBuilder.or(
-          `email.ilike.%${cleanQuery}%,display_name.ilike.%${cleanQuery}%`
-        );
-      }
-
-      const { data, error } = await queryBuilder.limit(10);
-
-      if (error || !data) {
-        console.warn("[VaultMemberService] Gagal mencari profil:", error?.message);
-        return [];
-      }
-
-      return mapRows(data);
+      const payload = data as {
+        users?: Array<{
+          user_id: string;
+          email: string | null;
+          display_name: string | null;
+          avatar_url: string | null;
+        }>;
+      };
+      return mapRows(Array.isArray(payload.users) ? payload.users : []);
     } catch (err) {
       console.error("[VaultMemberService] Error pencarian user:", err);
       return [];
@@ -192,42 +169,27 @@ export class VaultMemberService {
     if (!cleanEmail) return null;
 
     try {
-      if (typeof supabase.rpc === "function") {
-        const { data: rpcData, error: rpcError } = await supabase.rpc(
-          "lookup_user_by_email",
-          { p_email: cleanEmail }
-        );
-
-        if (!rpcError) {
-          const row = Array.isArray(rpcData) ? rpcData[0] : rpcData;
-          if (!row) return null;
-          return {
-            id: row.user_id,
-            email: row.email,
-            display_name: row.display_name,
-            avatar_url: row.avatar_url,
-          };
-        }
-
-        if (!isMissingRpcError(rpcError)) {
-          console.warn("[VaultMemberService] Gagal lookup email via RPC:", rpcError.message);
-          return null;
-        }
-      }
-
-      const { data, error } = await supabase
-        .from("profiles")
-        .select("user_id, email, display_name, avatar_url")
-        .ilike("email", cleanEmail)
-        .maybeSingle();
-
+      const { data, error } = await supabase.functions.invoke("profile-lookups", {
+        body: { action: "lookup-email", email: cleanEmail },
+      });
       if (error || !data) return null;
 
+      const payload = data as {
+        user?: {
+          user_id: string;
+          email: string | null;
+          display_name: string | null;
+          avatar_url: string | null;
+        } | null;
+      };
+      const row = payload.user;
+      if (!row) return null;
+
       return {
-        id: data.user_id,
-        email: data.email,
-        display_name: data.display_name,
-        avatar_url: data.avatar_url,
+        id: row.user_id,
+        email: row.email,
+        display_name: row.display_name,
+        avatar_url: row.avatar_url,
       };
     } catch (err) {
       console.error("[VaultMemberService] Error lookupUserByEmail:", err);

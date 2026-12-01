@@ -4,7 +4,6 @@
  */
 
 import { supabase } from "@/global/api/supabaseClient";
-import { isMissingColumnOrSchemaError } from "@/global/api/supabaseSchemaFallback";
 import { registerDomainPort } from "@/global/utils/domainPorts";
 import { RESERVED_SLUGS, normalizePublicHandle } from "@/global/utils/reservedSlugs";
 
@@ -51,21 +50,6 @@ export interface ActiveRedirectSummary {
 }
 
 const UUID_REGEX = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
-
-let publicProfileRpcAvailable: boolean | null = null;
-let extendedProfileColsAvailable: boolean | null = null;
-
-export function resetProfileSchemaCache(): void {
-  publicProfileRpcAvailable = null;
-  extendedProfileColsAvailable = null;
-}
-
-function isMissingRpcError(error: { code?: string; message?: string } | null | undefined): boolean {
-  if (!error) return false;
-  if (error.code === "PGRST202" || error.code === "42883") return true;
-  const msg = error.message || "";
-  return /could not find the function|does not exist/i.test(msg);
-}
 
 export class ProfileService {
   /**
@@ -121,7 +105,7 @@ export class ProfileService {
 
   /**
    * Mengambil ringkasan profil publik (anon-safe, tanpa email/PII) lewat handle (@username/username) atau user_id.
-   * Memprioritaskan RPC get_public_profile_by_handle dengan fallback ke query langsung bila RPC belum tersedia.
+   * Mengambil ringkasan profil publik tanpa membaca kolom privat melalui API tabel.
    */
   private static async fetchPublicProfileInternal(
     handleOrUserId: string
@@ -133,120 +117,44 @@ export class ProfileService {
     const normalized = isUuid ? raw : normalizePublicHandle(raw);
     if (!normalized) return { profile: null };
 
-    if (typeof supabase.rpc === "function" && publicProfileRpcAvailable !== false) {
-      const { data: rpcData, error: rpcError } = await supabase.rpc(
-        "get_public_profile_by_handle",
-        { p_handle: normalized }
-      );
+    const { data, error } = await supabase.functions.invoke("profile-lookups", {
+      body: { action: "public-profile", handle: normalized },
+    });
+    if (error) return { profile: null, error: error.message };
 
-      if (!rpcError) {
-        publicProfileRpcAvailable = true;
-        const row = Array.isArray(rpcData) ? rpcData[0] : rpcData;
-        if (!row) return { profile: null };
-        return {
-          profile: {
-            user_id: row.user_id,
-            username: row.username ?? null,
-            display_name: row.display_name ?? null,
-            full_name: row.full_name ?? row.display_name ?? null,
-            avatar_url: row.avatar_url ?? null,
-            bio: row.bio ?? null,
-            affiliation: (row as { affiliation?: string | null }).affiliation ?? null,
-            orcid_id: (row as { orcid_id?: string | null }).orcid_id ?? null,
-            headline: (row as { headline?: string | null }).headline ?? null,
-            is_public: row.is_public ?? true,
-            account_status: row.account_status ?? "approved",
-          },
-        };
-      }
+    const payload = data as {
+      profile?: {
+        user_id: string;
+        username?: string | null;
+        display_name?: string | null;
+        full_name?: string | null;
+        avatar_url?: string | null;
+        bio?: string | null;
+        affiliation?: string | null;
+        orcid_id?: string | null;
+        headline?: string | null;
+        is_public?: boolean;
+        account_status?: string;
+      } | null;
+    } | null;
+    const row = payload?.profile;
+    if (!row) return { profile: null };
 
-      if (isMissingRpcError(rpcError)) {
-        publicProfileRpcAvailable = false;
-      } else {
-        return { profile: null, error: rpcError.message };
-      }
-    }
-
-    // Fallback untuk database lama atau unit test mock tanpa RPC
-    let fallbackError: { code?: string; message?: string } | null = null;
-    if (extendedProfileColsAvailable !== false) {
-      const baseQuery = supabase
-        .from("profiles")
-        .select(
-          "user_id, username, display_name, full_name, avatar_url, bio, affiliation, orcid_id, headline, is_public, account_status",
-        );
-
-      const { data, error } = await (isUuid
-        ? baseQuery.eq("user_id", normalized).maybeSingle()
-        : baseQuery.ilike("username", normalized).maybeSingle());
-
-      if (!error) {
-        extendedProfileColsAvailable = true;
-        if (!data) return { profile: null };
-        const row = data as {
-          user_id: string;
-          username?: string | null;
-          display_name?: string | null;
-          full_name?: string | null;
-          avatar_url?: string | null;
-          bio?: string | null;
-          affiliation?: string | null;
-          orcid_id?: string | null;
-          headline?: string | null;
-          is_public?: boolean;
-          account_status?: string;
-        };
-        return {
-          profile: {
-            user_id: row.user_id,
-            username: row.username ?? null,
-            display_name: row.display_name ?? null,
-            full_name: row.full_name ?? row.display_name ?? null,
-            avatar_url: row.avatar_url ?? null,
-            bio: row.bio ?? null,
-            affiliation: row.affiliation ?? null,
-            orcid_id: row.orcid_id ?? null,
-            headline: row.headline ?? null,
-            is_public: typeof row.is_public === "boolean" ? row.is_public : true,
-            account_status: row.account_status ?? "approved",
-          },
-        };
-      }
-      fallbackError = error;
-    }
-
-    // Fallback sekunder jika skema profiles belum memiliki kolom Fase 4A / account_status
-    if (extendedProfileColsAvailable === false || isMissingColumnOrSchemaError(fallbackError)) {
-      extendedProfileColsAvailable = false;
-      const minQuery = supabase
-        .from("profiles")
-        .select("user_id, username, display_name, avatar_url");
-      const { data: minData, error: minErr } = await (isUuid
-        ? minQuery.eq("user_id", normalized).maybeSingle()
-        : minQuery.ilike("username", normalized).maybeSingle());
-
-      if (minErr) {
-        return { profile: null, error: minErr.message };
-      }
-      if (!minData) return { profile: null };
-      return {
-        profile: {
-          user_id: minData.user_id,
-          username: minData.username ?? null,
-          display_name: minData.display_name ?? null,
-          full_name: minData.display_name ?? null,
-          avatar_url: minData.avatar_url ?? null,
-          bio: null,
-          affiliation: null,
-          orcid_id: null,
-          headline: null,
-          is_public: true,
-          account_status: "approved",
-        },
-      };
-    }
-
-    return { profile: null, error: fallbackError?.message };
+    return {
+      profile: {
+        user_id: row.user_id,
+        username: row.username ?? null,
+        display_name: row.display_name ?? null,
+        full_name: row.full_name ?? row.display_name ?? null,
+        avatar_url: row.avatar_url ?? null,
+        bio: row.bio ?? null,
+        affiliation: row.affiliation ?? null,
+        orcid_id: row.orcid_id ?? null,
+        headline: row.headline ?? null,
+        is_public: typeof row.is_public === "boolean" ? row.is_public : true,
+        account_status: row.account_status ?? "approved",
+      },
+    };
   }
 
   static async getPublicProfileByHandle(
@@ -261,7 +169,7 @@ export class ProfileService {
   }
 
   /**
-   * Memeriksa reservasi pengalihan handle lama (14 hari) secara aman via RPC point-lookup.
+   * Memeriksa reservasi pengalihan handle lama (14 hari) melalui lookup server yang terbatas.
    */
   private static async lookupActiveRedirectInternal(
     normalizedHandle: string
@@ -269,50 +177,26 @@ export class ProfileService {
     const clean = normalizePublicHandle(normalizedHandle);
     if (!clean) return { redirect: null };
 
-    if (typeof supabase.rpc === "function") {
-      const { data: rpcData, error: rpcError } = await supabase.rpc(
-        "resolve_username_redirect",
-        { p_handle: clean }
-      );
+    const { data, error } = await supabase.functions.invoke("profile-lookups", {
+      body: { action: "username-redirect", handle: clean },
+    });
+    if (error) return { redirect: null, error: error.message };
 
-      if (!rpcError) {
-        const row = Array.isArray(rpcData) ? rpcData[0] : rpcData;
-        if (!row) return { redirect: null };
-        return {
-          redirect: {
-            user_id: row.user_id,
-            old_username: row.old_username,
-            current_username: row.current_username ?? null,
-            expires_at: row.expires_at,
-          },
-        };
-      }
-
-      if (!isMissingRpcError(rpcError)) {
-        return { redirect: null, error: rpcError.message };
-      }
-    }
-
-    const nowIso = new Date().toISOString();
-    const { data: redirectMatch, error: redirectErr } = await supabase
-      .from("username_redirects")
-      .select("user_id, old_username, expires_at")
-      .ilike("old_username", clean)
-      .gt("expires_at", nowIso)
-      .order("created_at", { ascending: false })
-      .limit(1)
-      .maybeSingle();
-
-    if (redirectErr) {
-      return { redirect: null, error: redirectErr.message };
-    }
-
+    const payload = data as {
+      redirect?: {
+        user_id: string;
+        old_username: string;
+        current_username: string | null;
+        expires_at: string;
+      } | null;
+    } | null;
+    const redirectMatch = payload?.redirect;
     if (!redirectMatch) return { redirect: null };
     return {
       redirect: {
         user_id: redirectMatch.user_id,
         old_username: redirectMatch.old_username,
-        current_username: null,
+        current_username: redirectMatch.current_username,
         expires_at: redirectMatch.expires_at,
       },
     };
@@ -349,7 +233,7 @@ export class ProfileService {
     const normalized = validation.normalized;
 
     try {
-      // 1. Cek kepemilikan handle via RPC anon-safe (atau fallback)
+      // 1. Cek kepemilikan handle lewat lookup profil publik yang aman.
       const { profile: profileMatch, error: profileErr } =
         await this.fetchPublicProfileInternal(normalized);
 
@@ -369,7 +253,7 @@ export class ProfileService {
         };
       }
 
-      // 2. Cek reservasi username_redirects aktif (belum 14 hari) via RPC point-lookup
+      // 2. Cek reservasi username_redirects aktif (belum 14 hari) via point-lookup.
       const { redirect: redirectMatch, error: redirectErr } =
         await this.lookupActiveRedirectInternal(normalized);
 

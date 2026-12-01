@@ -5,15 +5,15 @@ import {
   isReservedSlug,
 } from "@/domains/community/shared/utils/reservedSlugs";
 
-const { mockFrom, mockRpc } = vi.hoisted(() => ({
+const { mockFrom, mockInvoke } = vi.hoisted(() => ({
   mockFrom: vi.fn(),
-  mockRpc: vi.fn(),
+  mockInvoke: vi.fn(),
 }));
 
 vi.mock("@/global/api/supabaseClient", () => ({
   supabase: {
     from: mockFrom,
-    rpc: mockRpc,
+    functions: { invoke: mockInvoke },
   },
 }));
 
@@ -55,7 +55,7 @@ function createQueryChain(result: { data: unknown; error: unknown }): MockQueryC
 describe("Community Routing & RESERVED_SLUGS (STEP-01.2)", () => {
   beforeEach(() => {
     mockFrom.mockReset();
-    mockRpc.mockReset();
+    mockInvoke.mockReset();
   });
 
   it("normalizes @handle and plain username consistently", () => {
@@ -136,29 +136,31 @@ describe("Community Routing & RESERVED_SLUGS (STEP-01.2)", () => {
     expect(validResult.normalized).toBe("mada-dev");
   });
 
-  it("routes VaultMemberService.searchUsers and lookupUserByEmail through SECURITY DEFINER RPCs", async () => {
-    mockRpc.mockResolvedValueOnce({
-      data: [
+  it("routes collaborator lookups through restricted server-side requests", async () => {
+    mockInvoke.mockResolvedValueOnce({
+      data: { users: [
         { user_id: "u-1", email: "alice@example.com", display_name: "Alice", avatar_url: null },
         { user_id: "u-2", email: "alex@example.com", display_name: "Alex", avatar_url: null },
-      ],
+      ] },
       error: null,
     });
 
     const searchRes = await VaultMemberService.searchUsers("  AL  ", ["u-1"]);
-    expect(mockRpc).toHaveBeenCalledWith("search_collaborator_profiles", { p_query: "al" });
+    expect(mockInvoke).toHaveBeenCalledWith("profile-lookups", {
+      body: { action: "search-users", query: "al" },
+    });
     expect(searchRes).toEqual([
       { id: "u-2", email: "alex@example.com", display_name: "Alex", avatar_url: null },
     ]);
 
-    mockRpc.mockResolvedValueOnce({
-      data: [{ user_id: "u-1", email: "alice@example.com", display_name: "Alice", avatar_url: null }],
+    mockInvoke.mockResolvedValueOnce({
+      data: { user: { user_id: "u-1", email: "alice@example.com", display_name: "Alice", avatar_url: null } },
       error: null,
     });
 
     const lookupRes = await VaultMemberService.lookupUserByEmail("  Alice@Example.com ");
-    expect(mockRpc).toHaveBeenCalledWith("lookup_user_by_email", {
-      p_email: "alice@example.com",
+    expect(mockInvoke).toHaveBeenCalledWith("profile-lookups", {
+      body: { action: "lookup-email", email: "alice@example.com" },
     });
     expect(lookupRes).toEqual({
       id: "u-1",
@@ -168,60 +170,43 @@ describe("Community Routing & RESERVED_SLUGS (STEP-01.2)", () => {
     });
   });
 
-  it("enforces 14-day redirect quarantine and handle resolution via RPCs", async () => {
-    mockRpc
-      .mockResolvedValueOnce({ data: [], error: null }) // get_public_profile_by_handle
-      .mockResolvedValueOnce({
-        data: [
-          {
-            user_id: "u-owner",
-            old_username: "old_janki",
-            current_username: "janki",
-            expires_at: "2099-01-01T00:00:00Z",
-          },
-        ],
-        error: null,
-      });
+  it("fails closed rather than reading profile rows when the lookup endpoint fails", async () => {
+    mockInvoke.mockResolvedValueOnce({ data: null, error: { message: "Unavailable" } });
+
+    await expect(VaultMemberService.searchUsers("ada")).resolves.toEqual([]);
+    expect(mockFrom).not.toHaveBeenCalled();
+  });
+
+  it("enforces the 14-day username redirect through a handle-only lookup", async () => {
+    const redirect = {
+      user_id: "u-owner",
+      old_username: "old_janki",
+      current_username: "janki",
+      expires_at: "2099-01-01T00:00:00Z",
+    };
+    mockInvoke
+      .mockResolvedValueOnce({ data: { profile: null }, error: null })
+      .mockResolvedValueOnce({ data: { redirect }, error: null });
 
     const blockedForOther = await ProfileService.checkUsernameAvailability("@old_janki", "u-other");
     expect(blockedForOther.available).toBe(false);
-    expect(mockRpc).toHaveBeenCalledWith("get_public_profile_by_handle", {
-      p_handle: "old_janki",
+    expect(mockInvoke).toHaveBeenNthCalledWith(1, "profile-lookups", {
+      body: { action: "public-profile", handle: "old_janki" },
     });
-    expect(mockRpc).toHaveBeenCalledWith("resolve_username_redirect", {
-      p_handle: "old_janki",
+    expect(mockInvoke).toHaveBeenNthCalledWith(2, "profile-lookups", {
+      body: { action: "username-redirect", handle: "old_janki" },
     });
 
-    mockRpc
-      .mockResolvedValueOnce({ data: [], error: null })
-      .mockResolvedValueOnce({
-        data: [
-          {
-            user_id: "u-owner",
-            old_username: "old_janki",
-            current_username: "janki",
-            expires_at: "2099-01-01T00:00:00Z",
-          },
-        ],
-        error: null,
-      });
+    mockInvoke
+      .mockResolvedValueOnce({ data: { profile: null }, error: null })
+      .mockResolvedValueOnce({ data: { redirect }, error: null });
 
     const allowedForOwner = await ProfileService.checkUsernameAvailability("old_janki", "u-owner");
     expect(allowedForOwner.available).toBe(true);
 
-    mockRpc
-      .mockResolvedValueOnce({ data: [], error: null })
-      .mockResolvedValueOnce({
-        data: [
-          {
-            user_id: "u-owner",
-            old_username: "old_janki",
-            current_username: "janki",
-            expires_at: "2099-01-01T00:00:00Z",
-          },
-        ],
-        error: null,
-      });
+    mockInvoke
+      .mockResolvedValueOnce({ data: { profile: null }, error: null })
+      .mockResolvedValueOnce({ data: { redirect }, error: null });
 
     const resolution = await ProfileService.resolveUsernameOrRedirect("@old_janki");
     expect(resolution).toEqual({
@@ -244,11 +229,11 @@ describe("Community Routing & RESERVED_SLUGS (STEP-01.2)", () => {
       account_status: "approved",
     };
 
-    mockRpc.mockImplementation(async (fnName: string) => {
-      if (fnName === "get_public_profile_by_handle") {
-        return { data: [profileRow], error: null };
+    mockInvoke.mockImplementation(async (_functionName: string, options: { body?: { action?: string } }) => {
+      if (options.body?.action === "public-profile") {
+        return { data: { profile: profileRow }, error: null };
       }
-      return { data: [], error: null };
+      return { data: { redirect: null }, error: null };
     });
 
     const publishedNote = {
@@ -303,11 +288,11 @@ describe("Community Routing & RESERVED_SLUGS (STEP-01.2)", () => {
   });
 
   it("renders a clean empty scholar profile shell on /@username when the user has 0 cloud vaults yet", async () => {
-    mockRpc.mockImplementation(async (fnName: string) => {
-      if (fnName === "get_public_profile_by_handle") {
+    mockInvoke.mockImplementation(async (_functionName: string, options: { body?: { action?: string } }) => {
+      if (options.body?.action === "public-profile") {
         return {
-          data: [
-            {
+          data: {
+            profile: {
               user_id: "u-new",
               username: "newscholar",
               display_name: "New Scholar",
@@ -317,11 +302,11 @@ describe("Community Routing & RESERVED_SLUGS (STEP-01.2)", () => {
               is_public: true,
               account_status: "approved",
             },
-          ],
+          },
           error: null,
         };
       }
-      return { data: [], error: null };
+      return { data: { redirect: null }, error: null };
     });
 
     mockFrom.mockImplementation(() => createQueryChain({ data: [], error: null }));
