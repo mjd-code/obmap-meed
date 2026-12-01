@@ -825,6 +825,31 @@ export type Database = {
         Args: { p_user_id: string; p_vault_id: string }
         Returns: boolean
       }
+      get_public_profile_by_handle: {
+        Args: { p_handle: string }
+        Returns: {
+          account_status: string
+          affiliation: string
+          avatar_url: string
+          bio: string
+          display_name: string
+          full_name: string
+          headline: string
+          is_public: boolean
+          orcid_id: string
+          user_id: string
+          username: string
+        }[]
+      }
+      get_vault_member_profiles: {
+        Args: { p_vault_id: string }
+        Returns: {
+          avatar_url: string
+          display_name: string
+          email: string
+          user_id: string
+        }[]
+      }
       get_vault_role: {
         Args: { p_user_id: string; p_vault_id: string }
         Returns: string
@@ -837,6 +862,33 @@ export type Database = {
         Returns: boolean
       }
       is_superadmin: { Args: never; Returns: boolean }
+      lookup_user_by_email: {
+        Args: { p_email: string }
+        Returns: {
+          avatar_url: string
+          display_name: string
+          email: string
+          user_id: string
+        }[]
+      }
+      resolve_username_redirect: {
+        Args: { p_handle: string }
+        Returns: {
+          current_username: string
+          expires_at: string
+          old_username: string
+          user_id: string
+        }[]
+      }
+      search_collaborator_profiles: {
+        Args: { p_query: string }
+        Returns: {
+          avatar_url: string
+          display_name: string
+          email: string
+          user_id: string
+        }[]
+      }
     }
     Enums: {
       app_role: "superadmin" | "member"
