@@ -1,0 +1,1 @@
+DROP POLICY IF EXISTS "Public can view active redirects" ON public.username_redirects;
