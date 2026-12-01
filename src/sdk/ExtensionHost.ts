@@ -108,7 +108,7 @@ export class ExtensionHost {
     options?: { autoActivate?: boolean; isSideloaded?: boolean },
   ): Promise<ExtensionPluginRecord> {
     const validation = validateExtensionManifest(manifestInput);
-    if (!validation.valid) throw new Error(`[SDK:ManifestInvalid] ${validation.errors.join('; ')}`);
+    if (validation.valid === false) throw new Error(`[SDK:ManifestInvalid] ${validation.errors.join('; ')}`);
     const { manifest } = validation;
     const prev = this.entries.get(manifest.id);
     if (prev) this.disposeEntry(prev);
@@ -274,7 +274,7 @@ export class ExtensionHost {
       },
     };
     const check = checkCoreAbsorptionEligibility(merged);
-    if (!check.eligible) return check;
+    if (!check.eligible) return { ok: false, reasons: check.reasons };
     entry.manifest = { ...merged, trustTier: 'core' };
     this.notify();
     return { ok: true, reasons: [] };

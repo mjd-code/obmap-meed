@@ -82,7 +82,7 @@ export function SettingsSiteCustomizationCard() {
           .from("published_works")
           .select("id")
           .eq("vault_id", cloudVaultId)
-          .eq("is_latest", true)
+          .order("version_number", { ascending: false })
           .limit(1)
           .maybeSingle();
 

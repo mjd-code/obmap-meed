@@ -1415,8 +1415,9 @@ export class UnifiedConfigEngine {
 export const unifiedConfigEngine = new UnifiedConfigEngine();
 
 registerDomainPort('configSync', {
-  syncVaultToDirectoryHandle: (vaultId, dirHandle) =>
-    unifiedConfigEngine.syncVaultToDirectoryHandle(vaultId, dirHandle),
+  syncVaultToDirectoryHandle: async (vaultId, dirHandle) => {
+    await unifiedConfigEngine.syncVaultToDirectoryHandle(vaultId, dirHandle);
+  },
   normalizeToVaultManifestV4: (raw, fallback) =>
     normalizeToVaultManifestV4(raw, fallback),
 });

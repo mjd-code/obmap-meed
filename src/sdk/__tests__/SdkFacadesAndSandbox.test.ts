@@ -73,7 +73,7 @@ describe("@sidra/sdk Facades, Permissions, Hotkeys, Lifecycle & Tier 1 Sandbox",
 
     const invalid = validateExtensionManifest({ id: "INVALID ID!", version: "nope" });
     expect(invalid.valid).toBe(false);
-    if (!invalid.valid) expect(invalid.errors.length).toBeGreaterThan(0);
+    if (invalid.valid === false) expect(invalid.errors.length).toBeGreaterThan(0);
   });
 
   it("manages Component child load/unload lifecycle and idempotent toDisposable", () => {

@@ -197,15 +197,15 @@ describe("Fase 4B: DB Wiring, Topic Hub, 1-Click Cite, & PublicReader TOC/Mini-G
     const local = buildLocalNeighborhoodGraph(
       {
         nodes: [
-          { id: "n1", name: "Anchor", val: 1, type: "file" },
-          { id: "n2", name: "Source", val: 1, type: "file" },
-          { id: "n3", name: "Child", val: 1, type: "file" },
-          { id: "n4", name: "Far Hop", val: 1, type: "file" },
+          { id: "n1", name: "Anchor", content: "", type: "file", parentId: null, depth: 0, tags: [] },
+          { id: "n2", name: "Source", content: "", type: "file", parentId: null, depth: 0, tags: [] },
+          { id: "n3", name: "Child", content: "", type: "file", parentId: null, depth: 0, tags: [] },
+          { id: "n4", name: "Far Hop", content: "", type: "file", parentId: null, depth: 0, tags: [] },
         ],
         links: [
-          { source: "n2", target: "n1", type: "wikilink" },
+          { source: "n2", target: "n1", type: "semantic" },
           { source: "n1", target: "n3", type: "hierarchy" },
-          { source: "n3", target: "n4", type: "wikilink" },
+          { source: "n3", target: "n4", type: "semantic" },
         ],
       },
       "n1",
@@ -227,6 +227,7 @@ describe("Fase 4B: DB Wiring, Topic Hub, 1-Click Cite, & PublicReader TOC/Mini-G
     vi.spyOn(SocialWorksService, "listTopicHubCitations").mockResolvedValue([
       {
         id: "cit-sup",
+        created_by: "u-aria",
         source_work_id: "work-a",
         target_work_id: "work-b",
         relation_type: "supports",
@@ -235,6 +236,7 @@ describe("Fase 4B: DB Wiring, Topic Hub, 1-Click Cite, & PublicReader TOC/Mini-G
       },
       {
         id: "cit-ref",
+        created_by: "u-budi",
         source_work_id: "work-b",
         target_work_id: "work-a",
         relation_type: "refutes",
@@ -301,8 +303,10 @@ describe("Fase 4B: DB Wiring, Topic Hub, 1-Click Cite, & PublicReader TOC/Mini-G
       title: "Foundations",
       slug: "foundations",
       content: "# Axiom One\n\nPrimary body.\n\n## Empirical Method\n\nDetails.",
-      frontmatter: {},
-      tags: ["epistemology"],
+      frontmatter: { tags: ["epistemology"] },
+      status: "published" as const,
+      author_id: "u-aria",
+      created_at: "2026-11-23T00:00:00Z",
       updated_at: "2026-11-23T00:00:00Z",
       published_at: "2026-11-23T00:00:00Z",
       version: 1,
@@ -313,8 +317,10 @@ describe("Fase 4B: DB Wiring, Topic Hub, 1-Click Cite, & PublicReader TOC/Mini-G
       title: "Validation Methods",
       slug: "validation-methods",
       content: "# Protocol\n\nNeighbor note body.",
-      frontmatter: {},
-      tags: [],
+      frontmatter: { tags: [] },
+      status: "published" as const,
+      author_id: "u-aria",
+      created_at: "2026-11-23T00:00:00Z",
       updated_at: "2026-11-23T00:00:00Z",
       published_at: "2026-11-23T00:00:00Z",
       version: 1,
@@ -342,16 +348,17 @@ describe("Fase 4B: DB Wiring, Topic Hub, 1-Click Cite, & PublicReader TOC/Mini-G
         activeNote: slugParam === "validation-methods" ? noteNeighbor : noteMain,
         graph: {
           nodes: [
-            { id: "n-foundations", name: "Foundations", val: 2, type: "file" },
-            { id: "n-methods", name: "Validation Methods", val: 1, type: "file" },
+            { id: "n-foundations", name: "Foundations", content: "", type: "file", parentId: null, depth: 0, tags: [] },
+            { id: "n-methods", name: "Validation Methods", content: "", type: "file", parentId: null, depth: 0, tags: [] },
           ],
-          links: [{ source: "n-foundations", target: "n-methods", type: "wikilink" }],
+          links: [{ source: "n-foundations", target: "n-methods", type: "semantic" }],
         },
       }),
     );
 
     const snapshotRow: PublishedWorkRow = {
       id: "pw-v2",
+      created_at: "2026-11-23T00:00:00Z",
       author_id: "u-aria",
       vault_id: "v-epi",
       root_note_id: "n-foundations",
@@ -491,12 +498,12 @@ describe("Fase 4B: DB Wiring, Topic Hub, 1-Click Cite, & PublicReader TOC/Mini-G
       enrollments: [
         {
           id: "enr-1",
-          learner_id: "u-owner",
+          user_id: "u-owner",
           course_work_id: "course-work-101",
           slot_status: "active",
           enrolled_at: "2026-11-20T00:00:00Z",
           last_active_at: "2026-11-23T00:00:00Z",
-          completed_at: null,
+          updated_at: "2026-11-23T00:00:00Z",
         },
       ],
       learnerProgress: [
@@ -509,16 +516,16 @@ describe("Fase 4B: DB Wiring, Topic Hub, 1-Click Cite, & PublicReader TOC/Mini-G
           artifact_work_id: "work-synth-1",
           verification_source: "instructor_verified",
           verified_by: "u-instructor",
-          verified_at: "2026-11-23T00:00:00Z",
+          created_at: "2026-11-23T00:00:00Z",
+          last_reinforced_at: "2026-11-23T00:00:00Z",
           updated_at: "2026-11-23T00:00:00Z",
         },
       ],
       mentorStatus: {
         isMentor: true,
-        publicCourseCount: 1,
-        citationsReceivedCount: 2,
-        distinctForksCount: 1,
-        reasons: ["public_course_authored"],
+        coursesTaughtCount: 1,
+        incomingCitationsCount: 2,
+        downstreamForksCount: 1,
       },
     });
 
@@ -592,8 +599,6 @@ describe("Fase 4B: DB Wiring, Topic Hub, 1-Click Cite, & PublicReader TOC/Mini-G
       depth: 0,
       content: "---\ntopic: topic:Distributed Systems\n---\n# Distributed Proofs\n\nConsensus notes.",
       tags: [],
-      x: 0,
-      y: 0,
     };
 
     useVaultStore.setState({ currentVaultId: "11111111-1111-1111-1111-111111111111" });
@@ -610,6 +615,7 @@ describe("Fase 4B: DB Wiring, Topic Hub, 1-Click Cite, & PublicReader TOC/Mini-G
         slug: "distributed-proofs",
         title: "Distributed Proofs",
         excerpt: "Consensus notes.",
+        created_at: "2026-11-23T00:00:00Z",
         public_format: "atlas",
         topic: "distributed-systems",
         visibility: "public_listed",

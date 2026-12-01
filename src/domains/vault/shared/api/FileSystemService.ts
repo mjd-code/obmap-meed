@@ -118,7 +118,6 @@ export class FileSystemService {
       parentId: string | null,
       path: string[],
     ): Promise<void> => {
-      // @ts-expect-error - File System Access API iterator
       for await (const entry of handle.values()) {
         if (isHidden(entry.name)) continue;
 
@@ -180,7 +179,6 @@ export class FileSystemService {
     }[] = [];
 
     const walk = async (handle: FileSystemDirectoryHandle, path: string[]) => {
-      // @ts-expect-error - File System Access API iterator
       for await (const entry of handle.values()) {
         if (isHidden(entry.name)) continue;
         if (entry.kind === "directory") {
@@ -353,7 +351,6 @@ export class FileSystemService {
     to: string[],
   ): Promise<void> {
     await this.ensureDirectory(to);
-    // @ts-expect-error - File System Access API iterator
     for await (const entry of source.values()) {
       if (entry.kind === "directory") {
         await this.copyDirectory(entry, [...to, entry.name]);

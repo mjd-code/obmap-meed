@@ -394,6 +394,7 @@ describe("Editor Tables, Consistency, Focus Stability & Options", () => {
       name: "Typography Check",
       type: "file",
       parentId: null,
+      depth: 0,
       content: "# Heading\n\nParagraph for spacing test.",
       tags: [],
     };

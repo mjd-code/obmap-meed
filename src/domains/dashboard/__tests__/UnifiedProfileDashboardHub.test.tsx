@@ -104,6 +104,7 @@ describe("Unified Profile Hub + Domain #13 dashboard + Semantic Cutover", () => 
       parentId: null,
       depth: 0,
       content: "---\nepistemic_status: evergreen\nclaim_type: thesis\n---\nIsi",
+      tags: [],
     };
     const partialNode: Node = {
       id: "n2",
@@ -112,6 +113,7 @@ describe("Unified Profile Hub + Domain #13 dashboard + Semantic Cutover", () => 
       parentId: null,
       depth: 0,
       content: "---\nepistemic_status: seedling\n---\nIsi",
+      tags: [],
     };
     const emptyNode: Node = {
       id: "n3",
@@ -120,6 +122,7 @@ describe("Unified Profile Hub + Domain #13 dashboard + Semantic Cutover", () => 
       parentId: null,
       depth: 0,
       content: "Konten polos",
+      tags: [],
     };
 
     expect(
@@ -268,8 +271,8 @@ describe("Unified Profile Hub + Domain #13 dashboard + Semantic Cutover", () => 
   });
 
   it("supports keyboard navigation and folder toggling in Derived Tree view", async () => {
-    const folder: Node = { id: "f1", name: "Bab 1", content: "", type: "folder", parentId: null, depth: 0 };
-    const note: Node = { id: "n1", name: "Konsep Dasar", content: "", type: "file", parentId: "f1", depth: 1 };
+    const folder: Node = { id: "f1", name: "Bab 1", content: "", type: "folder", parentId: null, depth: 0, tags: [] };
+    const note: Node = { id: "n1", name: "Konsep Dasar", content: "", type: "file", parentId: "f1", depth: 1, tags: [] };
     const item: DeepExplorerItem = {
       id: "n1",
       name: "Konsep Dasar",

@@ -4,14 +4,11 @@ import { createRoot } from 'react-dom/client';
 import { describe, expect, it } from 'vitest';
 import { useCanvasAtmosphere } from '@/domains/graph/shared/hooks/useCanvasAtmosphere';
 import {
-  defaultForcesConfig,
-  defaultHierarchyConfig,
-  defaultLinkConfig,
+  defaultGraphConfig,
   defaultNodeConfig,
-  defaultTopologyConfig,
-  defaultVisualConfig,
   type GraphConfigState,
 } from '@/domains/graph/shared/stores/useGraphStore';
+import { buildTheme } from '@/domains/graph/shared/utils/theme';
 import {
   createObstacleSpatialGrid,
   DENSE_ROUTING_MAX_EDGES,
@@ -126,28 +123,11 @@ describe('Tahap 2: Spatial-grid relationship router & adaptive degradation guard
 
   it('4. useCanvasAtmosphere pauses idle redraws on dense graphs while keeping small cosmic graphs active', () => {
     const graphConfig: GraphConfigState = {
+      ...defaultGraphConfig,
       nodes: { ...defaultNodeConfig, glow: false, glowSpeed: 0 },
-      links: { ...defaultLinkConfig, showParticles: false, particles: 0 },
-      forces: { ...defaultForcesConfig },
-      visual: { ...defaultVisualConfig },
-      hierarchy: { ...defaultHierarchyConfig },
-      topology: { ...defaultTopologyConfig },
+      links: { ...defaultGraphConfig.links, showParticles: false, particles: 0 },
     };
-    const baseTheme = {
-      isDark: true,
-      folder: '#10b981',
-      file: '#10b981',
-      selected: '#10b981',
-      label: '#ffffff',
-      labelBackground: '#000000',
-      labelBackgroundEnabled: true,
-      link: '#10b981',
-      linkOpacity: 0.7,
-      decoration: '#10b981',
-      card: '#111111',
-      cardBorder: '#333333',
-      canvasBackground: '#0c1210',
-    };
+    const baseTheme = buildTheme(graphConfig);
     const zoomRef = { current: 1 };
     const probe = (isDenseGraph: boolean): boolean => {
       let result = false;

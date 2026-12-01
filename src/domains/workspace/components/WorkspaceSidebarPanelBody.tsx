@@ -22,13 +22,13 @@ import { VcsSidebarPanel } from '@/domains/vcs/components/VcsSidebarPanel';
 import { WorkspaceSettingsNav } from '@/domains/workspace/components/WorkspaceSettingsNav';
 import { WorkspaceSidebarQuickActions } from '@/domains/workspace/components/WorkspaceSidebarQuickActions';
 import { DockBacklinksPanel, DockOutlinePanel } from '@/domains/workspace/components/WorkspaceDockPanels';
-import type { SidebarPanelDescriptor } from '@/domains/workspace/shared/api/WorkspaceChromeRegistries';
+import type { RegisteredDockPanelDescriptor } from '@/domains/workspace/shared/api/WorkspaceChromeRegistries';
 import type { SidebarPanelProps, useWorkspaceSidebarController } from '@/domains/workspace/shared/hooks/useWorkspaceSidebarController';
 
 interface WorkspaceSidebarPanelBodyProps {
   activeTool: string;
   panelTitle: string;
-  activeDesc?: SidebarPanelDescriptor;
+  activeDesc?: RegisteredDockPanelDescriptor;
   nodes: NonNullable<SidebarPanelProps['nodes']>;
   selectedNode: NonNullable<SidebarPanelProps['selectedNode']> | null;
   onNodeSelect: NonNullable<SidebarPanelProps['onNodeSelect']>;

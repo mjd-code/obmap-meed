@@ -57,11 +57,11 @@ const SAMPLE_VAULT_INFO: PublicVaultInfo = {
   visibility: "public_listed",
   ownerId: "author-1",
   owner: {
+    userId: "author-1",
     username: "janki",
     fullName: "Janki Scholar",
     avatarUrl: null,
   },
-  memberCount: 2,
 };
 
 function makePublishedRecords(): NoteRecord[] {
@@ -127,30 +127,39 @@ function makePublishedRecords(): NoteRecord[] {
 function makeHierarchicalArtifact(): CommunityArtifactItem {
   const manifest = buildDefaultVaultManifestV4({
     vaultId: "upstream-vault-src",
-    vaultName: "Structured Epistemology",
-    ownerHandle: "@janki",
+    name: "Structured Epistemology",
+    primaryMode: "atlas",
   });
   return {
     id: "art-hier-1",
     publishedWorkId: "pub-work-hier-1",
-    title: "Structured Epistemology",
+    versionNumber: 3,
+    vaultId: "upstream-vault-src",
     leadNoteSlug: "deep-proof",
-    author: "Janki Scholar",
+    title: "Structured Epistemology",
+    excerpt: "Folder tree and nested proofs",
+    authorName: "Janki Scholar",
     authorHandle: "@janki",
+    verifiedScholar: true,
+    format: "mindmap",
     lens: "atlas",
     workspaceMode: "atlas",
-    presetName: "Atlas",
-    presetDescription: "Hierarchical atlas",
-    summary: "Folder tree & nested proofs",
-    tags: ["epistemology", "proof"],
-    stars: 42,
-    citations: 7,
-    forks: 5,
-    verified: true,
-    verifiedTier: "canonical",
+    presetOrigin: "community_preset",
+    topic: "epistemology",
+    visibility: "public_listed",
+    vaultSlug: "structured-epistemology",
+    vaultTitle: "Structured Epistemology",
+    nodesCount: 5,
+    citationsCount: 7,
+    forksCount: 5,
     updatedAt: "2026-11-24",
-    upstreamVersion: 3,
+    epistemicStatus: "evergreen",
+    license: "CC BY-SA 4.0",
+    svgKind: "mindmap",
+    slideSummaries: [],
     markdownPreview: "# Deep Proof\n\nNested claim body.",
+    yamlFrontmatter: {},
+    sidraConfig: manifest,
     previewNotes: [
       {
         id: "src-f-root",
@@ -203,7 +212,6 @@ function makeHierarchicalArtifact(): CommunityArtifactItem {
         depth: 1,
       },
     ],
-    presetSnapshot: manifest,
   };
 }
 
@@ -220,8 +228,8 @@ describe("Fase 5E-3 PublicReader Hierarchy, Preview as Public & Hierarchical For
 
   beforeEach(() => {
     vi.restoreAllMocks();
-    useNodeStore.setState({ nodes: [], activeNodeId: null });
-    useVaultStore.setState({ vaults: [], activeVaultId: null });
+    useNodeStore.setState({ nodes: [], selectedNode: null });
+    useVaultStore.setState({ currentVaultId: null });
     useUIStore.getState().closeShareDrawer();
     useUIStore.getState().setShareDrawerTab("publish");
     useUIStore.getState().setUnpublishedStatus(false, null);
@@ -256,6 +264,7 @@ describe("Fase 5E-3 PublicReader Hierarchy, Preview as Public & Hierarchical For
         type: "folder",
         parentId: null,
         depth: 0,
+        tags: [],
       },
       {
         id: "loc-n-pub",
@@ -264,6 +273,7 @@ describe("Fase 5E-3 PublicReader Hierarchy, Preview as Public & Hierarchical For
         type: "file",
         parentId: "loc-f-pub",
         depth: 1,
+        tags: [],
       },
       {
         id: "loc-n-priv",
@@ -272,6 +282,7 @@ describe("Fase 5E-3 PublicReader Hierarchy, Preview as Public & Hierarchical For
         type: "file",
         parentId: "loc-f-pub",
         depth: 1,
+        tags: [],
       },
     ];
 
@@ -340,12 +351,14 @@ describe("Fase 5E-3 PublicReader Hierarchy, Preview as Public & Hierarchical For
       id: "work-v2",
       vault_id: "vault-hier-1",
       author_id: "author-1",
-      work_type: "atlas",
+      root_note_id: "note-folder-core",
       work_scope: "vault",
+      curriculum_source_work_id: null,
       slug: "epistemic-hierarchy",
       title: "Epistemic Hierarchy",
       excerpt: "Snapshot v2 overview",
-      topic_slug: "epistemology",
+      public_format: "atlas",
+      topic: "epistemology",
       license: "CC BY-SA 4.0",
       allow_citation: true,
       allow_fork: true,
@@ -382,11 +395,11 @@ describe("Fase 5E-3 PublicReader Hierarchy, Preview as Public & Hierarchical For
     };
 
     vi.spyOn(PublicReaderService, "resolvePublicRoute").mockImplementation(async (_p1, _p2, noteParam) => ({
-      status: "found",
+      status: "success",
       vault: SAMPLE_VAULT_INFO,
       notes: records,
       graph: { nodes: [], links: [] },
-      activeNote: noteParam ? records.find((n) => n.slug === noteParam) ?? null : null,
+      activeNote: noteParam ? records.find((n) => n.slug === noteParam) : records[0],
     }));
     vi.spyOn(SocialWorksService, "listPublishedWorks").mockResolvedValue([snapshotV2]);
     vi.spyOn(SocialWorksService, "getPublishedWorkVersion").mockResolvedValue(snapshotV2);
@@ -437,8 +450,12 @@ describe("Fase 5E-3 PublicReader Hierarchy, Preview as Public & Hierarchical For
     expect(folderLayout?.textContent).toContain("Axiom One");
 
     // 3. Direct unit check of `?v=N` hierarchical tree reconstruction
+    const snapshotPayload = snapshotV2.snapshot_payload;
+    if (typeof snapshotPayload !== "object" || snapshotPayload === null || Array.isArray(snapshotPayload)) {
+      throw new Error("Expected a structured snapshot payload");
+    }
     const reconstructed = reconstructNotesFromSnapshot(
-      snapshotV2.snapshot_payload,
+      snapshotPayload,
       records,
       "vault-hier-1",
       "author-1",
@@ -511,6 +528,7 @@ describe("Fase 5E-3 PublicReader Hierarchy, Preview as Public & Hierarchical For
           type: "file",
           parentId: null,
           depth: 0,
+          tags: [],
         },
       ],
       baseNotes: [],
@@ -527,6 +545,7 @@ describe("Fase 5E-3 PublicReader Hierarchy, Preview as Public & Hierarchical For
           type: "file",
           parentId: null,
           depth: 0,
+          tags: [],
         },
       ],
       diffReport: report,

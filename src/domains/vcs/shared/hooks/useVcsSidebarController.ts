@@ -218,7 +218,10 @@ export function useVcsSidebarController() {
       const restoredStash = await VcsBranchStashService.popBranchStash(effectiveVaultId, branchId);
       if (restoredStash && restoredStash.items.length > 0) {
         restoredStash.items.forEach((item) => {
-          updateNode(item.noteId, {
+          const currentNode = useNodeStore.getState().getNode(item.noteId);
+          if (!currentNode) return;
+          updateNode({
+            ...currentNode,
             content: item.content,
             ...(item.title ? { name: item.title } : {}),
           });

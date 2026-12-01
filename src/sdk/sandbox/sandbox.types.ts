@@ -61,7 +61,7 @@ export const declarativeUiNodeSchema: z.ZodType<DeclarativeUiNode> = z.lazy(() =
     z.object({
       kind: z.literal('divider'),
     }),
-  ]),
+  ]) as z.ZodType<DeclarativeUiNode>,
 );
 
 function measureUiDepth(node: DeclarativeUiNode, depth = 1): number {

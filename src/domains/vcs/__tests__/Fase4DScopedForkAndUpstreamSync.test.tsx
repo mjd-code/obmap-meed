@@ -68,6 +68,7 @@ function createSampleArtifact(): CommunityArtifactItem {
     sidraConfig: manifest,
     slideSummaries: ["Claims require falsification criteria."],
     markdownPreview: "# Core Claim\n\nPrimary body.",
+    yamlFrontmatter: {},
     previewNotes: [
       {
         title: "Core Claim",

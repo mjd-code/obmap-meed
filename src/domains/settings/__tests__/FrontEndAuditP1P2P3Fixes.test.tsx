@@ -207,7 +207,7 @@ describe("Front-End Audit P1/P2/P3 Fixes", () => {
       root.render(
         <PublicInteractiveGraph
           graphData={{
-            nodes: [{ id: "note-1", name: "Catatan Satu", type: "file", parentId: null, depth: 0 }],
+            nodes: [{ id: "note-1", name: "Catatan Satu", content: "", type: "file", parentId: null, depth: 0, tags: [] }],
             links: [],
           }}
           publishedNotes={[note]}
@@ -400,6 +400,7 @@ describe("Front-End Audit P1/P2/P3 Fixes", () => {
         type: "file",
         parentId: null,
         depth: 0,
+        tags: [],
       };
       const docA: Node = {
         id: "n-doc",
@@ -408,6 +409,7 @@ describe("Front-End Audit P1/P2/P3 Fixes", () => {
         type: "file",
         parentId: null,
         depth: 0,
+        tags: [],
       };
 
       await act(async () => {
@@ -450,6 +452,7 @@ describe("Front-End Audit P1/P2/P3 Fixes", () => {
       type: "file",
       parentId: null,
       depth: 1,
+      tags: [],
     };
 
     await act(async () => {

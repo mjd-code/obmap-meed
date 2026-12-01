@@ -244,7 +244,7 @@ export class FontEngine {
     const relPath = `fonts/${sha256.slice(0, 16)}-${slug}.${validation.format}`;
     const storedPath = `.sidra/${relPath}`;
 
-    await sidraBundleService.saveBinaryAsset(vaultId, relPath, bytes, input.dirHandle);
+    await sidraBundleService.saveBinaryAsset(vaultId, relPath, bytes, undefined, input.dirHandle);
 
     const record: ImportedFontRecord = {
       id: `${slug}-${sha256.slice(0, 8)}`,

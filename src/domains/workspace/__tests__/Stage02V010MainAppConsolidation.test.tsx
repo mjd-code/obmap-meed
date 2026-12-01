@@ -209,11 +209,10 @@ describe("Stage 02 (v0.1.0 feat/stage-02-main-app): Main App Consolidation & Fea
       name: "Catatanku.md",
       type: "file",
       parentId: null,
+      depth: 0,
       content: "# Hello Sidra",
       tags: ["riset"],
       wikilinks: [],
-      x: 0,
-      y: 0,
     };
     useNodeStore.setState({ nodes: [sampleNode], selectedNode: sampleNode });
     useSidraConfigStore.getState().patchPublishing({ visibility: "private" });
@@ -353,11 +352,10 @@ describe("Stage 02 (v0.1.0 feat/stage-02-main-app): Main App Consolidation & Fea
           name: "Alpha.md",
           type: "file",
           parentId: null,
+          depth: 0,
           content: "Initial note with [[Beta]]",
           tags: [],
           wikilinks: [],
-          x: 0,
-          y: 0,
         },
       ]);
       return (

@@ -282,7 +282,7 @@ describe("Sidra v0.1.1: Live Engines, Real Vault Persistence & 5 Ideal Working V
     act(() => {
       useVaultStore.setState({ currentVaultId: "vault-dubdub", saveStatus: "idle" });
       useNodeStore.setState({ nodes: [folderNode, fileNode], selectedNode: null });
-      useWorkspaceStore.getState().openFile(fileNode.id, fileNode.name, "new-tab");
+      useWorkspaceStore.getState().openFile(fileNode.id, fileNode.name, "tab");
       useUIStore.getState().openShareDrawer({ tab: "publish", scope: "node" });
       useSidraConfigStore.getState().patchPublishing({ visibility: "public_listed" });
     });

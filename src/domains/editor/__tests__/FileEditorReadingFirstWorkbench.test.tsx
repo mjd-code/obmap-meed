@@ -57,6 +57,7 @@ function makeFileNode(overrides: Partial<GraphPanelNode> = {}): GraphPanelNode {
     name: overrides.name ?? "Comparative Synthesis",
     type: overrides.type ?? "file",
     parentId: overrides.parentId ?? null,
+    depth: overrides.depth ?? 0,
     tags: overrides.tags ?? ["research", "bible"],
     content:
       overrides.content ??
@@ -74,7 +75,10 @@ function createMockEditorApi(): EditorApi {
     getCursor: vi.fn(() => ({ line: 1, col: 0, offset: 0 })),
     setCursor: vi.fn(),
     getLine: vi.fn(() => "## Section heading"),
-    insertAtCursor: vi.fn(),
+    lineCount: vi.fn(() => 2),
+    posToOffset: vi.fn(() => 0),
+    offsetToPos: vi.fn(() => ({ line: 1, col: 0, offset: 0 })),
+    focus: vi.fn(),
     toggleWrap: vi.fn(),
     toggleLinePrefix: vi.fn(),
     insertBlock: vi.fn(),
@@ -118,8 +122,10 @@ describe("v0.5.4 File-Editor Reading-First Workbench & Table Overhaul", () => {
     useUserPreferencesStore.getState().resetPreferences();
     useThemeStore.getState().resetTheme();
     useSidraConfigStore.getState().resetStore();
+    const currentEditorSettings = useEditorSettingsStore.getState();
     useEditorSettingsStore.setState({
       appearance: {
+        ...currentEditorSettings.appearance,
         fontFamily: "sans",
         fontSize: 16,
         lineHeight: 1.7,
@@ -130,13 +136,13 @@ describe("v0.5.4 File-Editor Reading-First Workbench & Table Overhaul", () => {
         showReadingMeta: true,
       },
       behavior: {
+        ...currentEditorSettings.behavior,
         defaultViewMode: "reading",
         doubleClickToEdit: true,
         lineWrapping: true,
         indentUnit: 2,
-        smartLists: true,
-        autoPairBrackets: true,
-        spellCheck: true,
+        autoCloseBrackets: true,
+        spellcheck: true,
         autoSaveDelay: 1200,
       },
       toolbar: {

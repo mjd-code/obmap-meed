@@ -63,7 +63,10 @@ export const BranchSelector: React.FC<BranchSelectorProps> = ({
       if (restoredStash && restoredStash.items.length > 0) {
         const { updateNode } = useNodeStore.getState();
         restoredStash.items.forEach((item) => {
-          updateNode(item.noteId, {
+          const currentNode = useNodeStore.getState().getNode(item.noteId);
+          if (!currentNode) return;
+          updateNode({
+            ...currentNode,
             content: item.content,
             ...(item.title ? { name: item.title } : {}),
           });

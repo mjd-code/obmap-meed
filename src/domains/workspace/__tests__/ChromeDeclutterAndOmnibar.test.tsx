@@ -131,6 +131,7 @@ describe("Fase 5D-4: Chrome Declutter, Quick Controls Consolidation & Omnibar 17
         parentId: null,
         depth: 0,
         content: "Knowledge graphs thrive on clear boundaries and atomic notes.",
+        tags: [],
       },
     ]);
     useWorkspaceStore.getState().openView({

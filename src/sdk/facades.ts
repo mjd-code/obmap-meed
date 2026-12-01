@@ -140,7 +140,7 @@ export function createScopedAppFacade(
       openSidebarDock: (panelId, side = 'right') => {
         assertPermission('ui:only');
         if (side === 'left') {
-          useUIStore.getState().setActiveLeftTool(panelId as never);
+          useUIStore.getState().setActiveTool(panelId as never);
         } else {
           useUIStore.getState().setActiveRightTool(panelId as never);
         }

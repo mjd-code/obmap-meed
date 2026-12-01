@@ -474,7 +474,7 @@ export function deriveAcademyTreeFromNodes(
     if (visited.has(startId)) return null;
     visited.add(startId);
     const st = resolvedStatuses[startId];
-    if (st === "available" || st === "in_progress" || st === "submitted") return startId;
+    if (st === "available") return startId;
     const target = byId.get(startId);
     if (!target) return null;
     for (const reqId of target.prerequisites) {

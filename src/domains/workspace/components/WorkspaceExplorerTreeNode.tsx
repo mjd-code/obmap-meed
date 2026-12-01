@@ -247,12 +247,14 @@ export const WorkspaceExplorerTreeNode: React.FC<
               nodeLmsStatus === "mastered" ? (
                 <CheckCircle2
                   className="w-3.5 h-3.5 text-success shrink-0 ml-auto"
-                  title="Mastered"
+                  role="img"
+                  aria-label="Mastered"
                 />
               ) : nodeLmsStatus === "locked" ? (
                 <Lock
                   className="w-3 h-3 text-muted-foreground/75 shrink-0 ml-auto"
-                  title="Locked — Selesaikan RPS sebelumnya"
+                  role="img"
+                  aria-label="Locked — Selesaikan RPS sebelumnya"
                 />
               ) : (
                 <span

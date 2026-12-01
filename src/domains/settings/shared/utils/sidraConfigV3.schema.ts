@@ -172,7 +172,12 @@ export function buildDefaultSidraConfigV3(params: { vaultId: string; name: strin
       strict_frontmatter_validation: m.schema.strict_validation,
     },
     publishing: structuredClone(overlay.publishing),
-    access: structuredClone(overlay.access),
+    access: {
+      ...structuredClone(overlay.access),
+      role_matrix: overlay.access.role_matrix.map((role) =>
+        role === 'guest' ? 'viewer' : role,
+      ),
+    },
     academy: {
       enabled: m.study_rules.enabled,
       hierarchy: [...m.study_rules.hierarchy],

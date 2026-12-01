@@ -111,7 +111,17 @@ export function useScholarProfileController(rawHandle: string) {
         normalizedHandle,
         isOwner,
         viewerUserId: user?.id ?? null,
-        viewerProfile: profile,
+        viewerProfile: profile
+          ? {
+              ...profile,
+              preferences:
+                typeof profile.preferences === "object" &&
+                profile.preferences !== null &&
+                !Array.isArray(profile.preferences)
+                  ? profile.preferences
+                  : null,
+            }
+          : null,
       });
       setBundle(next);
       setPortfolioItems(next.portfolioItems);

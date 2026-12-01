@@ -256,7 +256,7 @@ export class SandboxHostSession {
 
     if (message.type === 'ui:render') {
       const check = validateDeclarativeUiTree(message.tree);
-      if (check.valid) {
+      if (check.valid === true) {
         this.surfaces.set(message.surfaceId, check.tree);
         this.surfaceErrors.delete(message.surfaceId);
       } else {

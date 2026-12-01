@@ -109,7 +109,7 @@ export function WorkspaceGroup({
           setActiveGroup={setActiveGroup}
           closeLeaf={closeLeaf}
           moveLeaf={moveLeaf}
-          openView={openView}
+          openView={(view, opts) => openView(view, opts?.newTab ? "tab" : undefined)}
           splitGroup={splitGroup}
         />
       )}

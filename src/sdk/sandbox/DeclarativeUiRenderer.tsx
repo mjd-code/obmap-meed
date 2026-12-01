@@ -140,7 +140,7 @@ export function DeclarativeUiRenderer({
   }
 
   const check = validateDeclarativeUiTree(tree);
-  if (!check.valid) {
+  if (check.valid === false) {
     return (
       <div
         role="alert"

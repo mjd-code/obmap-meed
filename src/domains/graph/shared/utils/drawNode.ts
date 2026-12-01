@@ -254,11 +254,9 @@ export function drawNode(
       ? '#10b981'
       : effectiveLmsStatus === 'available'
         ? '#3b82f6'
-        : effectiveLmsStatus === 'in_progress' || effectiveLmsStatus === 'submitted'
-          ? '#f59e0b'
-          : effectiveLmsStatus === 'locked'
-            ? '#64748b'
-            : null;
+        : effectiveLmsStatus === 'locked'
+          ? '#64748b'
+          : null;
   const accent = state.selected
     ? theme.selected
     : lmsAccent ?? paint?.accentColor ?? accentFor(node, theme, state.selected);

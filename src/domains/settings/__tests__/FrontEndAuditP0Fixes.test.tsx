@@ -198,20 +198,27 @@ describe("Front-End Audit P0 Critical Fixes", () => {
       opts: Partial<AcademyTreeNode> = {},
     ): AcademyTreeNode => ({
       id,
+      parentId: null,
       title: `Materi ${code}`,
       code,
       semester: 1,
       courseCode: "IF101",
-      courseTitle: "Algoritma",
+      courseFolderId: "course-if101",
+      semesterFolderId: "semester-1",
+      weekNumber: 1,
       level: "rps",
       initialStatus: "mastered",
       prerequisites: [],
-      nextNodeId: undefined,
-      prevNodeId: undefined,
+      blockingPrerequisiteIds: [],
+      firstUnmasteredPrereqId: null,
+      nextNodeId: null,
+      prevNodeId: null,
       duration: "30m",
+      summary: `Materi ${code}`,
+      rules: { template: "rps", requiredYaml: [], maxFiles: 1, crud: "read", timeWindow: "30m", zenMode: false },
       quizQuestion: `Pertanyaan ${code}?`,
       quizOptions: ["Pilihan 1", "Pilihan 2"],
-      quizAnswerIndex: 0,
+      correctOptionIndex: 0,
       studentSubNodes: [],
       ...opts,
     });
@@ -229,7 +236,7 @@ describe("Front-End Audit P0 Critical Fixes", () => {
     useAcademyTreeStore.setState({
       nodes: [n1, n2],
       statuses: { n1: "mastered", n2: "available" },
-      activeNodeId: "n1",
+      selectedNodeId: "n1",
     });
     useSidraConfigStore.getState().patchAcademy({ conditioning_mode: "full_guided_gate" });
 

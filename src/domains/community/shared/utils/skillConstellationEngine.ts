@@ -143,7 +143,7 @@ function resolveNodeMastery(params: {
           : prog.mastery_tier === "synthesized" || prog.mastery_tier === "applied"
             ? "synthesized"
             : "explored";
-      return { masteryTier: tier, reinforcedAt: prog.updated_at || prog.verified_at || null };
+      return { masteryTier: tier, reinforcedAt: prog.last_reinforced_at || prog.updated_at || null };
     }
   }
 

@@ -4,6 +4,7 @@ import { cloudVaultService } from "@/domains/vault/shared/api/CloudVaultService"
 import { NoteService } from "@/domains/vault/shared/api/NoteService";
 import { SIDRA_CONFIG_REL_PATH, sidraBundleService } from "@/domains/vault/shared/api/SidraBundleService";
 import { getVaultManager } from "@/domains/vault/shared/api/VaultManagerSingleton";
+import type { GraphLink } from "@/domains/graph/shared/api/RelationshipMapper";
 import { IDEAL_WORKING_VAULT_NAMES } from "@/domains/vault/shared/utils/idealWorkingVaultsMeta";
 import type { Json, TablesInsert } from "@/global/api/supabaseTypes";
 import { isMissingColumnOrSchemaError } from "@/global/api/supabaseSchemaFallback";
@@ -165,6 +166,11 @@ export class IdealWorkingVaultsService {
           normalizedHandle,
           vaultId,
         );
+        const graphLinks: GraphLink[] = links.map((link) => ({
+          source: typeof link.source === "string" ? link.source : link.source.id,
+          target: typeof link.target === "string" ? link.target : link.target.id,
+          type: link.type === "hierarchy" ? "hierarchy" : "semantic",
+        }));
 
         const graphConfigPayload: Record<string, unknown> = {
           schema,
@@ -199,8 +205,8 @@ export class IdealWorkingVaultsService {
           localVault.cloudId = vaultId;
           localVault.graphService.clearGraph();
           nodes.forEach((n) => localVault.graphService.setNode(n));
-          localVault.graphService.setLinks(links);
-          localVault.history.addState(nodes, links);
+          localVault.graphService.setLinks(graphLinks);
+          localVault.history.addState(nodes, graphLinks);
           await manager.setGraphConfig(vaultId, graphConfigPayload);
           await manager.setCloudId(vaultId, vaultId);
         }

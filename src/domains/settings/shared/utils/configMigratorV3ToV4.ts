@@ -146,9 +146,7 @@ export function migrateConfigV3ToV4(raw: unknown): V3ToV4MigrationResult | null 
     extractedAccess: {
       default_scope: v3.access.default_scope,
       owner_handle: v3.access.owner_handle,
-      role_matrix: v3.access.role_matrix.filter(
-        (r): r is AccessRuntimeBlock['role_matrix'][number] => true,
-      ),
+      role_matrix: [...v3.access.role_matrix],
       auto_backup_schedule: v3.access.auto_backup_schedule,
     },
   };

@@ -1,4 +1,5 @@
 import React, { useState } from "react";
+import type { AppRole } from "@/types/collaboration";
 import type { UserWithRole } from "@/types/admin";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/global/ui/table";
 import { Badge } from "@/global/ui/badge";

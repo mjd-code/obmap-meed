@@ -138,12 +138,15 @@ export function PublicPreviewModal({
           nodes: previewNotes.map((n) => ({
             id: n.id,
             name: n.title,
-            val: n.node_type === "folder" ? 2 : 1,
+            content: n.content,
             type: n.node_type ?? "file",
+            parentId: n.parent_local_id ?? null,
+            depth: n.depth ?? 0,
+            tags: [],
           })),
           links: previewNotes
             .filter((n) => n.parent_local_id && previewNotes.some((p) => p.id === n.parent_local_id))
-            .map((n) => ({ source: n.parent_local_id!, target: n.id, type: "hierarchy" as const })),
+            .map((n) => ({ source: n.parent_local_id ?? "", target: n.id, type: "hierarchy" as const })),
         },
         activeNote?.id ?? null,
       ),

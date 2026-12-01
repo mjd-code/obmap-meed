@@ -207,6 +207,7 @@ describe("Tahap 1: Data durability, per-file serialized write queue & honest sto
       name: "Note A",
       type: "file",
       parentId: null,
+      depth: 0,
       tags: [],
       content: "Initial A",
     };
@@ -215,6 +216,7 @@ describe("Tahap 1: Data durability, per-file serialized write queue & honest sto
       name: "Note B",
       type: "file",
       parentId: null,
+      depth: 0,
       tags: [],
       content: "Initial B",
     };
