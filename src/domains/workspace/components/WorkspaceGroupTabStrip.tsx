@@ -1,4 +1,4 @@
-import { FolderTree, Pin, X } from "lucide-react";
+import { Pin, X, PanelLeft } from "lucide-react";
 import { cn } from "@/global/utils";
 import { useUIStore } from "@/global/stores";
 import { Button } from "@/global/ui/button";
@@ -68,17 +68,23 @@ export function WorkspaceGroupTabStrip({
         type="button"
         variant="ghost"
         size="icon"
-        onClick={() => {
-          useUIStore.getState().setActiveTool(isLeftSidebarOpen ? null : "files");
+        onClick={(e) => {
+          e.stopPropagation();
+          const ui = useUIStore.getState();
+          if (isLeftSidebarOpen) {
+            ui.setActiveTool(null);
+          } else {
+            ui.setActiveTool(ui.activeTool || "files");
+          }
         }}
         className={cn(
-          "h-10 w-10 rounded-none border-r border-border shrink-0 text-muted-foreground hover:text-foreground hover:bg-accent/50 md:hidden",
+          "h-10 w-10 rounded-none border-r border-border shrink-0 text-muted-foreground hover:text-foreground hover:bg-accent/50",
           isLeftSidebarOpen && "bg-accent/60 text-primary",
         )}
-        title="Toggle Explorer Sidebar (Files)"
-        aria-label="Toggle Sidebar"
+        title={isLeftSidebarOpen ? "Collapse Left Sidebar" : "Expand Left Sidebar"}
+        aria-label="Toggle Left Sidebar"
       >
-        <FolderTree className="w-3.5 h-3.5" />
+        <PanelLeft className="w-4 h-4" />
       </Button>
 
       <div className="flex-1 flex items-stretch min-w-0 overflow-x-auto no-scrollbar">

@@ -62,6 +62,7 @@ const DEFAULT_WIDTH = 260;
 
 export const SIDEBAR_PANEL_TITLES: Record<string, string> = {
   files: "File Explorer",
+  share: "Share & Publish",
   vcs: "Version History",
   settings: "Settings",
   backlinks: "Backlinks",

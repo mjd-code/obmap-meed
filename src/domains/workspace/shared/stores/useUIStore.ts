@@ -346,16 +346,15 @@ export const useUIStore = create<UIState>()(
         }
         set(
           (state) => ({
-            shareDrawerOpen: true,
+            activeTool: 'share', // <-- Buka widget dock sidebar kiri
+            shareDrawerOpen: false, // <-- Pastikan modal dialog mengambang tidak muncul
             shareDrawerTab: opts?.tab
               ? normalizeShareTab(opts.tab)
               : normalizeShareTab(state.shareDrawerTab),
             shareDrawerScope: opts?.scope ?? state.shareDrawerScope,
-            shareDrawerNodeId:
-              opts && "nodeId" in opts ? (opts.nodeId ?? null) : state.shareDrawerNodeId,
           }),
           false,
-          'openShareDrawer',
+          'openShareDrawer:sidebarWidget',
         );
       },
 

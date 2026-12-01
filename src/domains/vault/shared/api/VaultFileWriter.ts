@@ -7,6 +7,31 @@
 
 import type { Vault } from "@/domains/vault/shared/api/VaultManager";
 
+/**
+ * Batalkan penulisan tertunda untuk satu node spesifik atau seluruh node anak (jika folder).
+ */
+export function cancelScheduledNodeWrite(vaultId: string, nodeId: string): void {
+  const key = `${vaultId}:${nodeId}`;
+  const timer = writeTimers.get(key);
+  if (timer) {
+    clearTimeout(timer);
+    writeTimers.delete(key);
+  }
+  pendingWriteRunners.delete(key);
+}
+
+/**
+ * Batalkan seluruh timer tulis untuk sekumpulan ID node.
+ */
+export function cancelScheduledNodeWrites(vaultId: string, nodeIds: Iterable<string>): void {
+  for (const id of nodeIds) {
+    cancelScheduledNodeWrite(vaultId, id);
+  }
+}
+
+
+
+
 export interface WritableNode {
   id: string;
   name: string;
@@ -122,33 +147,45 @@ export async function flushScheduledNodeWrites(): Promise<void> {
   await Promise.allSettled(runners.map((run) => run()));
 }
 
+/** Hapus file atau folder dari disk secara tuntas */
 export async function deleteNodeFromDisk(
   vault: Vault | null | undefined,
   nodesBefore: WritableNode[],
   nodeId: string,
-): Promise<void> {
-  if (!hasFolder(vault)) return;
+): Promise<boolean> {
+  if (!hasFolder(vault)) return false;
+  
+  // 1. Batalkan semua debounce write untuk node ini
+  cancelScheduledNodeWrite(vault.id, nodeId);
+
   const node = nodesBefore.find((n) => n.id === nodeId);
   const path = nodePathSegments(nodesBefore, nodeId);
-  if (!node || !path) return;
-  await vault.persistenceService!.deleteEntry(
+  if (!node || !path) return false;
+
+  return await vault.persistenceService!.deleteEntry(
     path,
     node.type === "folder" ? "folder" : "file",
   );
 }
 
+/** Pindahkan atau ganti nama file / folder di disk */
 export async function moveNodeOnDisk(
   vault: Vault | null | undefined,
   nodesBefore: WritableNode[],
   nodesAfter: WritableNode[],
   nodeId: string,
-): Promise<void> {
-  if (!hasFolder(vault)) return;
+): Promise<boolean> {
+  if (!hasFolder(vault)) return false;
+
+  // Batalkan timer yang sedang mengantre untuk node ini agar tidak menulis ulang ke path lama
+  cancelScheduledNodeWrite(vault.id, nodeId);
+
   const from = nodePathSegments(nodesBefore, nodeId);
   const to = nodePathSegments(nodesAfter, nodeId);
   const node = nodesAfter.find((n) => n.id === nodeId);
-  if (!from || !to || !node || from.join("/") === to.join("/")) return;
-  await vault.persistenceService!.moveEntry(
+  if (!from || !to || !node || from.join("/") === to.join("/")) return true;
+
+  return await vault.persistenceService!.moveEntry(
     from,
     to,
     node.type === "folder" ? "folder" : "file",

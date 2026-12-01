@@ -12,6 +12,7 @@ import {
   Pin,
   PinOff,
   Settings,
+  Share2
 } from 'lucide-react';
 import { cn } from '@/global/utils';
 import { Button } from '@/global/ui/button';
@@ -37,6 +38,8 @@ function renderDockPanelIcon(panel: RegisteredDockPanelDescriptor): ReactNode {
   switch (panel.id) {
     case 'files':
       return <FolderTree className="w-4 h-4" />;
+    case 'share':
+      return <Share2 className="w-4 h-4" />;
     case 'vcs':
       return <History className="w-4 h-4" />;
     case 'backlinks':
@@ -57,9 +60,9 @@ function renderDockPanelIcon(panel: RegisteredDockPanelDescriptor): ReactNode {
  */
 export function SidebarPanel({
   activeTool, side = 'left', pinned, onTogglePin, onClose, onSelectDockPanel, nodes = [],
-  selectedNode = null, onNodeSelect = () => {}, onNodeOpen, onNodeMove, onNodeDelete,
+  selectedNode = null, onNodeSelect = () => { }, onNodeOpen, onNodeMove, onNodeDelete,
   onNodeUpdate, onAddNode, isVaultMode = false, vaultName = null, currentVaultId = null,
-  availableVaults = [], onSwitchVault = () => {}, onImportComplete,
+  availableVaults = [], onSwitchVault = () => { }, onImportComplete,
 }: SidebarPanelProps) {
   const storeLeftPinned = useUIStore((s) => s.leftSidebarPinned);
   const storeRightPinned = useUIStore((s) => s.rightSidebarPinned);

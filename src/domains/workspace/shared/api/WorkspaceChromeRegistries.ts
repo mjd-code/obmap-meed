@@ -229,6 +229,7 @@ class ViewRegistryImpl {
 class SidebarDockRegistryImpl {
   private panels = new Map<string, RegisteredDockPanelDescriptor>([
     ['files', { id: 'files', title: 'File Explorer', defaultSide: 'left', core: true }],
+    ['share', { id: 'share', title: 'Share & Publish', defaultSide: 'left', core: true }],
     ['vcs', { id: 'vcs', title: 'Version History', defaultSide: 'right', core: true }],
     ['backlinks', { id: 'backlinks', title: 'Backlinks', defaultSide: 'right', core: true }],
     ['outline', { id: 'outline', title: 'Document Outline', defaultSide: 'right', core: true }],
@@ -289,6 +290,7 @@ class SidebarDockRegistryImpl {
 class RibbonRegistryImpl {
   private items = new Map<string, RegisteredRibbonItemDescriptor>([
     ['files', { id: 'files', label: 'File Explorer', title: 'File Explorer', zone: 'top', kind: 'dock', panelId: 'files', core: true }],
+        ['share', { id: 'share', title: 'Share & Publish', defaultSide: 'left', core: true }],
     ['vcs', { id: 'vcs', label: 'Version History', title: 'Version History', zone: 'top', kind: 'dock', panelId: 'vcs', core: true }],
     ['canvas', { id: 'canvas', label: 'Open Canvas View', title: 'Open Canvas View (Free-Force & Deterministic Solvers)', zone: 'top', kind: 'command', core: true }],
     ['explorer', { id: 'explorer', label: 'Open Explorer Views', title: 'Open Explorer Views (Table · Cards · Tree)', zone: 'top', kind: 'command', core: true }],

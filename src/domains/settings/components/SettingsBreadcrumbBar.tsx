@@ -66,11 +66,12 @@ export function SettingsBreadcrumbBar({
       <div className="min-w-0 flex-1">
         <nav
           aria-label="Workspace Settings Breadcrumb Outline"
-          className="flex flex-wrap items-center gap-1 sidra-text-xs text-muted-foreground"
+          className="flex flex-nowrap items-center gap-1 sidra-text-xs text-muted-foreground overflow-x-auto no-scrollbar"
         >
           <span className="inline-flex items-center gap-1.5 font-medium text-foreground shrink-0">
             <Settings2 className="h-3.5 w-3.5 text-primary" />
-            <span className="hidden sm:inline">{t("settings.workspaceSettingsTitle")}</span>
+            {/* Hanya tampilkan teks panjang di Desktop (lg+), di Tablet/Mobile hanya icon */}
+            <span className="hidden lg:inline">{t("settings.workspaceSettingsTitle")}</span>
           </span>
 
           <ChevronRight className="h-3.5 w-3.5 text-muted-foreground/60 shrink-0" />
@@ -162,15 +163,15 @@ export function SettingsBreadcrumbBar({
           </Popover>
 
           {/* Segment 3: #section-symbol Outline */}
-          {activeSectionOutline && (
+         {activeSectionOutline && (
             <>
-              <ChevronRight className="h-3.5 w-3.5 text-muted-foreground/60 hidden sm:inline shrink-0" />
+              <ChevronRight className="h-3.5 w-3.5 text-muted-foreground/60 hidden lg:inline shrink-0" />
               <Popover open={symOpen} onOpenChange={setSymOpen}>
                 <PopoverTrigger asChild>
                   <button
                     type="button"
                     aria-label="Pilih Section Outline"
-                    className="hidden sm:inline-flex items-center gap-1 rounded-md px-1.5 py-0.5 font-mono sidra-text-2xs hover:bg-muted text-muted-foreground hover:text-foreground transition-colors"
+                    className="hidden lg:inline-flex items-center gap-1 rounded-md px-1.5 py-0.5 font-mono sidra-text-2xs hover:bg-muted text-muted-foreground hover:text-foreground transition-colors shrink-0"
                   >
                     <Hash className="h-3 w-3 text-primary" />
                     <span>{activeSectionOutline.symbol.replace(/^#/, "")}</span>
@@ -207,36 +208,6 @@ export function SettingsBreadcrumbBar({
           )}
         </nav>
       </div>
-
-      <Badge
-        variant="outline"
-        data-testid="settings-active-scope-badge"
-        data-settings-scope={subDef.scope}
-        className={cn(
-          "sidra-text-2xs shrink-0",
-          isPersonalScope
-            ? "border-primary/40 text-primary bg-primary/5"
-            : "border-border text-muted-foreground bg-muted/40",
-        )}
-      >
-        {scopeLabel}
-      </Badge>
-
-      <Button
-        type="button"
-        variant="ghost"
-        size="sm"
-        data-testid="breadcrumb-settings-tier-toggle"
-        aria-pressed={settingsTier === "advanced"}
-        onClick={() => setSettingsTier(settingsTier === "advanced" ? "essentials" : "advanced")}
-        className="hidden sm:inline-flex h-6 px-2 sidra-text-2xs text-muted-foreground hover:text-foreground shrink-0"
-      >
-        {settingsTier === "advanced" ? t("settings.tierAdvanced") : t("settings.tierEssentials")}
-      </Button>
-
-      <Badge variant="info" className="hidden sm:inline-flex sidra-text-2xs shrink-0">
-        {mode === "full_page" ? "Full Page" : "Workspace Tab"}
-      </Badge>
 
       <Button
         type="button"

@@ -7,7 +7,7 @@ import {
   type RegisteredRibbonItemDescriptor,
 } from '@/domains/workspace/shared/api/WorkspaceChromeRegistries';
 import type { RibbonPosition } from '@/domains/workspace/shared/api/ChromeLayoutService';
-import { Compass, FolderTree, History, Network, PanelLeft, Settings2, Workflow } from 'lucide-react';
+import { Share2, Compass, FolderTree, History, Network, PanelLeft, Settings2, Workflow } from 'lucide-react';
 
 export type RibbonTool = 'files' | 'vcs' | 'settings' | 'backlinks' | 'outline' | (string & {});
 
@@ -27,6 +27,7 @@ interface IconRibbonProps {
 
 const CORE_RIBBON_ICONS: Record<string, JSX.Element> = {
   files: <FolderTree className="w-3.5 h-3.5" />,
+  share: <Share2 className="w-3.5 h-3.5" />,
   vcs: <History className="w-3.5 h-3.5" />,
   canvas: <Network className="w-3.5 h-3.5" />,
   explorer: <Compass className="w-3.5 h-3.5" />,

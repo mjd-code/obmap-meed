@@ -169,10 +169,9 @@ export function WorkspaceSettingsNav({
             </div>
           ) : (
             <>
-              {SETTINGS_CATEGORIES.map((category) => {
-                const items = getSubSettingsByCategory(category.id).filter(
-                  (item) => isAdvanced || item.tier !== "advanced" || catalogSelection?.subSettingId === item.id,
-                );
+                          {SETTINGS_CATEGORIES.map((category) => {
+                // Tampilkan semua opsi tanpa filter tier
+                const items = getSubSettingsByCategory(category.id);
                 const categoryTitle =
                   category.id === "vault" && vaultName
                     ? `${category.order}. ${category.label} · ${vaultName}`
@@ -184,9 +183,7 @@ export function WorkspaceSettingsNav({
                       <h4 className="sidra-text-2xs font-semibold uppercase tracking-wider text-muted-foreground/75 truncate">
                         {categoryTitle}
                       </h4>
-                      <Badge variant="outline" className="sidra-text-2xs px-1 py-0 h-4 shrink-0">
-                        {items.length}
-                      </Badge>
+                      {/* BADGE COUNT KATEGORI DIHAPUS */}
                     </div>
                     <div className="space-y-0.5">
                       {items.map((item) => {
@@ -216,7 +213,7 @@ export function WorkspaceSettingsNav({
                             >
                               <Icon className={cn("h-3.5 w-3.5 shrink-0", isActive ? "text-primary" : "text-muted-foreground")} />
                               <span className="min-w-0 flex-1 truncate text-left">{item.label}</span>
-                              <SettingsScopeBadge scope={item.scope} />
+                              {/* BADGE SCOPE [Personal]/[Vault] DIHAPUS */}
                             </Button>
                             {extSections.map((sec) => (
                               <Button
@@ -244,23 +241,6 @@ export function WorkspaceSettingsNav({
                   </div>
                 );
               })}
-
-              <div className="pt-2 border-t border-sidebar-border/70">
-                <Button
-                  type="button"
-                  variant="outline"
-                  size="sm"
-                  data-testid="settings-tier-toggle"
-                  aria-expanded={isAdvanced}
-                  onClick={() => setSettingsTier(isAdvanced ? "essentials" : "advanced")}
-                  className="w-full h-8 justify-between px-2.5 text-xs font-medium border-sidebar-border bg-sidebar-accent/30 hover:bg-sidebar-accent/60"
-                >
-                  <span className="inline-flex items-center gap-1.5 truncate">
-                    <Sliders className="h-3.5 w-3.5 text-primary shrink-0" />
-                    <span className="truncate">{isAdvanced ? t("settings.hideAdvanced") : t("settings.showAdvanced")}</span>
-                  </span>
-                </Button>
-              </div>
             </>
           )}
         </nav>

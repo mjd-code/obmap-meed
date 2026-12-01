@@ -284,6 +284,8 @@ export class FileSystemService {
     if (!this.vaultHandle || path.length === 0) return false;
     const key = path.join("/");
     const prefix = `${key}/`;
+
+    // Pastikan antrean penulisan file ini selesai atau dibatalkan
     const pending = [...this.writeChains.entries()]
       .filter(([k]) => k === key || (type === "folder" && k.startsWith(prefix)))
       .map(([, p]) => p);
@@ -294,6 +296,7 @@ export class FileSystemService {
     try {
       const parent = await this.getDirectoryHandle(path.slice(0, -1), false);
       if (!parent) return false;
+
       await parent.removeEntry(path[path.length - 1], {
         recursive: type === "folder",
       });
@@ -303,6 +306,7 @@ export class FileSystemService {
       return false;
     }
   }
+
 
   /** Move / rename by copying to the new path then removing the old one. */
   async moveEntry(
@@ -315,6 +319,7 @@ export class FileSystemService {
     const toKey = to.join("/");
     if (fromKey === toKey) return true;
 
+    // Tunggu antrean penulisan yang sedang berjalan selesai
     const pending = [...this.writeChains.entries()]
       .filter(
         ([k]) =>
@@ -328,8 +333,26 @@ export class FileSystemService {
     }
 
     try {
+      // 1. Cek dukungan Native FileSystemHandle.move() (Chromium 111+)
+      const targetParentDir = await this.getDirectoryHandle(to.slice(0, -1), true);
+      const newName = to[to.length - 1];
+
       if (type === "file") {
-        const source = await this.getFileHandle(this.vaultHandle, from);
+        const fileHandle = await this.getFileHandle(this.vaultHandle, from, false);
+        if (fileHandle) {
+          const movable = fileHandle as unknown as {
+            move?: (parentOrNewName: FileSystemDirectoryHandle | string, newName?: string) => Promise<void>;
+          };
+          if (typeof movable.move === "function" && targetParentDir) {
+            await movable.move(targetParentDir, newName);
+            return true;
+          }
+        }
+      }
+
+      // 2. Fallback: Copy content then delete original
+      if (type === "file") {
+        const source = await this.getFileHandle(this.vaultHandle, from, false);
         if (!source) return false;
         const content = await (await source.getFile()).text();
         await this.saveFile(to, content);
@@ -338,6 +361,7 @@ export class FileSystemService {
         if (!sourceDir) return false;
         await this.copyDirectory(sourceDir, to);
       }
+
       await this.deleteEntry(from, type);
       return true;
     } catch (error) {
@@ -380,13 +404,14 @@ export class FileSystemService {
   private async getFileHandle(
     dirHandle: FileSystemDirectoryHandle,
     path: string[],
+    create: boolean = false,
   ): Promise<FileSystemFileHandle | null> {
     let currentHandle: FileSystemDirectoryHandle = dirHandle;
 
     for (let i = 0; i < path.length - 1; i++) {
       try {
         currentHandle = await currentHandle.getDirectoryHandle(path[i], {
-          create: true,
+          create,
         });
       } catch {
         return null;
@@ -395,7 +420,7 @@ export class FileSystemService {
 
     try {
       return await currentHandle.getFileHandle(path[path.length - 1], {
-        create: true,
+        create,
       });
     } catch {
       return null;

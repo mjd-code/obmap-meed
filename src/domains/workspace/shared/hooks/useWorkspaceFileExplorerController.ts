@@ -233,9 +233,6 @@ export function useWorkspaceFileExplorerController({
 
       useNodeStore.getState().addNode(newNode);
       onNodeSelect(newNode);
-      if (type === "file") {
-        openFile(newNode.id, newNode.name, "tab");
-      }
 
       if (currentVaultId) {
         const vault = getVaultManager().getVault(currentVaultId);

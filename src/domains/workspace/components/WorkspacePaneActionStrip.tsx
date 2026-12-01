@@ -1,6 +1,6 @@
 /** Dynamic Pane Chrome Action Strip driven by `paneChromeRegistry` (ADR-0021). */
 
-import { Plus, SplitSquareHorizontal, SplitSquareVertical, Settings2 } from "lucide-react";
+import { Plus, SplitSquareHorizontal, SplitSquareVertical, PanelRight} from "lucide-react";
 import { cn } from "@/global/utils";
 import { useUIStore } from "@/global/stores";
 import { Button } from "@/global/ui/button";
@@ -101,15 +101,18 @@ export function WorkspacePaneActionStrip({
         type="button"
         variant="ghost"
         size="icon"
-        onClick={() => useUIStore.getState().toggleRightSidebar()}
+        onClick={(e) => {
+          e.stopPropagation();
+          useUIStore.getState().toggleRightSidebar();
+        }}
         className={cn(
-          "h-10 w-10 rounded-none border-l border-border shrink-0 text-muted-foreground hover:text-foreground hover:bg-accent/50 md:hidden",
+          "h-10 w-10 rounded-none border-l border-border shrink-0 text-muted-foreground hover:text-foreground hover:bg-accent/50",
           rightSidebarOpen && "bg-accent/60 text-primary",
         )}
-        title="Toggle Settings Sidebar"
-        aria-label="Toggle Settings Sidebar"
+        title={rightSidebarOpen ? "Collapse Right Sidebar" : "Expand Right Sidebar"}
+        aria-label="Toggle Right Sidebar"
       >
-        <Settings2 className="w-3.5 h-3.5" />
+        <PanelRight className="w-4 h-4" />
       </Button>
     </>
   );

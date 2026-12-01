@@ -3,7 +3,7 @@
  * Diekstraksi dari VaultSessionContext untuk eliminasi dual-state dan waterfall re-rendering.
  */
 
-import { toast } from "sonner";
+import { toast } from "@/global/ui/sonner";
 import {
   useNodeStore,
   useVaultStore,
@@ -19,6 +19,7 @@ import {
   scheduleNodeWrite,
   writeAllNodesToDisk,
   writeNodeToDisk,
+  cancelScheduledNodeWrites,
 } from "@/domains/vault/shared/api/VaultFileWriter";
 import {
   enrichNode,
@@ -102,7 +103,7 @@ export async function commitNodesAction(
 export async function addNodeAction(
   type: "folder" | "file",
   isAuthenticated: boolean = false,
-  options?: { templateId?: string; noteName?: string },
+  options?: { templateId?: string; noteName?: string; openInEditor?: boolean },
 ): Promise<Node> {
   const { selectedNode, nodes, addNode, setSelectedNode } = useNodeStore.getState();
   const currentVaultId = useVaultStore.getState().currentVaultId;
@@ -144,7 +145,9 @@ export async function addNodeAction(
 
   addNode(newNode);
   setSelectedNode(newNode);
-  if (type === "file") {
+
+  // HANYA buka editor jika secara eksplisit diminta (misal dari tombol WorkspaceEmptyLeaf)
+  if (type === "file" && options?.openInEditor) {
     useWorkspaceStore.getState().openFile(newNode.id, newNode.name);
   }
 
@@ -180,50 +183,54 @@ export async function updateNodeAction(
     metadataCache.parse(incomingNode.content ?? "")
   );
 
-  // Jika nama berubah (rename), perbarui seluruh wikilink yang mengarah ke note ini
-  if (
-    previous &&
-    previous.type !== "folder" &&
-    previous.name !== updatedNode.name
-  ) {
-    const base = nodes.map((n: Node) =>
-      n.id === updatedNode.id ? updatedNode : n
-    );
-    const { nodes: renamed, updatedFiles } = renameNode(
-      base,
-      updatedNode.id,
-      updatedNode.name
-    );
-    const renameVault = currentVaultId
-      ? vaultManager.getVault(currentVaultId)
-      : null;
-    await moveNodeOnDisk(renameVault, nodes, renamed, updatedNode.id);
-    await commitNodesAction(renamed, isAuthenticated);
-    if (updatedFiles.length > 0) {
-      useStatusNoticeStore
-        .getState()
-        .setNotice(
-          `Renamed to "${updatedNode.name}" · updated ${updatedFiles.length} note link${updatedFiles.length > 1 ? "s" : ""}`
-        );
+  // KONDISI RENAME (BERLAKU UNTUK FILE MAUPUN FOLDER)
+  if (previous && previous.name !== updatedNode.name) {
+    const isFolder = previous.type === "folder";
+    const renameVault = currentVaultId ? vaultManager.getVault(currentVaultId) : null;
+
+    if (!isFolder) {
+      // 1. Rename File: Refactor wikilink + disk move
+      const base = nodes.map((n: Node) =>
+        n.id === updatedNode.id ? updatedNode : n
+      );
+      const { nodes: renamed, updatedFiles } = renameNode(
+        base,
+        updatedNode.id,
+        updatedNode.name
+      );
+      await moveNodeOnDisk(renameVault, nodes, renamed, updatedNode.id);
+      await commitNodesAction(renamed, isAuthenticated);
+
+      const notice = updatedFiles.length > 0
+        ? `Renamed to "${updatedNode.name}" · updated ${updatedFiles.length} note link${updatedFiles.length > 1 ? "s" : ""}`
+        : `Renamed to "${updatedNode.name}"`;
+      useStatusNoticeStore.getState().setNotice(notice);
+      return;
     } else {
-      useStatusNoticeStore
-        .getState()
-        .setNotice(`Renamed to "${updatedNode.name}"`);
+      // 2. Rename Folder: Eksekusi pemindahan folder di disk
+      const renamedNodes = nodes.map((n: Node) =>
+        n.id === updatedNode.id ? updatedNode : n
+      );
+      
+      // Eksekusi pemindahan fisik di disk sebelum memperbarui state
+      await moveNodeOnDisk(renameVault, nodes, renamedNodes, updatedNode.id);
+      await commitNodesAction(renamedNodes, isAuthenticated);
+      useStatusNoticeStore.getState().setNotice(`Folder renamed to "${updatedNode.name}"`);
+      return;
     }
-    return;
   }
 
+  // Update biasa (konten / tags / metadata)
   updateNode(updatedNode);
 
-  // Auto-capture grouped page history whenever file content changes meaningfully
+  // Auto-capture VCS history jika ada perubahan konten
   if (
     previous &&
     previous.type === "file" &&
     updatedNode.type === "file" &&
     previous.content !== updatedNode.content
   ) {
-    const ownerHandle =
-      useSidraConfigStore.getState().config.access.owner_handle || "You";
+    const ownerHandle = useSidraConfigStore.getState().config.access.owner_handle || "You";
     const { summary, diffStats } = summarizeNoteDiff(
       previous.content ?? "",
       updatedNode.content ?? "",
@@ -239,17 +246,7 @@ export async function updateNodeAction(
       authorName: ownerHandle,
       summary,
       diffStats,
-    })
-      .then(() => {
-        if (typeof window !== "undefined") {
-          window.dispatchEvent(
-            new CustomEvent("sidra-note-history-updated", {
-              detail: { nodeId: updatedNode.id },
-            }),
-          );
-        }
-      })
-      .catch(() => undefined);
+    }).catch(() => undefined);
   }
 
   if (currentVaultId) {
@@ -287,9 +284,16 @@ export async function deleteNodeAction(
   if (nodeToDelete?.type === "folder") {
     getDescendants(nodeId).forEach((d: Node) => nodesToDelete.add(d.id));
   }
+
+  // 1. Batalkan semua pending write runners & timers sebelum dihapus
+  if (currentVaultId) {
+    cancelScheduledNodeWrites(currentVaultId, nodesToDelete);
+  }
+
+  // 2. Hapus dari memori store UI
   deleteNodes(nodesToDelete);
 
-  // Tutup seluruh tab yang menampilkan note yang telah dihapus
+  // 3. Tutup seluruh tab yang bersangkutan
   const { root, closeLeaf } = useWorkspaceStore.getState();
   const stack = [root];
   while (stack.length) {
@@ -301,6 +305,7 @@ export async function deleteNodeAction(
         .forEach((l) => closeLeaf(l.id));
   }
 
+  // 4. Hapus dari graph service dan filesystem disk
   if (currentVaultId) {
     const vault = vaultManager.getVault(currentVaultId);
     if (vault) {
@@ -314,6 +319,8 @@ export async function deleteNodeAction(
       refreshUndoRedoState(currentVaultId);
     }
   }
+
+  useStatusNoticeStore.getState().setNotice(`Deleted "${nodeToDelete?.name || 'item'}"`);
 }
 
 /** Pindahkan node ke folder parent baru di memori dan struktur file disk */

@@ -24,6 +24,8 @@ import { WorkspaceSidebarQuickActions } from '@/domains/workspace/components/Wor
 import { DockBacklinksPanel, DockOutlinePanel } from '@/domains/workspace/components/WorkspaceDockPanels';
 import type { RegisteredDockPanelDescriptor } from '@/domains/workspace/shared/api/WorkspaceChromeRegistries';
 import type { SidebarPanelProps, useWorkspaceSidebarController } from '@/domains/workspace/shared/hooks/useWorkspaceSidebarController';
+import { ShareSidebarPanel } from '@/domains/collaboration/components/ShareSidebarPanel';
+
 
 interface WorkspaceSidebarPanelBodyProps {
   activeTool: string;
@@ -102,7 +104,6 @@ export function WorkspaceSidebarPanelBody({
           <Button variant="ghost" size="icon" className="h-7 w-7" onClick={controller.expandedFolders.size > 0 ? controller.collapseAll : controller.expandAll} title={controller.expandedFolders.size > 0 ? 'Tutup Semua Folder' : 'Buka Semua Folder'} aria-label={controller.expandedFolders.size > 0 ? 'Tutup Semua Folder' : 'Buka Semua Folder'}>
             <ChevronsUpDown className="w-4 h-4" />
           </Button>
-          <WorkspaceSidebarQuickActions />
         </div>
         <ScrollArea className="flex-1 [&>[data-radix-scroll-area-viewport]>div]:!block [&>[data-radix-scroll-area-viewport]>div]:!w-full [&>[data-radix-scroll-area-viewport]>div]:!min-w-0 [&>[data-radix-scroll-area-viewport]>div]:!max-w-full">
           <FileExplorerTree
@@ -111,6 +112,17 @@ export function WorkspaceSidebarPanelBody({
             onNodeUpdate={onNodeUpdate} currentVaultId={currentVaultId} sortBy={controller.sortBy}
           />
         </ScrollArea>
+        {vaultFooterNode}
+      </div>
+    );
+  }
+
+  if (activeTool === 'share') {
+    return (
+      <div className="h-full flex flex-col">
+        <div className="flex-1 min-h-0 overflow-y-auto">
+          <ShareSidebarPanel />
+        </div>
         {vaultFooterNode}
       </div>
     );

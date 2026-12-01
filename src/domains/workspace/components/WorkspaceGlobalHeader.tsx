@@ -6,6 +6,7 @@ import {
   Compass,
   Eye,
   PenTool,
+  Network,
   User,
 } from 'lucide-react';
 import { useAuth } from '@/domains/auth/shared/hooks/useAuth';
@@ -28,6 +29,7 @@ import { useUIStore } from '@/global/stores';
 import { Button } from '@/global/ui/button';
 import { Popover, PopoverContent, PopoverTrigger } from '@/global/ui/popover';
 import { cn } from '@/global/utils';
+import { openGraphCanvas, openDeepExplorerTab } from '@/domains/workspace/shared/api/graphCanvasCommands';
 
 type PillarNavId = 'explore' | 'profile' | 'editor';
 
@@ -281,6 +283,36 @@ export function WorkspaceGlobalHeader() {
           open={displayMenuOpen}
           onOpenChange={setDisplayMenuOpen}
         />
+      </div>
+        <div className="flex items-center justify-start gap-1.5 min-w-0">
+        {leftSlots.map(renderSlot)}
+
+        {/* Quick Launch Icons: Canvas & Explorer Views */}
+        <div className="flex items-center gap-0.5 shrink-0 ml-1">
+          <Button
+            type="button"
+            variant="ghost"
+            size="icon"
+            onClick={() => openGraphCanvas('graph')}
+            className="h-8 w-8 rounded-md text-muted-foreground hover:text-foreground hover:bg-accent/50"
+            title="Open Canvas View"
+            aria-label="Open Canvas View"
+          >
+            <Network className="w-4 h-4" />
+          </Button>
+
+          <Button
+            type="button"
+            variant="ghost"
+            size="icon"
+            onClick={() => openDeepExplorerTab()}
+            className="h-8 w-8 rounded-md text-muted-foreground hover:text-foreground hover:bg-accent/50"
+            title="Open Explorer Views (Table · Cards · Tree)"
+            aria-label="Open Explorer Views"
+          >
+            <Compass className="w-4 h-4" />
+          </Button>
+        </div>
       </div>
     </header>
   );
